@@ -222,6 +222,37 @@
       border-color: #38bdf8;
       box-shadow: 0 0 14px rgba(56, 189, 248, 0.42);
     }
+    /* Police Red & Blue Strobe Vignette */
+    #police-strobe-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #police-strobe-overlay.active {
+      opacity: 1;
+      animation: policeStrobe 0.55s infinite alternate;
+    }
+    @keyframes policeStrobe {
+      0% {
+        box-shadow: inset 44px 0 90px -18px rgba(239, 68, 68, 0.72), inset -44px 0 90px -18px rgba(37, 99, 235, 0.14);
+      }
+      50% {
+        box-shadow: inset 24px 0 70px -22px rgba(239, 68, 68, 0.28), inset -24px 0 70px -22px rgba(59, 130, 246, 0.28);
+      }
+      100% {
+        box-shadow: inset 44px 0 90px -18px rgba(239, 68, 68, 0.14), inset -44px 0 90px -18px rgba(37, 99, 235, 0.76);
+      }
+    }
+    @keyframes policeBadgePulse {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.9); box-shadow: 0 0 22px rgba(239, 68, 68, 0.5); }
+      50% { border-color: rgba(59, 130, 246, 0.95); box-shadow: 0 0 22px rgba(59, 130, 246, 0.55); }
+    }
+    .police-banner-flash {
+      animation: policeBadgePulse 0.55s infinite;
+    }
   </style>
 </head>
 <body>
@@ -654,9 +685,13 @@
     </div>
   </div>
 
+  <!-- ==================== POLICE STROBE LIGHT OVERLAY ==================== -->
+  <div id="police-strobe-overlay"></div>
+
   <!-- ==================== SCREEN 4: GAMEPLAY HUD ==================== -->
   <div id="screen-hud" class="ui-layer hidden flex-col justify-between p-3.5 sm:p-5">
-    <div class="w-full max-w-md mx-auto flex items-start justify-between gap-2">
+    <div class="w-full max-w-md mx-auto flex flex-col gap-2">
+    <div class="w-full flex items-start justify-between gap-2">
       <!-- Fuel -->
       <div class="hud-pill rounded-2xl px-3 py-2 flex-1 max-w-[165px]">
         <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-1">
@@ -680,6 +715,22 @@
           ❚❚
         </button>
       </div>
+    </div>
+
+    <!-- Top Police Chase Alert Banner -->
+    <div id="police-alert-banner" class="hidden police-banner-flash w-full rounded-2xl bg-slate-950/90 border-2 px-3 py-2 flex items-center justify-between gap-2 shadow-xl">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-lg leading-none">🚨</span>
+        <div class="leading-tight min-w-0">
+          <div class="text-[11px] font-black uppercase tracking-wider text-rose-400">DIKEJAR POLISI!</div>
+          <div class="text-[10px] text-slate-200 font-semibold">Bertahan <span id="police-timer-val" class="text-amber-300 font-black">30 dtk</span></div>
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Jarak Polisi</div>
+        <div id="police-dist-val" class="text-sm font-black text-sky-300 tabular-nums leading-tight">12.0 m</div>
+      </div>
+    </div>
     </div>
 
     <!-- Ergonomic Right-Side Controls (POV Kamera, Lampu Manual, Wiper Manual) -->
@@ -954,7 +1005,56 @@
         updateRainAudio(active) {
           if (!this.ctx || !this.rainGain) return;
           const now = this.ctx.currentTime;
-          this.rainGain.gain.setTargetAtTime(active && this.sfxEnabled ? 0.009 : 0, now, 0.2);
+          // Clearly audible realistic rain ambiance when Mode Hujan is active
+          this.rainGain.gain.setTargetAtTime(active && this.sfxEnabled ? 0.145 : 0, now, 0.18);
+        },
+
+        sirenNodes: null,
+        updateSiren(active, nowMs) {
+          if (!this.ctx) return;
+          const shouldPlay = active && this.sfxEnabled;
+          if (!shouldPlay) {
+            if (this.sirenNodes) {
+              const { osc1, osc2, master } = this.sirenNodes;
+              this.sirenNodes = null;
+              const t = this.ctx.currentTime;
+              try {
+                master.gain.cancelScheduledValues(t);
+                master.gain.setValueAtTime(Math.max(0.001, master.gain.value), t);
+                master.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+                osc1.stop(t + 0.1);
+                osc2.stop(t + 0.1);
+              } catch (e) {}
+            }
+            return;
+          }
+          const t = this.ctx.currentTime;
+          if (!this.sirenNodes) {
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const flt = this.ctx.createBiquadFilter();
+            const master = this.ctx.createGain();
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+            flt.type = 'bandpass';
+            flt.frequency.value = 1050;
+            flt.Q.value = 1.6;
+            master.gain.setValueAtTime(0.001, t);
+            master.gain.linearRampToValueAtTime(0.14, t + 0.12);
+            osc1.connect(flt);
+            osc2.connect(flt);
+            flt.connect(master);
+            master.connect(this.ctx.destination);
+            osc1.start(t);
+            osc2.start(t);
+            this.sirenNodes = { osc1, osc2, flt, master };
+          }
+          // Alternating wail police siren sweep (620 Hz <-> 1180 Hz)
+          const sweep = 0.5 - 0.5 * Math.cos((nowMs || performance.now()) * 0.0082);
+          const f = 620 + sweep * 560;
+          this.sirenNodes.osc1.frequency.setTargetAtTime(f, t, 0.03);
+          this.sirenNodes.osc2.frequency.setTargetAtTime(f * 1.006, t, 0.03);
+          this.sirenNodes.flt.frequency.setTargetAtTime(f * 1.15, t, 0.03);
         },
 
         updateEngine(speedRatio, active, carKey, isBoosting) {
@@ -1348,6 +1448,7 @@
             this.updateRainAudio(false);
             this.updateBrakeAudio(false, 0);
             this.stopHorn();
+            this.updateSiren(false);
           } else {
             this.updateRainAudio(state.rainEnabled);
           }
@@ -1371,29 +1472,29 @@
         sedan: {
           name: 'Sedan',
           color: 0xf5b800,
-          maxSpeed: 235,
-          baseSpeed: 135,
+          maxSpeed: 250,
+          baseSpeed: 138,
           handling: 11.8,
           fuelDrain: 4.3,
-          stats: { speed: 94, handling: 90, fuel: 66 }
+          stats: { speed: 100, handling: 90, fuel: 66 }
         },
         suv: {
           name: 'SUV',
           color: 0x10b981,
-          maxSpeed: 205,
-          baseSpeed: 120,
+          maxSpeed: 242,
+          baseSpeed: 122,
           handling: 9.8,
-          fuelDrain: 3.5,
-          stats: { speed: 78, handling: 78, fuel: 84 }
+          fuelDrain: 3.1,
+          stats: { speed: 88, handling: 76, fuel: 86 }
         },
         mpv: {
           name: 'MPV',
-          color: 0xe2e8f0,
-          maxSpeed: 195,
-          baseSpeed: 116,
+          color: 0xf8fafc,
+          maxSpeed: 238,
+          baseSpeed: 118,
           handling: 10.6,
-          fuelDrain: 2.8,
-          stats: { speed: 72, handling: 84, fuel: 96 }
+          fuelDrain: 2.3,
+          stats: { speed: 84, handling: 84, fuel: 96 }
         }
       };
 
@@ -1478,6 +1579,10 @@
         lowFuelTimer: 0,
         playerX: -1.55,       // Starts in left lane (Indonesia standard)
         playerVelX: 0,
+        policeActive: false,
+        policeTimer: 0,
+        policeCooldown: 0,
+        policeDist: 14,
         keys: { left: false, right: false, up: false, down: false },
         touch: { left: false, right: false, boost: false, brake: false }
       };
@@ -2576,6 +2681,64 @@
       playerBeamGroup.visible = false;
       scene.add(playerBeamGroup);
 
+      function buildPoliceCar() {
+        const g = buildSculptedCar('sedan', 0xf8fafc, false);
+        // Police blue side accent stripes
+        const blueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25, metalness: 0.55 });
+        const stripeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 3.85), blueMat);
+        stripeL.position.set(-1.02, 0.62, 0);
+        const stripeR = stripeL.clone();
+        stripeR.position.x = 1.02;
+        const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 1.05), blueMat);
+        hoodStripe.position.set(0, 0.90, -1.35);
+        g.add(stripeL, stripeR, hoodStripe);
+
+        // Roof Lightbar Base + Red & Blue Strobes + Glows
+        const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.08, 0.22), sharedMats.carbon);
+        barBase.position.set(0, 1.44, 0.16);
+        const redMat = new THREE.MeshBasicMaterial({ color: 0xff1e38 });
+        const blueLampMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+        const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.11, 0.19), redMat);
+        redBar.position.set(-0.28, 1.49, 0.16);
+        const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.11, 0.19), blueLampMat);
+        blueBar.position.set(0.28, 1.49, 0.16);
+
+        const redGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: redGlowTex, color: 0xff2238, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+        redGlow.scale.set(2.1, 1.5, 1);
+        redGlow.position.set(-0.32, 1.56, 0.16);
+        const blueGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0x3b82f6, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+        blueGlow.scale.set(2.1, 1.5, 1);
+        blueGlow.position.set(0.32, 1.56, 0.16);
+
+        const strobeLight = new THREE.PointLight(0x3b82f6, 3.2, 22, 1.5);
+        strobeLight.position.set(0, 2.0, 0.16);
+
+        g.add(barBase, redBar, blueBar, redGlow, blueGlow, strobeLight);
+        g.userData.policeRedGlow = redGlow;
+        g.userData.policeBlueGlow = blueGlow;
+        g.userData.policeLight = strobeLight;
+        g.visible = false;
+        scene.add(g);
+        return g;
+      }
+
+      const policeCar = buildPoliceCar();
+      const elPoliceStrobe = document.getElementById('police-strobe-overlay');
+      const elPoliceBanner = document.getElementById('police-alert-banner');
+      const elPoliceTimerVal = document.getElementById('police-timer-val');
+      const elPoliceDistVal = document.getElementById('police-dist-val');
+
+      function resetPoliceChase() {
+        state.policeActive = false;
+        state.policeTimer = 0;
+        state.policeCooldown = 0;
+        state.policeDist = 14;
+        policeCar.visible = false;
+        elPoliceStrobe.classList.remove('active');
+        elPoliceBanner.classList.add('hidden');
+        AudioEngine.updateSiren(false);
+      }
+
       let playerCar = null;
       function rebuildPlayerCar(carType) {
         if (playerCar) scene.remove(playerCar);
@@ -3245,7 +3408,7 @@
         modals.pause.classList.toggle('flex', name === 'paused');
         modals.gameover.classList.toggle('hidden', name !== 'gameover');
         modals.gameover.classList.toggle('flex', name === 'gameover');
-        if (name !== 'playing') { AudioEngine.updateEngine(0, false); AudioEngine.updateBrakeAudio(false, 0); AudioEngine.stopHorn(); }
+        if (name !== 'playing') { AudioEngine.updateEngine(0, false); AudioEngine.updateBrakeAudio(false, 0); AudioEngine.stopHorn(); AudioEngine.updateSiren(false); elPoliceStrobe.classList.remove('active'); }
         applyPovVisibility();
         updatePlayerCarLights();
       }
@@ -3316,6 +3479,7 @@
         state.lowFuelTimer = 0;
         trafficSpawnTimer = 0.6;
         fuelSpawnTimer = 4.2;
+        resetPoliceChase();
         state.headlightsOn = false;
         state.wipersOn = false;
         clearWindshieldDrops();
@@ -3338,7 +3502,14 @@
       function triggerGameOver(reason) {
         state.screen = 'gameover';
         AudioEngine.updateEngine(0, false);
-        if (reason === 'crash') {
+        AudioEngine.updateSiren(false);
+        elPoliceStrobe.classList.remove('active');
+        elPoliceBanner.classList.add('hidden');
+        if (reason === 'police') {
+          AudioEngine.playCrash();
+          document.getElementById('go-reason').textContent = 'TERTANGKAP POLISI!';
+          document.getElementById('go-subtitle').textContent = 'Mobil polisi menabrak dan menghentikan mobilmu karena ngebut di atas 200 km/jam!';
+        } else if (reason === 'crash') {
           AudioEngine.playCrash();
           document.getElementById('go-reason').textContent = 'TABRAKAN!';
           document.getElementById('go-subtitle').textContent = 'Mobilmu menghantam kendaraan lain di jalan.';
@@ -3625,11 +3796,11 @@
           const isBraking = state.keys.down || state.touch.brake;
 
           const distBonus = Math.min(state.distance * 0.006, 45);
-          let targetSpeed = cfg.baseSpeed + distBonus;
-          if (isBoosting) targetSpeed = cfg.maxSpeed + 25;
+          let targetSpeed = Math.min(250, cfg.baseSpeed + distBonus);
+          if (isBoosting) targetSpeed = Math.min(250, cfg.maxSpeed + 18);
           if (isBraking) targetSpeed = Math.max(65, cfg.baseSpeed - 50);
 
-          state.speedKmh += (targetSpeed - state.speedKmh) * Math.min(1, dt * 3.4);
+          state.speedKmh = Math.min(250, state.speedKmh + (targetSpeed - state.speedKmh) * Math.min(1, dt * 3.4));
           const worldSpeed = state.speedKmh * 0.32;
           const dz = worldSpeed * dt;
 
@@ -3687,13 +3858,84 @@
               camera.updateProjectionMatrix();
             }
             camera.position.x += (state.playerX * 0.65 - camera.position.x) * Math.min(1, dt * 7);
-            camera.position.y = 3.15 + Math.sin(now * 0.015) * 0.02;
-            camera.position.z = 7.4 + speedRatio * 0.5;
+            const chasePull = (state.policeActive && state.policeDist <= 5.0) ? 1 : 0;
+            const targetCamY = (chasePull ? 3.85 : 3.15) + Math.sin(now * 0.015) * 0.02;
+            const targetCamZ = (chasePull ? 11.1 : 7.4) + speedRatio * 0.5;
+            camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 5.5);
+            camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 5.5);
             camera.lookAt(state.playerX * 0.45, 1.25, -24);
           }
 
           AudioEngine.updateEngine(speedRatio, true, state.selectedCar, isBoosting);
           AudioEngine.updateBrakeAudio(isBraking, speedRatio, state.selectedCar);
+
+          // === POLICE CHASE MECHANIC (>200 km/h, 30s chase, 30s cooldown, <=5m visible, 0m ram!) ===
+          if (state.policeCooldown > 0) {
+            state.policeCooldown = Math.max(0, state.policeCooldown - dt);
+          }
+          if (!state.policeActive && state.policeCooldown <= 0 && state.speedKmh > 200) {
+            state.policeActive = true;
+            state.policeTimer = 30.0;
+            state.policeDist = 12.0;
+            policeCar.position.set(state.playerX, 0, 12);
+            elPoliceStrobe.classList.add('active');
+            elPoliceBanner.classList.remove('hidden');
+            showToast('🚨 KECEPATAN > 200 KM/JAM! POLISI MENGEJAR!');
+          }
+
+          if (state.policeActive) {
+            state.policeTimer = Math.max(0, state.policeTimer - dt);
+            // Police patrol pursues at ~224 km/h: slowing down closes gap fast; boosting >225 km/h pulls away!
+            const policeSpeed = 224;
+            const gapDelta = (state.speedKmh - policeSpeed) * 0.058 * dt;
+            state.policeDist = Math.max(0, Math.min(22, state.policeDist + gapDelta));
+
+            AudioEngine.updateSiren(true, now);
+            elPoliceStrobe.classList.add('active');
+            elPoliceBanner.classList.remove('hidden');
+            elPoliceTimerVal.textContent = `${Math.ceil(state.policeTimer)} dtk`;
+            elPoliceDistVal.textContent = `${state.policeDist.toFixed(1)} m`;
+            elPoliceDistVal.className = state.policeDist <= 5
+              ? 'text-sm font-black text-rose-400 tabular-nums leading-tight'
+              : 'text-sm font-black text-sky-300 tabular-nums leading-tight';
+
+            if (state.policeDist <= 5.0) {
+              policeCar.visible = true;
+              // Smoothly track player lane and approach from behind (5m -> 0m ram!)
+              const targetZ = 3.95 + state.policeDist * 0.72;
+              policeCar.position.z = targetZ;
+              policeCar.position.x += (state.playerX - policeCar.position.x) * Math.min(1, dt * 6.5);
+              policeCar.rotation.y = (state.playerX - policeCar.position.x) * 0.08;
+              // Flash red & blue roof lightbar
+              const phase = Math.floor(now / 150) % 2 === 0;
+              policeCar.userData.policeRedGlow.visible = phase;
+              policeCar.userData.policeBlueGlow.visible = !phase;
+              policeCar.userData.policeLight.color.setHex(phase ? 0xff1e38 : 0x2563eb);
+            } else {
+              policeCar.visible = false;
+            }
+
+            if (state.policeDist <= 0.05) {
+              // 0 meters -> Police rams player car -> Game Over!
+              policeCar.visible = true;
+              policeCar.position.set(state.playerX, 0, 3.9);
+              triggerGameOver('police');
+              renderer.render(scene, camera);
+              return;
+            } else if (state.policeTimer <= 0) {
+              // Survived 30 seconds -> Escaped! 30s cooldown before next chase
+              state.policeActive = false;
+              state.policeCooldown = 30.0;
+              policeCar.visible = false;
+              elPoliceStrobe.classList.remove('active');
+              elPoliceBanner.classList.add('hidden');
+              AudioEngine.updateSiren(false);
+              showToast('✅ LOLOS DARI POLISI! (Jeda 30 detik)');
+            }
+          } else {
+            AudioEngine.updateSiren(false);
+            if (policeCar.visible) policeCar.visible = false;
+          }
           if (state.wipersOn && state.povMode !== 'cockpit') {
             wiperSfxTimer += dt;
             if (wiperSfxTimer >= 1.15) {
