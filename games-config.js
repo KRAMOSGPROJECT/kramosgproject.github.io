@@ -90,5 +90,21 @@ window.KRAMOS_GAMES = [
       'HP / Sentuh: Ketuk bidak lalu ketuk kotak tujuan. Geser layar untuk memutar kamera 3D, cubit 2 jari untuk zoom in/out.',
       'Hint & Koin: Gunakan tombol 💡 Hint (1 koin) kapan saja; menangkan game lawan Bot untuk dapat +3 koin.'
     ]
+  },
+  {
+    id: 'amba-adventure',
+    number: '06',
+    title: 'AMBA ADVENTURE KRAMOS G PROJECT',
+    genre: 'Aksi',
+    status: 'released',
+    version: 'v1.1',
+    aspect: 'landscape',
+    path: 'games/amba-adventure.html',
+    cover: 'assets/cover-amba-adventure.jpg',
+    description: 'Game aksi escape 3D horizontal di rumah terbengkalai berperabot lengkap. Pilih mode Mudah, Normal (kunci pindah tiap 10 detik), atau Hard (gelap + senter, hantu tersembunyi di map). Hindari 5 hantu kotak 3D bersuara jarak nyata dengan musik petualangan & kejar-kejaran horor!',
+    controls: [
+      'HP / Sentuh: Joystick kiri untuk jalan, geser layar kanan untuk kamera, tombol ⚡ LARI untuk sprint. Kunci otomatis terambil saat dekat.',
+      'Keyboard: WASD / Panah untuk jalan, Shift untuk lari, geser mouse untuk menoleh kamera.'
+    ]
   }
 ];
