@@ -421,6 +421,55 @@
       </div>
     </section>
 
+    <!-- ==================== PINNED DOWNLOAD: APK ORIGINAL MIT APP INVENTOR ==================== -->
+    <section id="download-mit-apk" class="max-w-6xl mx-auto px-4 sm:px-6 pt-2 pb-4">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 border border-emerald-400/35 shadow-xl p-4 sm:p-6">
+        <div class="absolute -top-16 -right-16 w-52 h-52 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
+        <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+          <div class="flex items-start sm:items-center gap-4 min-w-0">
+            <img
+              src="assets/cover-minimix-arcade.jpg"
+              alt="MiniMix Arcade APK Original"
+              class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-400/50 shadow-lg shrink-0"
+            />
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow">
+                  <span>📌</span><span>Disematkan</span>
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-extrabold uppercase tracking-wider">
+                  Original MIT App Inventor • Android APK
+                </span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-black text-white leading-tight">
+                Download Aplikasi MiniMix Arcade (APK Original)
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                Versi aplikasi Android asli buatan <strong>MIT App Inventor</strong> (6-in-1: Whac-A-Mole, Tangkap Buah, Flappy Bird, Brick Breaker, Tic Tac Toe &amp; Penalty Shootout Mini). Unduh dan pasang langsung di HP Android kamu.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2 shrink-0">
+            <a
+              href="https://kramosgproject.github.io/downloads/MiniMix-Arcade.apk"
+              download="MiniMix-Arcade.apk"
+              class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs sm:text-sm font-black shadow-lg shadow-emerald-950/50 transition-all active:scale-95 whitespace-nowrap"
+            >
+              <span>📥</span><span>Download APK (23 MB)</span>
+            </a>
+            <button
+              type="button"
+              id="btn-pinned-play-web"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-100 text-[11px] font-extrabold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <span>▶</span><span>Atau Mainkan Versi Web</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== KOLEKSI GAME ==================== -->
     <section id="koleksi" class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
@@ -928,6 +977,8 @@
           version: 'v1.0',
           aspect: 'phone',
           path: 'games/minimix-arcade.html',
+          apkUrl: 'https://kramosgproject.github.io/downloads/MiniMix-Arcade.apk',
+          apkSize: '23 MB',
           cover: 'assets/cover-minimix-arcade.jpg',
           description: 'Koleksi 6 mini-game arcade dalam satu layar: Whac-A-Mole (8 lubang), Tangkap Buah (16 buah & 4 bom zonk), Flappy Bird, Brick Breaker, Tic Tac Toe Neon, dan Penalty Shootout Mini (Lawan Bot / 2 Pemain) dengan Total Skor Arcade ke Top 10 Global.',
           controls: [
@@ -1693,7 +1744,14 @@ Mohon ditinjau dan disetujui ya!`;
         initParticles();
         drawParticles();
         renderGames();
-        refreshInteractiveEffects();
+        const btnPinnedPlayWeb = document.getElementById('btn-pinned-play-web');
+      if (btnPinnedPlayWeb) {
+        btnPinnedPlayWeb.addEventListener('click', () => {
+          const g = state.games.find((item) => item.id === 'minimix-arcade');
+          if (g) openPlayer(g);
+        });
+      }
+      refreshInteractiveEffects();
       };
 
         // =====================================================================
