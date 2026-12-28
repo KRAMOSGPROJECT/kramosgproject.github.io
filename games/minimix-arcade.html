@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KRAMOS G PROJECT • MiniMix Arcade</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d1f 58%, #040611 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.84), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(12px);
+    }
+    .arcade-card {
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(99, 102, 241, 0.30);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .arcade-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 14px 30px rgba(14, 165, 233, 0.22);
+    }
+    .arcade-card:active { transform: scale(0.98); }
+    .btn-neon {
+      background: linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #ec4899 100%);
+      box-shadow: 0 8px 22px rgba(99, 102, 241, 0.42);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-neon:hover { filter: brightness(1.08); }
+    .btn-neon:active { transform: scale(0.97); }
+    #game-canvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 1.25rem;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-now { animation: shake 0.32s ease; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP HEADER (SINGLE LINE BRAND) ==================== -->
+  <header class="w-full max-w-3xl mx-auto px-3 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="btn-back-hub" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-indigo-400/40 text-xs font-extrabold text-sky-300 hover:bg-slate-700 cursor-pointer shrink-0">
+        ← Hub
+      </button>
+      <div class="px-3 py-1.5 rounded-2xl bg-slate-900/90 border border-indigo-400/35 flex items-center gap-2 shrink-0">
+        <span class="text-xs font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-pink-300 whitespace-nowrap">KRAMOS G PROJECT</span>
+        <span class="hidden sm:inline text-[10px] font-extrabold text-amber-300 whitespace-nowrap">• MiniMix Arcade</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-open-lb" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold hover:bg-amber-500/30 cursor-pointer whitespace-nowrap">
+        🏆 Top 10
+      </button>
+      <button id="btn-toggle-audio" type="button" class="w-9 h-9 rounded-xl bg-slate-900/90 border border-white/15 text-base flex items-center justify-center cursor-pointer hover:bg-slate-800" title="Musik & Efek Suara">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== SCREEN 1: ARCADE HUB ==================== -->
+  <main id="screen-hub" class="w-full max-w-3xl mx-auto px-3 pb-6 flex-1 flex flex-col gap-4">
+    <!-- Hero Banner / Total Score -->
+    <section class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-black uppercase tracking-widest">
+          🕹️ 6-IN-1 WEB ARCADE • GAME #04
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1.5">
+          MiniMix <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-400">Arcade</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+          Pilih salah satu dari 6 mini-game dari MiniMix Arcade. Kumpulkan total skor terbaikmu untuk masuk Top 10 Global!
+        </p>
+      </div>
+      <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1 px-4 py-3 rounded-2xl bg-slate-950/80 border border-amber-400/35 shrink-0">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Total Skor Arcade</span>
+        <span id="hub-total-score" class="text-2xl sm:text-3xl font-black text-white tabular-nums">0</span>
+        <span id="hub-sync-note" class="text-[10px] text-slate-400 font-semibold">Rekor lokal aktif</span>
+      </div>
+    </section>
+
+    <!-- 5 Mini-Games Grid -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="hub-games-grid">
+      <button type="button" data-game="mole" class="arcade-card rounded-2xl p-4 text-left cursor-pointer flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-3xl shadow-lg shrink-0">🔨</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white truncate">Whac-A-Mole</h2>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 tabular-nums shrink-0">Best: <span id="best-mole">0</span></span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 line-clamp-2">8 lubang tikus tanah! Pukul secepatnya sebelum lolos 3 kali.</p>
+        </div>
+      </button>
+
+      <button type="button" data-game="fruit" class="arcade-card rounded-2xl p-4 text-left cursor-pointer flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-3xl shadow-lg shrink-0">🍉</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white truncate">Tangkap Buah</h2>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 tabular-nums shrink-0">Best: <span id="best-fruit">0</span></span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 line-clamp-2">Tangkap 16 jenis buah segar dan hindari 4 bom zonk!</p>
+        </div>
+      </button>
+
+      <button type="button" data-game="flappy" class="arcade-card rounded-2xl p-4 text-left cursor-pointer flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-3xl shadow-lg shrink-0">🐤</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white truncate">Flappy Bird</h2>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 tabular-nums shrink-0">Best: <span id="best-flappy">0</span></span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 line-clamp-2">Terbang melewati celah pipa hijau dengan kecepatan naik tiap level.</p>
+        </div>
+      </button>
+
+      <button type="button" data-game="brick" class="arcade-card rounded-2xl p-4 text-left cursor-pointer flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-700 flex items-center justify-center text-3xl shadow-lg shrink-0">🧱</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white truncate">Brick Breaker</h2>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-fuchsia-500/20 text-fuchsia-300 tabular-nums shrink-0">Best: <span id="best-brick">0</span></span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 line-clamp-2">Pantulkan bola energi untuk menghancurkan semua balok neon.</p>
+        </div>
+      </button>
+
+      <button type="button" data-game="ttt" class="arcade-card rounded-2xl p-4 text-left cursor-pointer flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center text-3xl shadow-lg shrink-0">❌</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white truncate">Tic Tac Toe Neon</h2>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 tabular-nums shrink-0">Best: <span id="best-ttt">0</span></span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 line-clamp-2">Lawan Bot Pintar (kejar win streak!) atau 2 Pemain.</p>
+        </div>
+      </button>
+
+      <button type="button" data-game="penalty" class="arcade-card rounded-2xl p-4 text-left cursor-pointer flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-lime-500 to-emerald-700 flex items-center justify-center text-3xl shadow-lg shrink-0">⚽</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white truncate">Penalty Shootout</h2>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-lime-500/20 text-lime-300 tabular-nums shrink-0">Best: <span id="best-penalty">0</span></span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5 line-clamp-2">Adu penalti 5 ronde! Pilih arah tendang atau jaga gawang (Bot / 2P).</p>
+        </div>
+      </button>
+    </section>
+  </main>
+
+  <!-- ==================== SCREEN 2: ACTIVE GAME ARENA ==================== -->
+  <section id="screen-play" class="hidden w-full max-w-3xl mx-auto px-3 pb-4 flex-1 flex flex-col gap-2.5">
+    <!-- In-game HUD Bar -->
+    <div class="glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="play-icon" class="text-xl shrink-0">🔨</span>
+        <div class="min-w-0">
+          <div id="play-title" class="text-xs sm:text-sm font-black text-white truncate">Whac-A-Mole</div>
+          <div id="play-sub" class="text-[10px] font-bold text-cyan-300 truncate">Level 1</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div id="play-lives" class="text-xs sm:text-sm font-black tracking-tight">❤️❤️❤️</div>
+        <div class="px-2.5 py-1 rounded-xl bg-slate-950/85 border border-amber-400/35 text-right">
+          <div class="text-[9px] font-extrabold uppercase text-amber-300 leading-none">Skor</div>
+          <div id="play-score" class="text-sm sm:text-base font-black text-white tabular-nums leading-tight">0</div>
+        </div>
+        <button id="btn-restart-quick" type="button" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-sm flex items-center justify-center cursor-pointer" title="Ulangi Game">
+          🔄
+        </button>
+      </div>
+    </div>
+
+    <!-- Tic Tac Toe Mode Toggle Bar (Only visible for TTT) -->
+    <div id="ttt-toolbar" class="hidden glass-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-ttt-bot" type="button" class="px-3 py-1.5 rounded-xl text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer">🤖 Lawan Bot</button>
+        <button id="btn-ttt-2p" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer">👥 2 Pemain</button>
+      </div>
+      <div id="ttt-turn-label" class="text-xs font-extrabold text-amber-300">Giliran: X (Kamu)</div>
+    </div>
+
+    <!-- Penalty Shootout Mode Toggle Bar (Only visible for Penalty) -->
+    <div id="penalty-toolbar" class="hidden glass-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-pen-bot" type="button" class="px-3 py-1.5 rounded-xl text-xs font-black bg-lime-400 text-slate-950 cursor-pointer">🤖 Lawan Bot</button>
+        <button id="btn-pen-2p" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer">👥 2 Pemain</button>
+      </div>
+      <div id="pen-phase-label" class="text-xs font-extrabold text-amber-300 truncate">Pilih arah tendang!</div>
+    </div>
+
+    <!-- Canvas Stage -->
+    <div id="stage-wrap" class="relative flex-1 min-h-[380px] sm:min-h-[460px] max-h-[68vh] w-full rounded-3xl overflow-hidden border border-indigo-400/35 bg-slate-950 shadow-2xl">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Game Over / Result Overlay -->
+      <div id="overlay-result" class="hidden absolute inset-0 z-20 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-xs rounded-3xl p-5 text-center space-y-3.5 border border-cyan-400/40">
+          <div id="res-emoji" class="text-5xl">🏆</div>
+          <div>
+            <h3 id="res-title" class="text-xl font-black text-white">Game Over!</h3>
+            <p id="res-desc" class="text-xs text-slate-300 mt-1">Skormu sudah tersimpan.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-2xl bg-slate-950/80 border border-white/10">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">Skor</div>
+              <div id="res-score" class="text-lg font-black text-cyan-300 tabular-nums">0</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-slate-950/80 border border-white/10">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">Terbaik</div>
+              <div id="res-best" class="text-lg font-black text-amber-300 tabular-nums">0</div>
+            </div>
+          </div>
+          <div id="res-lb-note" class="text-[11px] font-semibold text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-xl px-3 py-1.5">
+            Total Skor Arcade: 0 pts
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-res-again" type="button" class="btn-neon py-2.5 rounded-2xl text-white font-black text-xs cursor-pointer">🔄 Main Lagi</button>
+            <button id="btn-res-hub" type="button" class="py-2.5 rounded-2xl bg-white/10 border border-white/15 text-white font-bold text-xs hover:bg-white/15 cursor-pointer">🕹️ Pilih Game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Penalty Direction Controls (Only visible for Penalty) -->
+    <div id="penalty-controls" class="hidden grid grid-cols-3 gap-2 shrink-0">
+      <button type="button" data-dir="0" class="pen-dir-btn py-3 rounded-2xl bg-slate-800/95 border border-lime-400/50 text-white font-black text-xs sm:text-sm hover:bg-lime-500/25 active:scale-95 transition-all cursor-pointer">⬅️ KIRI</button>
+      <button type="button" data-dir="1" class="pen-dir-btn py-3 rounded-2xl bg-slate-800/95 border border-lime-400/50 text-white font-black text-xs sm:text-sm hover:bg-lime-500/25 active:scale-95 transition-all cursor-pointer">⬆️ TENGAH</button>
+      <button type="button" data-dir="2" class="pen-dir-btn py-3 rounded-2xl bg-slate-800/95 border border-lime-400/50 text-white font-black text-xs sm:text-sm hover:bg-lime-500/25 active:scale-95 transition-all cursor-pointer">➡️ KANAN</button>
+    </div>
+
+    <!-- Bottom Touch Hint / Controls -->
+    <div id="play-hint" class="text-center text-[11px] font-semibold text-slate-300 pb-1">
+      Ketuk tikus yang muncul sebelum masuk kembali!
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="arcade-toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 border border-cyan-400/50 text-cyan-200 text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
+    Selamat bermain!
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. PERSISTENT STORAGE & PORTAL LEADERBOARD BRIDGE
+      // =====================================================================
+      const STORAGE_KEY = 'kramos_minimix_arcade_bests_v1';
+      let bestScores = { mole: 0, fruit: 0, flappy: 0, brick: 0, ttt: 0, penalty: 0 };
+      let portalUser = null;
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            Object.keys(bestScores).forEach((k) => {
+              if (typeof parsed[k] === 'number' && parsed[k] >= 0) bestScores[k] = parsed[k];
+            });
+          }
+        }
+      } catch (_) {}
+
+      function getTotalArcadeScore() {
+        return bestScores.mole + bestScores.fruit + bestScores.flappy + bestScores.brick + bestScores.ttt + bestScores.penalty;
+      }
+
+      function saveBest(gameKey, val) {
+        let isNew = false;
+        if (val > (bestScores[gameKey] || 0)) {
+          bestScores[gameKey] = val;
+          isNew = true;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bestScores)); } catch (_) {}
+        }
+        updateHubScores();
+        submitPortalScore(getTotalArcadeScore());
+        return isNew;
+      }
+
+      function updateHubScores() {
+        Object.keys(bestScores).forEach((k) => {
+          const el = document.getElementById('best-' + k);
+          if (el) el.textContent = bestScores[k].toLocaleString('id-ID');
+        });
+        document.getElementById('hub-total-score').textContent = getTotalArcadeScore().toLocaleString('id-ID');
+      }
+
+      function submitPortalScore(totalScore) {
+        const noteEl = document.getElementById('hub-sync-note');
+        if (window.parent && window.parent !== window) {
+          if (totalScore > 0) {
+            window.parent.postMessage({
+              type: 'KRAMOS_SUBMIT_SCORE',
+              gameId: 'minimix-arcade',
+              score: totalScore,
+              unit: 'pts'
+            }, '*');
+          }
+          if (noteEl) {
+            noteEl.textContent = portalUser ? 'Tersinkron ke Top 10 Global' : 'Login Google di portal untuk Top 10';
+          }
+        }
+      }
+
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'KRAMOS_AUTH_STATE') {
+          portalUser = d.user || null;
+          const noteEl = document.getElementById('hub-sync-note');
+          if (noteEl) noteEl.textContent = portalUser ? `Login: ${portalUser.displayName || 'Pemain'}` : 'Login Google di portal untuk Top 10';
+        } else if (d.type === 'KRAMOS_SCORE_SAVED' && d.gameId === 'minimix-arcade') {
+          const resNote = document.getElementById('res-lb-note');
+          if (d.saved && resNote) {
+            resNote.textContent = d.isNewBest
+              ? `🏆 Rekor Global Baru: ${Number(d.score).toLocaleString('id-ID')} pts!`
+              : `✅ Total Arcade: ${getTotalArcadeScore().toLocaleString('id-ID')} pts (Rekor Global: ${Number(d.bestScore).toLocaleString('id-ID')})`;
+          }
+        }
+      });
+
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'KRAMOS_GAME_READY', gameId: 'minimix-arcade' }, '*');
+      }
+
+      // =====================================================================
+      // 2. PROCEDURAL WEB AUDIO ENGINE (SFX + ARCADE BGM)
+      // =====================================================================
+      const AudioEngine = {
+        ctx: null,
+        enabled: true,
+        bgmTimer: null,
+        bgmStep: 0,
+
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+
+        tone(freq, dur, type, vol, slideTo) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + dur);
+          g.gain.setValueAtTime(vol || 0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        },
+
+        playClick() { this.tone(660, 0.06, 'sine', 0.12, 880); },
+        playBonk() { this.tone(240, 0.09, 'square', 0.16, 620); setTimeout(() => this.tone(820, 0.08, 'triangle', 0.12), 45); },
+        playMock() { this.tone(330, 0.16, 'sawtooth', 0.13, 240); setTimeout(() => this.tone(220, 0.24, 'sawtooth', 0.14, 130), 150); },
+        playCatch() { this.tone(587, 0.08, 'sine', 0.14, 987); },
+        playZonk() { this.tone(180, 0.28, 'sawtooth', 0.2, 52); },
+        playFlap() { this.tone(360, 0.08, 'triangle', 0.13, 560); },
+        playPipe() { this.tone(784, 0.08, 'sine', 0.13); setTimeout(() => this.tone(1046, 0.12, 'sine', 0.13), 65); },
+        playBounce() { this.tone(440, 0.06, 'triangle', 0.12, 540); },
+        playBrick() { this.tone(520, 0.09, 'square', 0.11, 780); },
+        playWin() {
+          [523, 659, 784, 1046].forEach((f, idx) => {
+            setTimeout(() => this.tone(f, 0.16, 'triangle', 0.15), idx * 90);
+          });
+        },
+        playGoal() {
+          [523, 659, 784, 1046, 1318].forEach((f, idx) => {
+            setTimeout(() => this.tone(f, 0.16, 'triangle', 0.16), idx * 75);
+          });
+        },
+        playSave() {
+          this.tone(220, 0.12, 'square', 0.14, 140);
+          setTimeout(() => this.tone(160, 0.18, 'sawtooth', 0.12, 95), 95);
+        },
+        playLose() {
+          [392, 349, 311, 261].forEach((f, idx) => {
+            setTimeout(() => this.tone(f, 0.18, 'sawtooth', 0.12), idx * 110);
+          });
+        },
+
+        startBgm() {
+          if (this.bgmTimer) return;
+          const notes = [262, 330, 392, 523, 392, 330, 294, 349, 440, 587, 440, 349];
+          this.bgmTimer = setInterval(() => {
+            if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+            const n = notes[this.bgmStep % notes.length];
+            this.tone(n, 0.12, 'triangle', 0.032);
+            if (this.bgmStep % 2 === 0) this.tone(n * 0.5, 0.14, 'sine', 0.03);
+            this.bgmStep++;
+          }, 260);
+        },
+
+        stopBgm() {
+          if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
+        },
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.init();
+          return this.enabled;
+        }
+      };
+
+      // =====================================================================
+      // 3. UI REFERENCES, TOAST & CANVAS SETUP
+      // =====================================================================
+      const elHub = document.getElementById('screen-hub');
+      const elPlay = document.getElementById('screen-play');
+      const btnBackHub = document.getElementById('btn-back-hub');
+      const elTttToolbar = document.getElementById('ttt-toolbar');
+      const elPenaltyToolbar = document.getElementById('penalty-toolbar');
+      const elPenaltyControls = document.getElementById('penalty-controls');
+      const elOverlayRes = document.getElementById('overlay-result');
+      const elStageWrap = document.getElementById('stage-wrap');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      let W = 400, H = 480, DPR = 1;
+      let activeGame = null;
+      let rafId = null;
+      let lastTime = 0;
+      let isGameOver = false;
+      let currentScore = 0;
+      let particles = [];
+      let floats = [];
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('arcade-toast');
+        t.textContent = msg;
+        t.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2100);
+      }
+
+      function triggerShake() {
+        elStageWrap.classList.remove('shake-now');
+        void elStageWrap.offsetWidth;
+        elStageWrap.classList.add('shake-now');
+      }
+
+      function resizeCanvas() {
+        const rect = elStageWrap.getBoundingClientRect();
+        W = Math.max(280, Math.floor(rect.width));
+        H = Math.max(340, Math.floor(rect.height));
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        if (activeGame && games[activeGame] && games[activeGame].onResize) {
+          games[activeGame].onResize();
+        }
+      }
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < (count || 12); i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 190;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            r: 3 + Math.random() * 4,
+            color: color || '#38bdf8',
+            life: 0.55 + Math.random() * 0.25,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function spawnFloat(x, y, text, color) {
+        floats.push({ x, y, text, color: color || '#fde047', life: 0.75 });
+      }
+
+      function updateParticlesAndFloats(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floats.length - 1; i >= 0; i--) {
+          const f = floats[i];
+          f.y -= 52 * dt;
+          f.life -= dt;
+          if (f.life <= 0) floats.splice(i, 1);
+        }
+      }
+
+      function drawParticlesAndFloats() {
+        particles.forEach((p) => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        floats.forEach((f) => {
+          ctx.globalAlpha = Math.max(0, f.life / 0.75);
+          ctx.font = '900 18px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(f.text, f.x + 1.5, f.y + 1.5);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function setHud(score, livesStr, subText) {
+        currentScore = score;
+        document.getElementById('play-score').textContent = score.toLocaleString('id-ID');
+        if (livesStr !== undefined) document.getElementById('play-lives').textContent = livesStr;
+        if (subText !== undefined) document.getElementById('play-sub').textContent = subText;
+      }
+
+      function finishGame(opts) {
+        isGameOver = true;
+        const gameKey = activeGame;
+        const finalScore = opts.score != null ? opts.score : currentScore;
+        const isNewBest = saveBest(gameKey, finalScore);
+
+        document.getElementById('res-emoji').textContent = opts.emoji || (isNewBest ? '🏆' : '🎮');
+        document.getElementById('res-title').textContent = opts.title || 'Game Over!';
+        document.getElementById('res-desc').textContent = opts.desc || (isNewBest ? 'Rekor pribadi baru berhasil dicetak!' : 'Bagus! Coba lagi untuk pecahkan rekormu.');
+        document.getElementById('res-score').textContent = finalScore.toLocaleString('id-ID');
+        document.getElementById('res-best').textContent = (bestScores[gameKey] || 0).toLocaleString('id-ID');
+        document.getElementById('res-lb-note').textContent = `Total Skor Arcade: ${getTotalArcadeScore().toLocaleString('id-ID')} pts`;
+        elOverlayRes.classList.remove('hidden');
+      }
+
+      // =====================================================================
+      // 4. MINI-GAME 1: WHAC-A-MOLE (8 HOLES, 3-MISS GAME OVER, MOCK SFX)
+      // =====================================================================
+      const moleGame = {
+        meta: { icon: '🔨', title: 'Whac-A-Mole', hint: 'Ketuk tikus yang muncul! Tikus emas bernilai +30 poin. Jangan sampai lolos 3 kali!' },
+        holes: [],
+        score: 0,
+        misses: 0,
+        spawnTimer: 0.6,
+        malletFx: null,
+
+        init() {
+          this.score = 0;
+          this.misses = 0;
+          this.spawnTimer = 0.45;
+          this.malletFx = null;
+          this.buildHoles();
+          setHud(0, '❤️❤️❤️', '8 Lubang • Level 1');
+        },
+
+        buildHoles() {
+          this.holes = [];
+          const cols = W >= 480 ? 4 : 2;
+          const rows = cols === 4 ? 2 : 4;
+          const padX = W * 0.14;
+          const padY = H * 0.14;
+          const cellW = (W - padX * 2) / cols;
+          const cellH = (H - padY * 2) / rows;
+          const rad = Math.min(cellW, cellH) * 0.34;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              this.holes.push({
+                x: padX + cellW * (c + 0.5),
+                y: padY + cellH * (r + 0.56),
+                r: rad,
+                state: 'empty', // 'empty' | 'up' | 'hit'
+                timer: 0,
+                maxTime: 1.35,
+                pop: 0,
+                golden: false
+              });
+            }
+          }
+        },
+
+        onResize() { this.buildHoles(); },
+
+        update(dt) {
+          if (this.malletFx) {
+            this.malletFx.t -= dt;
+            if (this.malletFx.t <= 0) this.malletFx = null;
+          }
+          const level = 1 + Math.floor(this.score / 100);
+          const spawnInterval = Math.max(0.42, 1.05 - level * 0.08);
+          const stayDur = Math.max(0.72, 1.48 - level * 0.09);
+
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            const empty = this.holes.filter((h) => h.state === 'empty');
+            if (empty.length > 0) {
+              const pick = empty[Math.floor(Math.random() * empty.length)];
+              pick.state = 'up';
+              pick.timer = stayDur;
+              pick.maxTime = stayDur;
+              pick.pop = 0;
+              pick.golden = Math.random() < 0.18;
+            }
+            this.spawnTimer = spawnInterval;
+          }
+
+          for (const h of this.holes) {
+            if (h.state === 'up') {
+              h.pop = Math.min(1, h.pop + dt * 7);
+              h.timer -= dt;
+              if (h.timer <= 0) {
+                h.state = 'empty';
+                h.pop = 0;
+                this.misses += 1;
+                AudioEngine.playMock();
+                triggerShake();
+                spawnFloat(h.x, h.y - h.r * 0.8, 'LOLOS!', '#fb7185');
+                const hearts = Math.max(0, 3 - this.misses);
+                setHud(this.score, '❤️'.repeat(hearts) + '🖤'.repeat(3 - hearts), `8 Lubang • Level ${level}`);
+                if (this.misses >= 3) {
+                  AudioEngine.playLose();
+                  finishGame({ emoji: '🐹', title: 'Tikus Lolos 3x!', desc: 'Kamu ketinggalan 3 tikus tanah.', score: this.score });
+                  return;
+                }
+              }
+            } else if (h.state === 'hit') {
+              h.timer -= dt;
+              h.pop = Math.max(0, h.pop - dt * 5);
+              if (h.timer <= 0) { h.state = 'empty'; h.pop = 0; }
+            }
+          }
+        },
+
+        draw() {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#065f46');
+          g.addColorStop(1, '#064e3b');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+
+          // Subtle grass stripes
+          ctx.fillStyle = 'rgba(255,255,255,0.03)';
+          for (let y = 0; y < H; y += 36) ctx.fillRect(0, y, W, 18);
+
+          for (const h of this.holes) {
+            // Dirt mound shadow
+            ctx.fillStyle = '#3f2e1d';
+            ctx.beginPath();
+            ctx.ellipse(h.x, h.y + h.r * 0.25, h.r * 1.15, h.r * 0.52, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dark hole interior
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(h.x, h.y + h.r * 0.14, h.r * 0.92, h.r * 0.38, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (h.pop > 0.02) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(h.x - h.r * 1.2, h.y - h.r * 1.8, h.r * 2.4, h.r * 2.02);
+              ctx.clip();
+
+              const my = h.y + h.r * 0.35 - h.pop * h.r * 1.02;
+              const bodyColor = h.golden ? '#f59e0b' : '#92400e';
+              const bellyColor = h.golden ? '#fef08a' : '#d6a477';
+
+              // Body
+              ctx.fillStyle = bodyColor;
+              ctx.beginPath();
+              ctx.arc(h.x, my, h.r * 0.68, Math.PI, 0);
+              ctx.lineTo(h.x + h.r * 0.68, my + h.r * 0.9);
+              ctx.lineTo(h.x - h.r * 0.68, my + h.r * 0.9);
+              ctx.closePath();
+              ctx.fill();
+
+              // Snout
+              ctx.fillStyle = bellyColor;
+              ctx.beginPath();
+              ctx.ellipse(h.x, my + h.r * 0.12, h.r * 0.34, h.r * 0.24, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Nose
+              ctx.fillStyle = h.state === 'hit' ? '#ef4444' : '#f472b6';
+              ctx.beginPath();
+              ctx.arc(h.x, my + h.r * 0.04, h.r * 0.12, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Eyes
+              ctx.fillStyle = '#0f172a';
+              if (h.state === 'hit') {
+                ctx.font = `900 ${Math.round(h.r * 0.36)}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText('X   X', h.x, my - h.r * 0.12);
+              } else {
+                ctx.beginPath();
+                ctx.arc(h.x - h.r * 0.22, my - h.r * 0.18, h.r * 0.09, 0, Math.PI * 2);
+                ctx.arc(h.x + h.r * 0.22, my - h.r * 0.18, h.r * 0.09, 0, Math.PI * 2);
+                ctx.fill();
+              }
+
+              // Golden crown glint
+              if (h.golden) {
+                ctx.font = `${Math.round(h.r * 0.48)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('👑', h.x, my - h.r * 0.62);
+              }
+              ctx.restore();
+            }
+
+            // Front rim lip
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(h.x, h.y + h.r * 0.2, h.r * 0.96, h.r * 0.36, 0, 0.1, Math.PI - 0.1);
+            ctx.stroke();
+          }
+
+          if (this.malletFx) {
+            ctx.save();
+            ctx.translate(this.malletFx.x, this.malletFx.y - 18);
+            ctx.rotate(-0.45);
+            ctx.font = '38px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🔨', 0, 0);
+            ctx.restore();
+          }
+        },
+
+        onPointerDown(x, y) {
+          for (const h of this.holes) {
+            if (h.state === 'up') {
+              const dx = x - h.x;
+              const dy = y - (h.y - h.r * 0.3);
+              if (Math.hypot(dx, dy) <= h.r * 1.05) {
+                h.state = 'hit';
+                h.timer = 0.22;
+                const pts = h.golden ? 30 : 10;
+                this.score += pts;
+                this.malletFx = { x: h.x, y: h.y - h.r * 0.35, t: 0.18 };
+                AudioEngine.playBonk();
+                spawnParticles(h.x, h.y - h.r * 0.4, h.golden ? '#fbbf24' : '#34d399', 14);
+                spawnFloat(h.x, h.y - h.r * 0.9, `+${pts}`, h.golden ? '#fde047' : '#6ee7b7');
+                const level = 1 + Math.floor(this.score / 100);
+                const hearts = Math.max(0, 3 - this.misses);
+                setHud(this.score, '❤️'.repeat(hearts) + '🖤'.repeat(3 - hearts), `8 Lubang • Level ${level}`);
+                return;
+              }
+            }
+          }
+        }
+      };
+
+      // =====================================================================
+      // 5. MINI-GAME 2: TANGKAP BUAH (16 FRUITS + 4 BOMBS ZONK)
+      // =====================================================================
+      const FRUITS_16 = ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍒', '🍑', '🍍', '🥭', '🥝', '🍐', '🫐', '🍈', '🥥'];
+      const BOMBS_4 = ['💣', '🧨', '💥', '☠️'];
+
+      const fruitGame = {
+        meta: { icon: '🍉', title: 'Tangkap Buah', hint: 'Geser keranjang (sentuh/mouse/panah) untuk menangkap 16 buah & hindari 4 bom zonk!' },
+        basketX: 200,
+        basketW: 92,
+        items: [],
+        score: 0,
+        lives: 3,
+        combo: 0,
+        spawnTimer: 0.4,
+        keys: { left: false, right: false },
+
+        init() {
+          this.basketX = W / 2;
+          this.basketW = Math.max(78, Math.min(110, W * 0.24));
+          this.items = [];
+          this.score = 0;
+          this.lives = 3;
+          this.combo = 0;
+          this.spawnTimer = 0.35;
+          setHud(0, '❤️❤️❤️', 'Combo x1 • Level 1');
+        },
+
+        onResize() {
+          this.basketW = Math.max(78, Math.min(110, W * 0.24));
+          this.basketX = Math.max(this.basketW / 2, Math.min(W - this.basketW / 2, this.basketX));
+        },
+
+        update(dt) {
+          const moveSpd = W * 0.95;
+          if (this.keys.left) this.basketX -= moveSpd * dt;
+          if (this.keys.right) this.basketX += moveSpd * dt;
+          this.basketX = Math.max(this.basketW / 2 + 6, Math.min(W - this.basketW / 2 - 6, this.basketX));
+
+          const level = 1 + Math.floor(this.score / 150);
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            const isBomb = Math.random() < Math.min(0.32, 0.18 + level * 0.02);
+            const icon = isBomb
+              ? BOMBS_4[Math.floor(Math.random() * BOMBS_4.length)]
+              : FRUITS_16[Math.floor(Math.random() * FRUITS_16.length)];
+            this.items.push({
+              x: 28 + Math.random() * (W - 56),
+              y: -24,
+              vy: (165 + Math.random() * 85 + level * 22) * (H / 480),
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 4,
+              isBomb,
+              icon,
+              r: 22
+            });
+            this.spawnTimer = Math.max(0.28, 0.72 - level * 0.055);
+          }
+
+          const basketY = H - 46;
+          for (let i = this.items.length - 1; i >= 0; i--) {
+            const it = this.items[i];
+            it.y += it.vy * dt;
+            it.rot += it.vrot * dt;
+
+            if (it.y + it.r >= basketY - 14 && it.y - it.r <= basketY + 18 && Math.abs(it.x - this.basketX) <= this.basketW * 0.56) {
+              this.items.splice(i, 1);
+              if (it.isBomb) {
+                this.lives -= 1;
+                this.combo = 0;
+                AudioEngine.playZonk();
+                triggerShake();
+                spawnParticles(it.x, basketY, '#ef4444', 20);
+                spawnFloat(it.x, basketY - 26, 'ZONK! 💥', '#fb7185');
+                setHud(this.score, '❤️'.repeat(Math.max(0, this.lives)) + '🖤'.repeat(3 - Math.max(0, this.lives)), `Combo x1 • Level ${level}`);
+                if (this.lives <= 0) {
+                  AudioEngine.playLose();
+                  finishGame({ emoji: '💥', title: 'Kena Bom Zonk!', desc: 'Keranjangmu terkena 3 bom zonk.', score: this.score });
+                  return;
+                }
+              } else {
+                this.combo += 1;
+                const mult = Math.min(4, 1 + Math.floor(this.combo / 6));
+                const pts = 10 * mult;
+                this.score += pts;
+                AudioEngine.playCatch();
+                spawnParticles(it.x, basketY, '#fbbf24', 10);
+                spawnFloat(it.x, basketY - 24, `+${pts}`, '#fde047');
+                setHud(this.score, '❤️'.repeat(this.lives) + '🖤'.repeat(3 - this.lives), `Combo x${mult} • Level ${1 + Math.floor(this.score / 150)}`);
+              }
+            } else if (it.y > H + 36) {
+              if (!it.isBomb) this.combo = 0;
+              this.items.splice(i, 1);
+            }
+          }
+        },
+
+        draw() {
+          const sky = ctx.createLinearGradient(0, 0, 0, H);
+          sky.addColorStop(0, '#0c4a6e');
+          sky.addColorStop(0.7, '#0369a1');
+          sky.addColorStop(1, '#14532d');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, H);
+
+          // Ground strip
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(0, H - 24, W, 24);
+
+          // Falling items
+          for (const it of this.items) {
+            ctx.save();
+            ctx.translate(it.x, it.y);
+            ctx.rotate(it.rot);
+            if (it.isBomb) {
+              ctx.beginPath();
+              ctx.arc(0, 0, 21, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+              ctx.fill();
+            }
+            ctx.font = '32px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(it.icon, 0, 2);
+            ctx.restore();
+          }
+
+          // Woven basket
+          const bx = this.basketX - this.basketW / 2;
+          const by = H - 56;
+          const grad = ctx.createLinearGradient(bx, by, bx, by + 34);
+          grad.addColorStop(0, '#f59e0b');
+          grad.addColorStop(1, '#b45309');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + this.basketW, by);
+          ctx.lineTo(bx + this.basketW - 10, by + 34);
+          ctx.lineTo(bx + 10, by + 34);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(bx - 4, by - 4, this.basketW + 8, 8);
+        },
+
+        onPointerDown(x) { this.basketX = x; },
+        onPointerMove(x) { this.basketX = x; }
+      };
+
+      // =====================================================================
+      // 6. MINI-GAME 3: FLAPPY BIRD (PIPA ATAS/BAWAH + DYNAMIC LEVEL SPEED)
+      // =====================================================================
+      const flappyGame = {
+        meta: { icon: '🐤', title: 'Flappy Bird', hint: 'Ketuk layar atau tekan Spasi untuk mengepakkan sayap melewati pipa!' },
+        bird: { x: 90, y: 200, vy: 0, r: 16 },
+        pipes: [],
+        score: 0,
+        pipesPassed: 0,
+        started: false,
+        spawnTimer: 0,
+        groundX: 0,
+
+        init() {
+          this.bird = { x: Math.max(76, W * 0.25), y: H * 0.45, vy: 0, r: 16 };
+          this.pipes = [];
+          this.score = 0;
+          this.pipesPassed = 0;
+          this.started = false;
+          this.spawnTimer = 0.9;
+          setHud(0, '🐤 Aktif', 'Ketuk untuk terbang • Level 1');
+        },
+
+        onResize() { this.bird.x = Math.max(76, W * 0.25); },
+
+        flap() {
+          if (isGameOver) return;
+          if (!this.started) this.started = true;
+          this.bird.vy = -345;
+          AudioEngine.playFlap();
+          spawnParticles(this.bird.x - 10, this.bird.y + 6, '#fef08a', 5);
+        },
+
+        update(dt) {
+          const level = 1 + Math.floor(this.pipesPassed / 5);
+          const speed = Math.min(285, 145 + (level - 1) * 22);
+          this.groundX = (this.groundX - speed * dt) % 40;
+
+          if (!this.started) {
+            this.bird.y = H * 0.45 + Math.sin(performance.now() * 0.006) * 10;
+            return;
+          }
+
+          this.bird.vy += 940 * dt;
+          this.bird.y += this.bird.vy * dt;
+
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            const gap = Math.max(116, 152 - (level - 1) * 6);
+            const minTop = 58;
+            const maxTop = Math.max(minTop + 20, H - 52 - gap - 58);
+            const topH = minTop + Math.random() * (maxTop - minTop);
+            this.pipes.push({ x: W + 34, w: 58, topH, gap, passed: false });
+            this.spawnTimer = Math.max(1.05, 1.65 - (level - 1) * 0.09);
+          }
+
+          for (let i = this.pipes.length - 1; i >= 0; i--) {
+            const p = this.pipes[i];
+            p.x -= speed * dt;
+
+            if (!p.passed && p.x + p.w < this.bird.x) {
+              p.passed = true;
+              this.pipesPassed += 1;
+              this.score = this.pipesPassed * 10;
+              AudioEngine.playPipe();
+              spawnFloat(this.bird.x, this.bird.y - 26, '+10', '#fde047');
+              setHud(this.score, `🏁 ${this.pipesPassed} Pipa`, `Level ${1 + Math.floor(this.pipesPassed / 5)}`);
+            }
+
+            // Forgiving circle-rect collision
+            const hitX = this.bird.x + this.bird.r * 0.78 > p.x && this.bird.x - this.bird.r * 0.78 < p.x + p.w;
+            if (hitX && (this.bird.y - this.bird.r * 0.78 < p.topH || this.bird.y + this.bird.r * 0.78 > p.topH + p.gap)) {
+              AudioEngine.playLose();
+              triggerShake();
+              finishGame({ emoji: '🐤', title: 'Nabrak Pipa!', desc: `Kamu melewati ${this.pipesPassed} pipa hijau.`, score: this.score });
+              return;
+            }
+            if (p.x + p.w < -40) this.pipes.splice(i, 1);
+          }
+
+          if (this.bird.y + this.bird.r > H - 34 || this.bird.y - this.bird.r < 0) {
+            AudioEngine.playLose();
+            triggerShake();
+            finishGame({ emoji: '🐤', title: 'Terjatuh!', desc: `Kamu melewati ${this.pipesPassed} pipa hijau.`, score: this.score });
+          }
+        },
+
+        draw() {
+          const sky = ctx.createLinearGradient(0, 0, 0, H);
+          sky.addColorStop(0, '#0284c7');
+          sky.addColorStop(0.72, '#38bdf8');
+          sky.addColorStop(1, '#bae6fd');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, H);
+
+          // Clouds
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          for (let i = 0; i < 4; i++) {
+            const cx = ((i * 150 + this.groundX * 0.4) % (W + 120) + W + 120) % (W + 120) - 60;
+            const cy = 60 + (i % 2) * 44;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+            ctx.arc(cx + 22, cy - 6, 20, 0, Math.PI * 2);
+            ctx.arc(cx + 42, cy, 18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Pipes (pipa_atas & pipa_bawah)
+          for (const p of this.pipes) {
+            const pg = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+            pg.addColorStop(0, '#16a34a');
+            pg.addColorStop(0.35, '#4ade80');
+            pg.addColorStop(1, '#15803d');
+            ctx.fillStyle = pg;
+            ctx.strokeStyle = '#052e16';
+            ctx.lineWidth = 2.5;
+
+            // Top pipe
+            ctx.fillRect(p.x, 0, p.w, p.topH);
+            ctx.strokeRect(p.x, -2, p.w, p.topH + 2);
+            ctx.fillRect(p.x - 5, p.topH - 22, p.w + 10, 22);
+            ctx.strokeRect(p.x - 5, p.topH - 22, p.w + 10, 22);
+
+            // Bottom pipe
+            const by = p.topH + p.gap;
+            const bh = H - 34 - by;
+            ctx.fillRect(p.x, by, p.w, bh);
+            ctx.strokeRect(p.x, by, p.w, bh);
+            ctx.fillRect(p.x - 5, by, p.w + 10, 22);
+            ctx.strokeRect(p.x - 5, by, p.w + 10, 22);
+          }
+
+          // Ground
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(0, H - 34, W, 10);
+          ctx.fillStyle = '#ca8a04';
+          ctx.fillRect(0, H - 24, W, 24);
+
+          // Bird
+          ctx.save();
+          ctx.translate(this.bird.x, this.bird.y);
+          const tilt = Math.max(-0.5, Math.min(1.1, this.bird.vy * 0.0024));
+          ctx.rotate(tilt);
+
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#713f12';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, this.bird.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Wing
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.ellipse(-5, 3, 9, 6, -0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Eye
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(7, -5, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(9, -5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Beak
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(13, -1);
+          ctx.lineTo(24, 3);
+          ctx.lineTo(13, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          if (!this.started) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.fillRect(W / 2 - 110, H * 0.65 - 20, 220, 40);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '800 14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('👆 KETUK UNTUK TERBANG', W / 2, H * 0.65 + 5);
+          }
+        },
+
+        onPointerDown() { this.flap(); }
+      };
+
+      // =====================================================================
+      // 7. MINI-GAME 4: BRICK BREAKER (NEON PADDLE + MULTI-LEVEL BRICKS)
+      // =====================================================================
+      const BRICK_COLORS = ['#f43f5e', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+      const brickGame = {
+        meta: { icon: '🧱', title: 'Brick Breaker', hint: 'Geser papan neon untuk memantulkan bola & hancurkan semua balok!' },
+        paddleX: 200,
+        paddleW: 96,
+        ball: { x: 200, y: 300, vx: 180, vy: -240, r: 9 },
+        bricks: [],
+        score: 0,
+        lives: 3,
+        level: 1,
+        keys: { left: false, right: false },
+
+        init() {
+          this.score = 0;
+          this.lives = 3;
+          this.level = 1;
+          this.paddleW = Math.max(84, Math.min(118, W * 0.25));
+          this.paddleX = W / 2;
+          this.buildBricks();
+          this.resetBall();
+          setHud(0, '❤️❤️❤️', 'Level 1');
+        },
+
+        buildBricks() {
+          this.bricks = [];
+          const cols = W >= 480 ? 8 : 6;
+          const rows = Math.min(6, 4 + Math.floor((this.level - 1) / 2));
+          const pad = 12;
+          const gap = 6;
+          const bw = (W - pad * 2 - gap * (cols - 1)) / cols;
+          const bh = 22;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const hp = (this.level >= 2 && r === 0) ? 2 : 1;
+              this.bricks.push({
+                x: pad + c * (bw + gap),
+                y: 38 + r * (bh + gap),
+                w: bw, h: bh, hp,
+                color: BRICK_COLORS[r % BRICK_COLORS.length]
+              });
+            }
+          }
+        },
+
+        resetBall() {
+          const spd = Math.min(340, 235 + (this.level - 1) * 26);
+          const ang = -Math.PI / 2 + (Math.random() - 0.5) * 0.7;
+          this.ball = {
+            x: this.paddleX,
+            y: H - 56,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 9
+          };
+        },
+
+        onResize() {
+          this.paddleW = Math.max(84, Math.min(118, W * 0.25));
+          this.paddleX = Math.max(this.paddleW / 2, Math.min(W - this.paddleW / 2, this.paddleX));
+        },
+
+        update(dt) {
+          const pSpd = W * 0.95;
+          if (this.keys.left) this.paddleX -= pSpd * dt;
+          if (this.keys.right) this.paddleX += pSpd * dt;
+          this.paddleX = Math.max(this.paddleW / 2 + 6, Math.min(W - this.paddleW / 2 - 6, this.paddleX));
+
+          const b = this.ball;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+
+          if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); AudioEngine.playBounce(); }
+          if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx); AudioEngine.playBounce(); }
+          if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); AudioEngine.playBounce(); }
+
+          // Paddle collision
+          const py = H - 36;
+          if (b.vy > 0 && b.y + b.r >= py && b.y - b.r <= py + 14 && Math.abs(b.x - this.paddleX) <= this.paddleW / 2 + b.r * 0.6) {
+            const rel = (b.x - this.paddleX) / (this.paddleW / 2);
+            const spd = Math.min(380, Math.hypot(b.vx, b.vy) * 1.015);
+            const bounceAng = rel * 1.15 - Math.PI / 2;
+            b.vx = Math.cos(bounceAng) * spd;
+            b.vy = -Math.abs(Math.sin(bounceAng) * spd);
+            b.y = py - b.r;
+            AudioEngine.playBounce();
+            spawnParticles(b.x, py, '#38bdf8', 7);
+          }
+
+          // Brick collisions
+          for (let i = this.bricks.length - 1; i >= 0; i--) {
+            const br = this.bricks[i];
+            if (b.x + b.r > br.x && b.x - b.r < br.x + br.w && b.y + b.r > br.y && b.y - b.r < br.y + br.h) {
+              const overlapX = Math.min(b.x + b.r - br.x, br.x + br.w - (b.x - b.r));
+              const overlapY = Math.min(b.y + b.r - br.y, br.y + br.h - (b.y - b.r));
+              if (overlapX < overlapY) b.vx *= -1; else b.vy *= -1;
+
+              br.hp -= 1;
+              AudioEngine.playBrick();
+              if (br.hp <= 0) {
+                this.score += 15;
+                spawnParticles(br.x + br.w / 2, br.y + br.h / 2, br.color, 10);
+                this.bricks.splice(i, 1);
+              } else {
+                this.score += 5;
+                spawnParticles(br.x + br.w / 2, br.y + br.h / 2, '#ffffff', 6);
+              }
+              setHud(this.score, '❤️'.repeat(this.lives) + '🖤'.repeat(3 - this.lives), `Level ${this.level}`);
+              break;
+            }
+          }
+
+          if (this.bricks.length === 0) {
+            this.level += 1;
+            this.score += 100;
+            AudioEngine.playWin();
+            showToast(`🔥 Level ${this.level}! +100 Bonus!`);
+            this.buildBricks();
+            this.resetBall();
+            setHud(this.score, '❤️'.repeat(this.lives) + '🖤'.repeat(3 - this.lives), `Level ${this.level}`);
+            return;
+          }
+
+          if (b.y - b.r > H + 12) {
+            this.lives -= 1;
+            triggerShake();
+            setHud(this.score, '❤️'.repeat(Math.max(0, this.lives)) + '🖤'.repeat(3 - Math.max(0, this.lives)), `Level ${this.level}`);
+            if (this.lives <= 0) {
+              AudioEngine.playLose();
+              finishGame({ emoji: '🧱', title: 'Bola Habis!', desc: `Kamu mencapai Level ${this.level}.`, score: this.score });
+            } else {
+              AudioEngine.playZonk();
+              this.resetBall();
+            }
+          }
+        },
+
+        draw() {
+          const bg = ctx.createLinearGradient(0, 0, 0, H);
+          bg.addColorStop(0, '#0f172a');
+          bg.addColorStop(1, '#1e1b4b');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Bricks
+          for (const br of this.bricks) {
+            ctx.fillStyle = br.color;
+            ctx.beginPath();
+            ctx.roundRect(br.x, br.y, br.w, br.h, 6);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            ctx.fillRect(br.x + 3, br.y + 3, br.w - 6, 4);
+            if (br.hp > 1) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          }
+
+          // Paddle
+          const px = this.paddleX - this.paddleW / 2;
+          const py = H - 36;
+          const pg = ctx.createLinearGradient(px, py, px + this.paddleW, py);
+          pg.addColorStop(0, '#06b6d4');
+          pg.addColorStop(0.5, '#6366f1');
+          pg.addColorStop(1, '#ec4899');
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.roundRect(px, py, this.paddleW, 14, 7);
+          ctx.fill();
+
+          // Ball
+          ctx.fillStyle = '#fef08a';
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        },
+
+        onPointerDown(x) { this.paddleX = x; },
+        onPointerMove(x) { this.paddleX = x; }
+      };
+
+      // =====================================================================
+      // 8. MINI-GAME 5: TIC TAC TOE NEON (LAWAN BOT / 2 PEMAIN)
+      // =====================================================================
+      const WIN_LINES = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+
+      const tttGame = {
+        meta: { icon: '❌', title: 'Tic Tac Toe Neon', hint: 'Susun 3 simbol X atau O sejajar! Menang lawan Bot menambah skor Arcade.' },
+        board: Array(9).fill(''),
+        turn: 'X',
+        mode: 'bot', // 'bot' | '2p'
+        streakScore: 0,
+        winLine: null,
+        botBusy: false,
+        botTimer: null,
+
+        init() {
+          this.resetRound(true);
+        },
+
+        resetRound(resetScore) {
+          if (this.botTimer) { clearTimeout(this.botTimer); this.botTimer = null; }
+          this.board = Array(9).fill('');
+          this.turn = 'X';
+          this.winLine = null;
+          this.botBusy = false;
+          if (resetScore) this.streakScore = 0;
+          this.updateToolbar();
+          setHud(this.streakScore, this.mode === 'bot' ? '🤖 vs Bot' : '👥 2P', this.mode === 'bot' ? 'Mode Lawan Bot' : 'Mode 2 Pemain');
+        },
+
+        updateToolbar() {
+          const bBot = document.getElementById('btn-ttt-bot');
+          const b2p = document.getElementById('btn-ttt-2p');
+          bBot.className = this.mode === 'bot'
+            ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer';
+          b2p.className = this.mode === '2p'
+            ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-cyan-500 text-slate-950 cursor-pointer'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer';
+          const lbl = document.getElementById('ttt-turn-label');
+          if (this.mode === 'bot') {
+            lbl.textContent = this.turn === 'X' ? 'Giliran: X (Kamu)' : 'Giliran: O (Bot...)';
+          } else {
+            lbl.textContent = `Giliran: Pemain ${this.turn}`;
+          }
+        },
+
+        checkWinner(b) {
+          for (const line of WIN_LINES) {
+            const [a, c, d] = line;
+            if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], line };
+          }
+          if (b.every((v) => v !== '')) return { winner: 'DRAW', line: null };
+          return null;
+        },
+
+        pickBotMove() {
+          const empty = [];
+          this.board.forEach((v, i) => { if (!v) empty.push(i); });
+          if (empty.length === 0) return -1;
+          // 1. Win if possible
+          for (const i of empty) {
+            this.board[i] = 'O';
+            if (this.checkWinner(this.board)?.winner === 'O') { this.board[i] = ''; return i; }
+            this.board[i] = '';
+          }
+          // 2. Block X if needed
+          for (const i of empty) {
+            this.board[i] = 'X';
+            if (this.checkWinner(this.board)?.winner === 'X') { this.board[i] = ''; return i; }
+            this.board[i] = '';
+          }
+          // 3. Center or random corner (beatable & fun!)
+          if (!this.board[4] && Math.random() < 0.72) return 4;
+          return empty[Math.floor(Math.random() * empty.length)];
+        },
+
+        getGridRect() {
+          const size = Math.min(W - 44, H - 44, 340);
+          return { x: (W - size) / 2, y: (H - size) / 2, size, cell: size / 3 };
+        },
+
+        playCell(idx) {
+          if (isGameOver || this.board[idx] || this.winLine) return;
+          this.board[idx] = this.turn;
+          AudioEngine.playClick();
+          const g = this.getGridRect();
+          const cx = g.x + (idx % 3 + 0.5) * g.cell;
+          const cy = g.y + (Math.floor(idx / 3) + 0.5) * g.cell;
+          spawnParticles(cx, cy, this.turn === 'X' ? '#38bdf8' : '#f472b6', 10);
+
+          const res = this.checkWinner(this.board);
+          if (res) {
+            this.winLine = res.line;
+            if (res.winner === 'DRAW') {
+              AudioEngine.playBounce();
+              setTimeout(() => {
+                finishGame({ emoji: '🤝', title: 'Seri!', desc: 'Pertandingan imbang! Coba ronde lagi.', score: this.streakScore });
+              }, 480);
+            } else if (this.mode === 'bot' && res.winner === 'O') {
+              AudioEngine.playLose();
+              setTimeout(() => {
+                finishGame({ emoji: '🤖', title: 'Bot Menang!', desc: 'Bot O berhasil menyusun 3 garis. Balas lagi!', score: this.streakScore });
+              }, 520);
+            } else {
+              AudioEngine.playWin();
+              if (this.mode === 'bot') {
+                this.streakScore += 50;
+                saveBest('ttt', this.streakScore);
+              }
+              setHud(this.streakScore, this.mode === 'bot' ? '🏆 Menang!' : `🏆 ${res.winner} Menang!`);
+              setTimeout(() => {
+                finishGame({
+                  emoji: '🏆',
+                  title: this.mode === 'bot' ? 'Kamu Menang!' : `Pemain ${res.winner} Menang!`,
+                  desc: this.mode === 'bot' ? 'Keren! +50 skor masuk ke MiniMix Arcade.' : `Pemain ${res.winner} memenangkan ronde ini!`,
+                  score: this.streakScore
+                });
+              }, 520);
+            }
+            return;
+          }
+
+          this.turn = this.turn === 'X' ? 'O' : 'X';
+          this.updateToolbar();
+
+          if (this.mode === 'bot' && this.turn === 'O') {
+            this.botBusy = true;
+            this.botTimer = setTimeout(() => {
+              this.botBusy = false;
+              const move = this.pickBotMove();
+              if (move >= 0) this.playCell(move);
+            }, 420);
+          }
+        },
+
+        update() {},
+
+        draw() {
+          const bg = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, Math.max(W, H) * 0.7);
+          bg.addColorStop(0, '#1e1b4b');
+          bg.addColorStop(1, '#090d1f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          const g = this.getGridRect();
+          // Board card
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = 'rgba(129, 140, 248, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(g.x - 10, g.y - 10, g.size + 20, g.size + 20, 20);
+          ctx.fill();
+          ctx.stroke();
+
+          // Grid lines
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          for (let i = 1; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.moveTo(g.x + g.cell * i, g.y + 8);
+            ctx.lineTo(g.x + g.cell * i, g.y + g.size - 8);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(g.x + 8, g.y + g.cell * i);
+            ctx.lineTo(g.x + g.size - 8, g.y + g.cell * i);
+            ctx.stroke();
+          }
+
+          // Marks
+          for (let i = 0; i < 9; i++) {
+            const val = this.board[i];
+            if (!val) continue;
+            const cx = g.x + (i % 3 + 0.5) * g.cell;
+            const cy = g.y + (Math.floor(i / 3) + 0.5) * g.cell;
+            const pad = g.cell * 0.27;
+            ctx.lineWidth = 8;
+            if (val === 'X') {
+              ctx.strokeStyle = '#38bdf8';
+              ctx.beginPath();
+              ctx.moveTo(cx - pad, cy - pad); ctx.lineTo(cx + pad, cy + pad);
+              ctx.moveTo(cx + pad, cy - pad); ctx.lineTo(cx - pad, cy + pad);
+              ctx.stroke();
+            } else {
+              ctx.strokeStyle = '#f472b6';
+              ctx.beginPath();
+              ctx.arc(cx, cy, pad, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          // Winning line
+          if (this.winLine) {
+            const [a, , c] = this.winLine;
+            const ax = g.x + (a % 3 + 0.5) * g.cell;
+            const ay = g.y + (Math.floor(a / 3) + 0.5) * g.cell;
+            const cx = g.x + (c % 3 + 0.5) * g.cell;
+            const cy = g.y + (Math.floor(c / 3) + 0.5) * g.cell;
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+          }
+        },
+
+        onPointerDown(x, y) {
+          if (this.botBusy || (this.mode === 'bot' && this.turn === 'O')) return;
+          const g = this.getGridRect();
+          if (x < g.x || x > g.x + g.size || y < g.y || y > g.y + g.size) return;
+          const col = Math.min(2, Math.floor((x - g.x) / g.cell));
+          const row = Math.min(2, Math.floor((y - g.y) / g.cell));
+          this.playCell(row * 3 + col);
+        }
+      };
+
+      // =====================================================================
+      // 8B. MINI-GAME 6: PENALTY SHOOTOUT MINI (LAWAN BOT / 2 PEMAIN, 5 RONDE)
+      // =====================================================================
+      const penaltyGame = {
+        meta: { icon: '⚽', title: 'Penalty Shootout Mini', hint: 'Pilih arah Kiri, Tengah, atau Kanan (atau tekan panah / A-W-D) untuk menendang!' },
+        mode: 'bot', // 'bot' | '2p'
+        round: 1,
+        maxRounds: 5,
+        goals: 0,
+        saves: 0,
+        score: 0,
+        phase: 'shooter', // 'shooter' | 'keeper' | 'anim' | 'result'
+        shooterDir: 1,
+        keeperDir: 1,
+        animT: 0,
+        lastOutcome: '',
+        netShake: 0,
+        nextRoundTimer: null,
+
+        init() {
+          if (this.nextRoundTimer) { clearTimeout(this.nextRoundTimer); this.nextRoundTimer = null; }
+          this.round = 1;
+          this.goals = 0;
+          this.saves = 0;
+          this.score = 0;
+          this.phase = 'shooter';
+          this.shooterDir = 1;
+          this.keeperDir = 1;
+          this.animT = 0;
+          this.lastOutcome = '';
+          this.netShake = 0;
+          this.updateToolbar();
+          setHud(0, '⚽ 0 - 0 🧤', `Ronde 1/${this.maxRounds}`);
+        },
+
+        updateToolbar() {
+          const bBot = document.getElementById('btn-pen-bot');
+          const b2p = document.getElementById('btn-pen-2p');
+          bBot.className = this.mode === 'bot'
+            ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-lime-400 text-slate-950 cursor-pointer'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer';
+          b2p.className = this.mode === '2p'
+            ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-lime-400 text-slate-950 cursor-pointer'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer';
+
+          const lbl = document.getElementById('pen-phase-label');
+          if (this.phase === 'shooter') {
+            lbl.textContent = this.mode === 'bot' ? '⚽ Pilih arah tendang!' : '⚽ Penendang: pilih arah!';
+          } else if (this.phase === 'keeper') {
+            lbl.textContent = '🧤 Kiper: pilih arah jaga!';
+          } else if (this.phase === 'anim') {
+            lbl.textContent = '🔥 Tendangan meluncur...';
+          } else {
+            lbl.textContent = this.lastOutcome === 'goal' ? '⚽ GOOOL!!' : '🧤 DITEPIS KIPER!';
+          }
+
+          document.querySelectorAll('.pen-dir-btn').forEach((btn) => {
+            btn.disabled = (this.phase !== 'shooter' && this.phase !== 'keeper') || isGameOver;
+            btn.style.opacity = btn.disabled ? '0.5' : '1';
+          });
+        },
+
+        chooseDirection(dir) {
+          if (isGameOver || (this.phase !== 'shooter' && this.phase !== 'keeper')) return;
+          AudioEngine.playClick();
+
+          if (this.phase === 'shooter') {
+            this.shooterDir = dir;
+            if (this.mode === '2p') {
+              this.phase = 'keeper';
+              this.updateToolbar();
+              showToast('🧤 Kiper, pilih arah jaga!');
+              return;
+            } else {
+              this.keeperDir = Math.floor(Math.random() * 3);
+              this.startKickAnim();
+            }
+          } else if (this.phase === 'keeper') {
+            this.keeperDir = dir;
+            this.startKickAnim();
+          }
+        },
+
+        startKickAnim() {
+          this.phase = 'anim';
+          this.animT = 0;
+          this.lastOutcome = '';
+          AudioEngine.playFlap();
+          this.updateToolbar();
+        },
+
+        update(dt) {
+          if (this.netShake > 0) this.netShake = Math.max(0, this.netShake - dt * 3);
+          if (this.phase !== 'anim') return;
+
+          this.animT += dt * 1.95;
+          if (this.animT >= 1) {
+            this.animT = 1;
+            this.phase = 'result';
+            const isGoal = this.shooterDir !== this.keeperDir;
+            this.lastOutcome = isGoal ? 'goal' : 'save';
+
+            const gx = this.getTargetX(this.shooterDir);
+            const gy = H * 0.34;
+            if (isGoal) {
+              this.goals += 1;
+              this.score += 40;
+              this.netShake = 1;
+              AudioEngine.playGoal();
+              spawnParticles(gx, gy, '#fde047', 22);
+              spawnFloat(gx, gy - 20, 'GOOOL! ⚽', '#a3e635');
+            } else {
+              this.saves += 1;
+              AudioEngine.playSave();
+              triggerShake();
+              spawnParticles(gx, gy, '#38bdf8', 16);
+              spawnFloat(gx, gy - 20, 'DITEPIS! 🧤', '#38bdf8');
+            }
+
+            setHud(this.score, `⚽ ${this.goals} - ${this.saves} 🧤`, `Ronde ${this.round}/${this.maxRounds}`);
+            this.updateToolbar();
+
+            this.nextRoundTimer = setTimeout(() => {
+              this.nextRoundTimer = null;
+              if (activeGame !== 'penalty' || isGameOver) return;
+              if (this.round >= this.maxRounds) {
+                const winShootout = this.goals > this.saves;
+                if (this.mode === 'bot' && winShootout) this.score += 50;
+                const finalTitle = winShootout
+                  ? (this.mode === 'bot' ? 'Juara Penalti! ⚽' : 'Penendang Menang! ⚽')
+                  : (this.mode === 'bot' ? 'Kiper Bot Menang!' : 'Kiper Menang! 🧤');
+                const finalDesc = `Skor akhir ${this.goals} Gol vs ${this.saves} Tepis dari ${this.maxRounds} tendangan.`;
+                if (winShootout) AudioEngine.playWin(); else AudioEngine.playLose();
+                finishGame({ emoji: winShootout ? '🏆' : '🧤', title: finalTitle, desc: finalDesc, score: this.score });
+              } else {
+                this.round += 1;
+                this.phase = 'shooter';
+                this.animT = 0;
+                this.lastOutcome = '';
+                setHud(this.score, `⚽ ${this.goals} - ${this.saves} 🧤`, `Ronde ${this.round}/${this.maxRounds}`);
+                this.updateToolbar();
+              }
+            }, 1150);
+          }
+        },
+
+        getTargetX(dir) {
+          const goalW = Math.min(W * 0.74, 310);
+          const leftX = W / 2 - goalW * 0.34;
+          const midX = W / 2;
+          const rightX = W / 2 + goalW * 0.34;
+          return dir === 0 ? leftX : (dir === 2 ? rightX : midX);
+        },
+
+        draw() {
+          // Stadium sky + pitch
+          const sky = ctx.createLinearGradient(0, 0, 0, H * 0.44);
+          sky.addColorStop(0, '#0f172a');
+          sky.addColorStop(1, '#1e3a8a');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, H * 0.44);
+
+          // Stadium floodlights
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+          ctx.beginPath(); ctx.arc(W * 0.16, H * 0.12, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(W * 0.84, H * 0.12, 34, 0, Math.PI * 2); ctx.fill();
+
+          // Grass pitch with stripes
+          const pitchTop = H * 0.42;
+          const pitchGrad = ctx.createLinearGradient(0, pitchTop, 0, H);
+          pitchGrad.addColorStop(0, '#15803d');
+          pitchGrad.addColorStop(1, '#166534');
+          ctx.fillStyle = pitchGrad;
+          ctx.fillRect(0, pitchTop, W, H - pitchTop);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.05)';
+          for (let y = pitchTop; y < H; y += 38) ctx.fillRect(0, y, W, 19);
+
+          // Penalty box lines
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(W * 0.12, pitchTop + 8, W * 0.76, H * 0.32);
+
+          // Penalty spot
+          const spotY = H * 0.82;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(W / 2, spotY, 5, 0, Math.PI * 2); ctx.fill();
+
+          // Goal frame & net
+          const goalW = Math.min(W * 0.74, 310);
+          const goalH = Math.min(H * 0.27, 132);
+          const gx = (W - goalW) / 2 + Math.sin(this.netShake * 30) * this.netShake * 5;
+          const gy = pitchTop - goalH + 22;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.fillRect(gx, gy, goalW, goalH);
+
+          // Net mesh
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+          ctx.lineWidth = 1;
+          for (let x = gx + 16; x < gx + goalW; x += 16) {
+            ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy + goalH); ctx.stroke();
+          }
+          for (let y = gy + 16; y < gy + goalH; y += 16) {
+            ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + goalW, y); ctx.stroke();
+          }
+
+          // Goal posts
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + goalH);
+          ctx.lineTo(gx, gy);
+          ctx.lineTo(gx + goalW, gy);
+          ctx.lineTo(gx + goalW, gy + goalH);
+          ctx.stroke();
+
+          // Target zone hints while choosing
+          if (this.phase === 'shooter' || this.phase === 'keeper') {
+            [0, 1, 2].forEach((d) => {
+              const tx = this.getTargetX(d);
+              const ty = gy + goalH * 0.46;
+              ctx.strokeStyle = this.phase === 'shooter' ? 'rgba(163, 230, 53, 0.65)' : 'rgba(56, 189, 248, 0.65)';
+              ctx.lineWidth = 2;
+              ctx.setLineDash([5, 5]);
+              ctx.beginPath();
+              ctx.arc(tx, ty, 22, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            });
+          }
+
+          // Goalkeeper
+          const tEase = this.phase === 'anim' || this.phase === 'result' ? Math.min(1, this.animT * 1.15) : 0;
+          const kStartX = W / 2;
+          const kEndX = this.getTargetX(this.keeperDir);
+          const kx = kStartX + (kEndX - kStartX) * tEase;
+          const ky = gy + goalH - 22 - Math.sin(tEase * Math.PI) * 24;
+          const kTilt = (this.keeperDir - 1) * 0.55 * tEase;
+
+          ctx.save();
+          ctx.translate(kx, ky);
+          ctx.rotate(kTilt);
+          // Jersey
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath(); ctx.roundRect(-16, -24, 32, 32, 8); ctx.fill();
+          // Head
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(0, -34, 11, 0, Math.PI * 2); ctx.fill();
+          // Gloves
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(-22, -16, 7, 0, Math.PI * 2); ctx.arc(22, -16, 7, 0, Math.PI * 2); ctx.fill();
+          // Shorts
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-13, 6, 26, 12);
+          ctx.restore();
+
+          // Soccer Ball
+          const bStartX = W / 2;
+          const bStartY = spotY;
+          const bEndX = this.getTargetX(this.shooterDir);
+          const bEndY = gy + goalH * 0.45;
+          const bt = this.phase === 'anim' || this.phase === 'result' ? this.animT : 0;
+          const bx = bStartX + (bEndX - bStartX) * bt;
+          const by = bStartY + (bEndY - bStartY) * bt - Math.sin(bt * Math.PI) * 58;
+          const br = 18 - bt * 5;
+
+          // Shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.32)';
+          ctx.beginPath();
+          ctx.ellipse(bx, bStartY + (bEndY + 26 - bStartY) * bt, br * 1.1, br * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(bt * 10);
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(0, 0, br * 0.38, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        },
+
+        onPointerDown(x, y) {
+          if (this.phase !== 'shooter' && this.phase !== 'keeper') return;
+          if (y < H * 0.55) {
+            const dir = x < W * 0.36 ? 0 : (x > W * 0.64 ? 2 : 1);
+            this.chooseDirection(dir);
+          }
+        }
+      };
+
+      const games = { mole: moleGame, fruit: fruitGame, flappy: flappyGame, brick: brickGame, ttt: tttGame, penalty: penaltyGame };
+
+      // =====================================================================
+      // 9. GAME LAUNCHER, LOOP & INPUT WIRING
+      // =====================================================================
+      function stopLoop() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (tttGame.botTimer) { clearTimeout(tttGame.botTimer); tttGame.botTimer = null; }
+        if (penaltyGame.nextRoundTimer) { clearTimeout(penaltyGame.nextRoundTimer); penaltyGame.nextRoundTimer = null; }
+      }
+
+      function launchGame(gameKey, keepTttScore) {
+        AudioEngine.init();
+        AudioEngine.playClick();
+        AudioEngine.startBgm();
+        stopLoop();
+
+        activeGame = gameKey;
+        isGameOver = false;
+        particles = [];
+        floats = [];
+        elOverlayRes.classList.add('hidden');
+        elHub.classList.add('hidden');
+        elPlay.classList.remove('hidden');
+        btnBackHub.classList.remove('hidden');
+        elTttToolbar.classList.toggle('hidden', gameKey !== 'ttt');
+        elPenaltyToolbar.classList.toggle('hidden', gameKey !== 'penalty');
+        elPenaltyControls.classList.toggle('hidden', gameKey !== 'penalty');
+
+        const g = games[gameKey];
+        document.getElementById('play-icon').textContent = g.meta.icon;
+        document.getElementById('play-title').textContent = g.meta.title;
+        document.getElementById('play-hint').textContent = g.meta.hint;
+
+        resizeCanvas();
+        if (gameKey === 'ttt' && keepTttScore) {
+          tttGame.resetRound(false);
+        } else {
+          g.init();
+        }
+
+        lastTime = performance.now();
+        function loop(now) {
+          rafId = requestAnimationFrame(loop);
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+
+          if (!isGameOver && g.update) g.update(dt);
+          updateParticlesAndFloats(dt);
+          if (g.draw) g.draw();
+          drawParticlesAndFloats();
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function returnToHub() {
+        AudioEngine.playClick();
+        AudioEngine.stopBgm();
+        stopLoop();
+        activeGame = null;
+        isGameOver = false;
+        elOverlayRes.classList.add('hidden');
+        elPlay.classList.add('hidden');
+        btnBackHub.classList.add('hidden');
+        elHub.classList.remove('hidden');
+        updateHubScores();
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!activeGame || isGameOver) return;
+        AudioEngine.init();
+        const pt = getCanvasPoint(e);
+        const g = games[activeGame];
+        if (g.onPointerDown) g.onPointerDown(pt.x, pt.y);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activeGame || isGameOver) return;
+        if (e.pointerType === 'mouse' && e.buttons === 0 && activeGame !== 'fruit' && activeGame !== 'brick') return;
+        const pt = getCanvasPoint(e);
+        const g = games[activeGame];
+        if (g.onPointerMove) g.onPointerMove(pt.x, pt.y);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (!activeGame || isGameOver) return;
+        if (activeGame === 'flappy' && (e.code === 'Space' || e.code === 'ArrowUp')) {
+          e.preventDefault();
+          flappyGame.flap();
+        } else if (activeGame === 'fruit') {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') fruitGame.keys.left = true;
+          if (e.code === 'ArrowRight' || e.code === 'KeyD') fruitGame.keys.right = true;
+        } else if (activeGame === 'brick') {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') brickGame.keys.left = true;
+          if (e.code === 'ArrowRight' || e.code === 'KeyD') brickGame.keys.right = true;
+        } else if (activeGame === 'penalty') {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') penaltyGame.chooseDirection(0);
+          else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { e.preventDefault(); penaltyGame.chooseDirection(1); }
+          else if (e.code === 'ArrowRight' || e.code === 'KeyD') penaltyGame.chooseDirection(2);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { fruitGame.keys.left = false; brickGame.keys.left = false; }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') { fruitGame.keys.right = false; brickGame.keys.right = false; }
+      });
+
+      document.querySelectorAll('#hub-games-grid button[data-game]').forEach((btn) => {
+        btn.addEventListener('click', () => launchGame(btn.dataset.game, false));
+      });
+
+      btnBackHub.addEventListener('click', returnToHub);
+      document.getElementById('btn-res-hub').addEventListener('click', returnToHub);
+      document.getElementById('btn-res-again').addEventListener('click', () => {
+        if (activeGame) launchGame(activeGame, activeGame === 'ttt' && tttGame.mode === 'bot' && tttGame.winLine !== null && tttGame.checkWinner(tttGame.board)?.winner === 'X');
+      });
+      document.getElementById('btn-restart-quick').addEventListener('click', () => {
+        if (activeGame) launchGame(activeGame, false);
+      });
+
+      document.getElementById('btn-ttt-bot').addEventListener('click', () => {
+        AudioEngine.playClick();
+        tttGame.mode = 'bot';
+        tttGame.resetRound(false);
+        elOverlayRes.classList.add('hidden');
+        isGameOver = false;
+      });
+      document.getElementById('btn-ttt-2p').addEventListener('click', () => {
+        AudioEngine.playClick();
+        tttGame.mode = '2p';
+        tttGame.resetRound(false);
+        elOverlayRes.classList.add('hidden');
+        isGameOver = false;
+      });
+
+      document.getElementById('btn-pen-bot').addEventListener('click', () => {
+        AudioEngine.playClick();
+        penaltyGame.mode = 'bot';
+        elOverlayRes.classList.add('hidden');
+        isGameOver = false;
+        penaltyGame.init();
+      });
+      document.getElementById('btn-pen-2p').addEventListener('click', () => {
+        AudioEngine.playClick();
+        penaltyGame.mode = '2p';
+        elOverlayRes.classList.add('hidden');
+        isGameOver = false;
+        penaltyGame.init();
+      });
+      document.querySelectorAll('.pen-dir-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          penaltyGame.chooseDirection(Number(btn.dataset.dir));
+        });
+      });
+
+      document.getElementById('btn-toggle-audio').addEventListener('click', (e) => {
+        const on = AudioEngine.toggle();
+        e.currentTarget.textContent = on ? '🔊' : '🔇';
+        showToast(on ? 'Musik & suara aktif' : 'Suara dimatikan');
+      });
+
+      document.getElementById('btn-open-lb').addEventListener('click', () => {
+        AudioEngine.playClick();
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'KRAMOS_OPEN_LEADERBOARD', gameId: 'minimix-arcade' }, '*');
+        } else {
+          showToast('Buka lewat portal kramosgproject.github.io untuk Top 10 Global.');
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (activeGame) resizeCanvas();
+      });
+
+      window.onload = () => {
+        updateHubScores();
+      };
+    })();
+  </script>
+</body>
+</html>
