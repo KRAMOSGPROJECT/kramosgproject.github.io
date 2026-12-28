@@ -11,7 +11,7 @@ window.KRAMOS_GAMES = [
   {
     id: 'endless-driving',
     number: '01',
-    title: 'KRAMOS G PROJECT Endless Driving',
+    title: 'Endless Driving KRAMOS G PROJECT',
     genre: 'Balapan',
     status: 'released',
     version: 'v1.0 Final',
@@ -27,7 +27,7 @@ window.KRAMOS_GAMES = [
   {
     id: 'cyber-runner',
     number: '02',
-    title: 'KRAMOS G PROJECT Cyber Runner',
+    title: 'Cyber Runner KRAMOS G PROJECT',
     genre: 'Aksi',
     status: 'released',
     version: 'v1.0',
@@ -43,7 +43,7 @@ window.KRAMOS_GAMES = [
   {
     id: 'ular-tangga',
     number: '03',
-    title: 'KRAMOS G PROJECT Ular Tangga 3D',
+    title: 'Ular Tangga 3D KRAMOS G PROJECT',
     genre: 'Game Multiplayer',
     status: 'released',
     version: 'v1.0',
@@ -59,7 +59,7 @@ window.KRAMOS_GAMES = [
   {
     id: 'minimix-arcade',
     number: '04',
-    title: 'KRAMOS G PROJECT MiniMix Arcade',
+    title: 'MiniMix Arcade KRAMOS G PROJECT',
     genre: 'Aksi',
     status: 'released',
     version: 'v1.0',
@@ -77,7 +77,7 @@ window.KRAMOS_GAMES = [
   {
     id: 'catur',
     number: '05',
-    title: 'KRAMOS G PROJECT Catur 3D HD',
+    title: 'Chess 3D With 3 Map KRAMOS G PROJECT',
     genre: 'Pengetahuan',
     genres: ['Pengetahuan', 'Game Multiplayer'],
     status: 'released',

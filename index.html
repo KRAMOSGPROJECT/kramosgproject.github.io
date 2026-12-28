@@ -590,7 +590,7 @@
           <span class="mag-inner"><span>←</span><span>Koleksi</span></span>
         </button>
         <div class="min-w-0">
-          <div id="player-title" class="text-sm sm:text-base font-black text-slate-900 truncate">KRAMOS G PROJECT Endless Driving</div>
+          <div id="player-title" class="text-sm sm:text-base font-black text-slate-900 truncate">Endless Driving KRAMOS G PROJECT</div>
           <div id="player-subtitle" class="text-[11px] text-amber-600 font-semibold truncate">Sedang Bermain • KRAMOS G PROJECT</div>
         </div>
       </div>
@@ -925,7 +925,7 @@
         {
           id: 'endless-driving',
           number: '01',
-          title: 'KRAMOS G PROJECT Endless Driving',
+          title: 'Endless Driving KRAMOS G PROJECT',
           genre: 'Balapan',
           status: 'released',
           version: 'v1.0 Final',
@@ -941,7 +941,7 @@
         {
           id: 'cyber-runner',
           number: '02',
-          title: 'KRAMOS G PROJECT Cyber Runner',
+          title: 'Cyber Runner KRAMOS G PROJECT',
           genre: 'Aksi',
           status: 'released',
           version: 'v1.0',
@@ -957,7 +957,7 @@
         {
           id: 'ular-tangga',
           number: '03',
-          title: 'KRAMOS G PROJECT Ular Tangga 3D',
+          title: 'Ular Tangga 3D KRAMOS G PROJECT',
           genre: 'Game Multiplayer',
           status: 'released',
           version: 'v1.0',
@@ -973,7 +973,7 @@
         {
           id: 'minimix-arcade',
           number: '04',
-          title: 'KRAMOS G PROJECT MiniMix Arcade',
+          title: 'MiniMix Arcade KRAMOS G PROJECT',
           genre: 'Aksi',
           status: 'released',
           version: 'v1.0',
@@ -991,7 +991,7 @@
         {
           id: 'catur',
           number: '05',
-          title: 'KRAMOS G PROJECT Catur 3D HD',
+          title: 'Chess 3D With 3 Map KRAMOS G PROJECT',
           genre: 'Pengetahuan',
           genres: ['Pengetahuan', 'Game Multiplayer'],
           status: 'released',
@@ -1994,7 +1994,7 @@ Mohon ditinjau dan disetujui ya!`;
             btn.className = isActive
               ? 'shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-black shadow-sm cursor-pointer'
               : 'shrink-0 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer';
-            btn.textContent = `#${g.number} ${g.title.replace('KRAMOS G PROJECT ', '')}`;
+            btn.textContent = `#${g.number} ${g.title.replace(/\s*KRAMOS G PROJECT\s*/i, '')}`;
             btn.addEventListener('click', () => {
               activeLbGameId = g.id;
               renderLeaderboardTabs();
