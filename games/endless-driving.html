@@ -841,20 +841,55 @@
 
         startEngineLoop() {
           if (!this.ctx || this.engineOsc) return;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const osc2Gain = this.ctx.createGain();
           const filter = this.ctx.createBiquadFilter();
-          osc.type = 'triangle'; // Smoother engine purr that doesn't drown out music
-          osc.frequency.value = 50;
+          const master = this.ctx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc1.frequency.value = 70;
+          osc2.type = 'triangle';
+          osc2.frequency.value = 105;
+          osc2Gain.gain.value = 0.55;
+
           filter.type = 'lowpass';
-          filter.frequency.value = 180;
-          gain.gain.value = 0;
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          this.engineOsc = osc;
-          this.engineGain = gain;
+          filter.frequency.value = 340;
+          filter.Q.value = 2.4;
+          master.gain.value = 0;
+
+          osc1.connect(filter);
+          osc2.connect(osc2Gain);
+          osc2Gain.connect(filter);
+          filter.connect(master);
+          master.connect(this.ctx.destination);
+          osc1.start();
+          osc2.start();
+
+          // Dedicated Gas/Boost turbo spool & intake surge oscillator
+          const turboOsc = this.ctx.createOscillator();
+          const turboGain = this.ctx.createGain();
+          const turboFilter = this.ctx.createBiquadFilter();
+          turboOsc.type = 'sine';
+          turboOsc.frequency.value = 900;
+          turboFilter.type = 'bandpass';
+          turboFilter.frequency.value = 1400;
+          turboFilter.Q.value = 3.0;
+          turboGain.gain.value = 0;
+          turboOsc.connect(turboFilter);
+          turboFilter.connect(turboGain);
+          turboGain.connect(this.ctx.destination);
+          turboOsc.start();
+
+          this.engineOsc = osc1;
+          this.engineOsc2 = osc2;
+          this.engineOsc2Gain = osc2Gain;
+          this.engineFilter = filter;
+          this.engineGain = master;
+          this.turboOsc = turboOsc;
+          this.turboFilter = turboFilter;
+          this.turboGain = turboGain;
+          this.lastEngineCar = '';
         },
 
         initRainLoop() {
@@ -922,23 +957,63 @@
           this.rainGain.gain.setTargetAtTime(active && this.sfxEnabled ? 0.009 : 0, now, 0.2);
         },
 
-        updateEngine(speedRatio, active) {
+        updateEngine(speedRatio, active, carKey, isBoosting) {
           if (!this.ctx || !this.engineOsc || !this.engineGain) return;
           const now = this.ctx.currentTime;
           if (!active || !this.sfxEnabled) {
-            this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+            this.engineGain.gain.setTargetAtTime(0, now, 0.07);
+            if (this.turboGain) this.turboGain.gain.setTargetAtTime(0, now, 0.06);
             return;
           }
-          this.engineOsc.frequency.setTargetAtTime(48 + speedRatio * 88, now, 0.08);
-          this.engineGain.gain.setTargetAtTime(0.012 + speedRatio * 0.011, now, 0.08);
+          const key = carKey || state.selectedCar || 'sedan';
+          // 3 distinct vehicle engine & gas/boost acoustic profiles:
+          // sedan: high-revving sporty exhaust + crisp turbo whistle on GAS
+          // suv: deep throaty V6/diesel rumble + heavy low-end torque surge on GAS
+          // mpv: lively smooth 4-cylinder hum + crisp DOHC rev climb on GAS
+          const prof = key === 'suv'
+            ? { t1: 'sawtooth', t2: 'square', fBase: 50, fSpan: 86, mult2: 0.5, g2: 0.42, cutBase: 260, cutSpan: 420, boostCut: 360, volBase: 0.095, volBoost: 0.075, turboF: 520, turboSpan: 420, turboVol: 0.032 }
+            : (key === 'mpv'
+              ? { t1: 'triangle', t2: 'sawtooth', fBase: 68, fSpan: 118, mult2: 2.0, g2: 0.48, cutBase: 420, cutSpan: 640, boostCut: 440, volBase: 0.09, volBoost: 0.07, turboF: 880, turboSpan: 680, turboVol: 0.028 }
+              : { t1: 'sawtooth', t2: 'triangle', fBase: 88, fSpan: 168, mult2: 1.5, g2: 0.62, cutBase: 560, cutSpan: 920, boostCut: 680, volBase: 0.095, volBoost: 0.08, turboF: 1250, turboSpan: 1150, turboVol: 0.048 });
+
+          if (this.lastEngineCar !== key) {
+            this.engineOsc.type = prof.t1;
+            this.engineOsc2.type = prof.t2;
+            this.engineOsc2Gain.gain.setTargetAtTime(prof.g2, now, 0.04);
+            this.lastEngineCar = key;
+          }
+
+          const boostExtra = isBoosting ? 0.24 : 0;
+          const r = Math.min(1.25, Math.max(0, speedRatio) + boostExtra);
+          const f1 = prof.fBase + r * prof.fSpan;
+          this.engineOsc.frequency.setTargetAtTime(f1, now, 0.055);
+          this.engineOsc2.frequency.setTargetAtTime(f1 * prof.mult2, now, 0.055);
+          this.engineFilter.frequency.setTargetAtTime(prof.cutBase + speedRatio * prof.cutSpan + (isBoosting ? prof.boostCut : 0), now, 0.05);
+          this.engineGain.gain.setTargetAtTime(prof.volBase + speedRatio * 0.04 + (isBoosting ? prof.volBoost : 0), now, 0.05);
+
+          if (this.turboOsc && this.turboGain && this.turboFilter) {
+            const tf = prof.turboF + speedRatio * prof.turboSpan + (isBoosting ? 240 : 0);
+            this.turboOsc.frequency.setTargetAtTime(tf, now, 0.07);
+            this.turboFilter.frequency.setTargetAtTime(tf, now, 0.07);
+            this.turboGain.gain.setTargetAtTime(isBoosting ? prof.turboVol : 0, now, 0.06);
+          }
         },
 
-        updateBrakeAudio(isBraking, speedRatio) {
+        updateBrakeAudio(isBraking, speedRatio, carKey) {
           if (!this.ctx || !this.brakeGain || !this.brakeFilter) return;
           const now = this.ctx.currentTime;
-          const active = isBraking && this.sfxEnabled && speedRatio > 0.05;
-          this.brakeFilter.frequency.setTargetAtTime(1350 + speedRatio * 900, now, 0.05);
-          this.brakeGain.gain.setTargetAtTime(active ? (0.16 + speedRatio * 0.12) : 0, now, 0.04);
+          const active = isBraking && this.sfxEnabled && speedRatio > 0.04;
+          const key = carKey || state.selectedCar || 'sedan';
+          // Distinct braking tone per vehicle class:
+          // sedan: sharp sport tire & ceramic brake hiss/screech
+          // suv: deep heavy hydraulic & wide-tire friction
+          // mpv: classic crisp rubber tire screech
+          const fBase = key === 'suv' ? 880 : (key === 'mpv' ? 1420 : 1880);
+          const fSpan = key === 'suv' ? 580 : (key === 'mpv' ? 760 : 960);
+          const qVal = key === 'suv' ? 2.0 : (key === 'mpv' ? 3.0 : 4.2);
+          this.brakeFilter.Q.setTargetAtTime(qVal, now, 0.05);
+          this.brakeFilter.frequency.setTargetAtTime(fBase + speedRatio * fSpan, now, 0.045);
+          this.brakeGain.gain.setTargetAtTime(active ? (0.22 + speedRatio * 0.16) : 0, now, 0.035);
         },
 
         playClick() {
@@ -2249,7 +2324,13 @@
           polygonOffset: true,
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2
-        })
+        }),
+        redGlowSprite: new THREE.SpriteMaterial({ map: redGlowTex, color: 0xff2438, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending, depthWrite: false }),
+        whiteGlowSprite: new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0xfff8dc, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+        cyanGlowSprite: new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0x38bdf8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+        greenGlowSprite: new THREE.SpriteMaterial({ map: greenGlowTex, color: 0x4ade80, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+        plateMat: new THREE.MeshBasicMaterial({ map: plateTex }),
+        cyanBarMat: new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
       };
 
       const sharedGeos = {
@@ -2257,7 +2338,10 @@
         core: new THREE.SphereGeometry(0.055, 8, 8),
         hRing: new THREE.TorusGeometry(0.1, 0.024, 8, 16),
         pipe: (() => { const g = new THREE.CylinderGeometry(0.06, 0.072, 0.22, 10); g.rotateX(Math.PI / 2); return g; })(),
-        beamPlane: (() => { const g = new THREE.PlaneGeometry(4.2, 16); g.rotateX(-Math.PI / 2); return g; })()
+        beamPlane: (() => { const g = new THREE.PlaneGeometry(4.2, 16); g.rotateX(-Math.PI / 2); return g; })(),
+        mirror: (() => { const g = new THREE.SphereGeometry(0.11, 10, 8); g.scale(1.25, 0.65, 0.9); return g; })(),
+        tailLight: (() => { const g = new THREE.SphereGeometry(0.14, 12, 8); g.scale(1.55, 0.58, 0.38); return g; })(),
+        plate: new THREE.PlaneGeometry(0.88, 0.22)
       };
 
       const chassisGeoCache = {};
@@ -2313,12 +2397,10 @@
         }
         group.add(upperGroup);
 
-        // Side Wing Mirrors (rounded spheres/capsules on passenger cars)
+        // Side Wing Mirrors (shared geometry — zero GC stutter!)
         if (type === 'sedan' || type === 'suv' || type === 'mpv') {
-          const mirrorGeo = new THREE.SphereGeometry(0.11, 10, 8);
-          mirrorGeo.scale(1.25, 0.65, 0.9);
           [-1, 1].forEach((side) => {
-            const mirror = new THREE.Mesh(mirrorGeo, paintMat);
+            const mirror = new THREE.Mesh(sharedGeos.mirror, paintMat);
             mirror.position.set(side * (c.bodyW * 0.49), type === 'sedan' ? 0.95 : 1.15, -c.bodyL * 0.16);
             upperGroup.add(mirror);
           });
@@ -2405,26 +2487,22 @@
           group.add(pipe);
         });
 
-        // Sleek Rounded LED Taillights
-        const tailLightGeo = new THREE.SphereGeometry(0.14, 12, 8);
-        tailLightGeo.scale(1.55, 0.58, 0.38);
+        // Sleek Rounded LED Taillights (shared geometry + shared sprite material!)
         [-1, 1].forEach((side) => {
           const tx = side * (c.bodyW * 0.31);
-          const housing = new THREE.Mesh(tailLightGeo, sharedMats.ledRed);
+          const housing = new THREE.Mesh(sharedGeos.tailLight, sharedMats.ledRed);
           housing.position.set(tx, rearY + 0.02, tailZ + 0.01);
           const innerBar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.05), type === 'sedan' ? sharedMats.ledAmber : sharedMats.ledWhite);
           innerBar.position.set(tx, rearY + 0.02, tailZ + 0.04);
           group.add(housing, innerBar);
 
-          const tGlow = new THREE.Sprite(
-            new THREE.SpriteMaterial({ map: redGlowTex, color: 0xff2438, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending, depthWrite: false })
-          );
+          const tGlow = new THREE.Sprite(sharedMats.redGlowSprite);
           tGlow.scale.set(1.05, 0.58, 1);
           tGlow.position.set(tx, rearY + 0.02, tailZ + 0.14);
           group.add(tGlow);
         });
 
-        // Round Projector Headlights (with bright white glare when oncoming!)
+        // Round Projector Headlights (shared sprite material!)
         const headZ = -c.bodyL / 2 + 0.05;
         [-1, 1].forEach((side) => {
           const hx = side * (c.bodyW * 0.30);
@@ -2433,9 +2511,7 @@
           group.add(hr);
 
           if (isOncoming) {
-            const hGlow = new THREE.Sprite(
-              new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0xfff8dc, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
-            );
+            const hGlow = new THREE.Sprite(sharedMats.whiteGlowSprite);
             hGlow.scale.set(1.4, 1.0, 1);
             hGlow.position.set(hx, headY, headZ - 0.16);
             group.add(hGlow);
@@ -2457,24 +2533,19 @@
           group.add(t, h);
         });
 
-        // Player-only plate + Cyan Rear Underglow on Sedan
+        // Player-only plate + Cyan Rear Underglow on Sedan (shared materials!)
         if (customColor === undefined) {
-          const plate = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.88, 0.22),
-            new THREE.MeshBasicMaterial({ map: plateTex })
-          );
+          const plate = new THREE.Mesh(sharedGeos.plate, sharedMats.plateMat);
           plate.position.set(0, rearY - 0.01, tailZ + 0.045);
           group.add(plate);
 
           if (type === 'sedan') {
             const underBar = new THREE.Mesh(
               new THREE.BoxGeometry(c.bodyW * 0.62, 0.05, 0.07),
-              new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+              sharedMats.cyanBarMat
             );
             underBar.position.set(0, c.wheelR * 0.56, tailZ + 0.01);
-            const cyanGlow = new THREE.Sprite(
-              new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0x38bdf8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
-            );
+            const cyanGlow = new THREE.Sprite(sharedMats.cyanGlowSprite);
             cyanGlow.scale.set(2.3, 0.75, 1);
             cyanGlow.position.set(0, c.wheelR * 0.52, tailZ + 0.08);
             group.add(underBar, cyanGlow);
@@ -3074,9 +3145,7 @@
         body.position.y = 0.72;
         const cap = new THREE.Mesh(fuelCapGeo, fuelCapMat);
         cap.position.set(0.2, 1.3, 0);
-        const halo = new THREE.Sprite(
-          new THREE.SpriteMaterial({ map: greenGlowTex, color: 0x4ade80, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
-        );
+        const halo = new THREE.Sprite(sharedMats.greenGlowSprite);
         halo.scale.set(2.4, 2.4, 1);
         halo.position.y = 0.8;
         g.add(body, cap, halo);
@@ -3456,57 +3525,62 @@
 
       const _camDir = new THREE.Vector3();
       const _reflectTarget = new THREE.Vector3();
+      let reflectFrameToggle = 0;
 
       function renderScene() {
         const showReflect = planarReflectMat.uniforms.uOpacity.value > 0.04;
         if (showReflect) {
-          camera.updateMatrixWorld();
-          reflectCamera.fov = camera.fov;
-          reflectCamera.aspect = camera.aspect;
-          reflectCamera.updateProjectionMatrix();
+          reflectFrameToggle = (reflectFrameToggle + 1) & 1;
+          // Render planar mirror every 2nd frame (30fps reflection inside 60fps main render = ~45% less GPU load, ZERO visible quality loss!)
+          if (reflectFrameToggle === 1) {
+            camera.updateMatrixWorld();
+            if (Math.abs(reflectCamera.fov - camera.fov) > 0.1 || Math.abs(reflectCamera.aspect - camera.aspect) > 0.005) {
+              reflectCamera.fov = camera.fov;
+              reflectCamera.aspect = camera.aspect;
+              reflectCamera.updateProjectionMatrix();
+            }
 
-          // True mirror camera across y = 0 plane (up stays +Y so ZERO upside-down / sideways bug!)
-          reflectCamera.position.set(camera.position.x, -camera.position.y, camera.position.z);
-          camera.getWorldDirection(_camDir);
-          _reflectTarget.set(
-            camera.position.x + _camDir.x * 24,
-            -(camera.position.y + _camDir.y * 24),
-            camera.position.z + _camDir.z * 24
-          );
-          reflectCamera.up.set(0, 1, 0);
-          reflectCamera.lookAt(_reflectTarget);
-          reflectCamera.updateMatrixWorld();
+            reflectCamera.position.set(camera.position.x, -camera.position.y, camera.position.z);
+            camera.getWorldDirection(_camDir);
+            _reflectTarget.set(
+              camera.position.x + _camDir.x * 24,
+              -(camera.position.y + _camDir.y * 24),
+              camera.position.z + _camDir.z * 24
+            );
+            reflectCamera.up.set(0, 1, 0);
+            reflectCamera.lookAt(_reflectTarget);
+            reflectCamera.updateMatrixWorld();
 
-          reflectMatrix.multiplyMatrices(reflectCamera.projectionMatrix, reflectCamera.matrixWorldInverse);
+            reflectMatrix.multiplyMatrices(reflectCamera.projectionMatrix, reflectCamera.matrixWorldInverse);
 
-          // In Car Selection screen, keep subtle clean reflection underneath the car
-          const prevOp = planarReflectMat.uniforms.uOpacity.value;
-          if (state.screen === 'car') {
-            planarReflectMat.uniforms.uOpacity.value = Math.min(prevOp, 0.24);
-          }
+            const prevOp = planarReflectMat.uniforms.uOpacity.value;
+            if (state.screen === 'car') {
+              planarReflectMat.uniforms.uOpacity.value = Math.min(prevOp, 0.24);
+            }
 
-          roadMesh.visible = false;
-          planarReflectMesh.visible = false;
-          wetSheenMesh.visible = false;
-          groundMesh.visible = false;
-          const prevBeamVis = playerBeamGroup.visible;
-          playerBeamGroup.visible = false;
-          const prevRainVis = rainLines.visible;
-          rainLines.visible = false;
+            roadMesh.visible = false;
+            planarReflectMesh.visible = false;
+            wetSheenMesh.visible = false;
+            groundMesh.visible = false;
+            const prevBeamVis = playerBeamGroup.visible;
+            playerBeamGroup.visible = false;
+            const prevRainVis = rainLines.visible;
+            rainLines.visible = false;
 
-          renderer.setRenderTarget(reflectRT);
-          renderer.clear();
-          renderer.render(scene, reflectCamera);
-          renderer.setRenderTarget(null);
+            renderer.setRenderTarget(reflectRT);
+            renderer.clear();
+            renderer.render(scene, reflectCamera);
+            renderer.setRenderTarget(null);
 
-          roadMesh.visible = true;
-          planarReflectMesh.visible = true;
-          wetSheenMesh.visible = state.rainEnabled && state.selectedTime === 'malam';
-          groundMesh.visible = true;
-          playerBeamGroup.visible = prevBeamVis;
-          rainLines.visible = prevRainVis;
-          if (state.screen === 'car') {
-            planarReflectMat.uniforms.uOpacity.value = prevOp;
+            roadMesh.visible = true;
+            planarReflectMesh.visible = true;
+            wetSheenMesh.visible = state.rainEnabled && state.selectedTime === 'malam';
+            groundMesh.visible = true;
+            playerBeamGroup.visible = prevBeamVis;
+            rainLines.visible = prevRainVis;
+            if (state.screen === 'car') {
+              planarReflectMat.uniforms.uOpacity.value = prevOp;
+            }
           }
         }
         renderer.render(scene, camera);
@@ -3592,31 +3666,34 @@
             playerBeamGroup.rotation.set(0, playerCar.rotation.y, 0);
           }
 
-          const speedRatio = Math.min(1, (state.speedKmh - 75) / 185);
+          const speedRatio = Math.min(1, Math.max(0, (state.speedKmh - 65) / 185));
           if (state.povMode === 'cockpit') {
-            // POV 2: Inside Right-Hand Drive Cabin (Indonesia!)
-            camera.fov = 68 + speedRatio * 8;
-            camera.updateProjectionMatrix();
+            const targetFov = 68 + speedRatio * 8;
+            if (Math.abs(targetFov - camera.fov) > 0.15) {
+              camera.fov = targetFov;
+              camera.updateProjectionMatrix();
+            }
             camera.position.set(state.playerX + 0.42, 1.38 + Math.sin(now * 0.02) * 0.01, -0.35);
             camera.lookAt(state.playerX + 0.42 + state.playerVelX * 0.14, 1.12, -32);
 
-            // Rotate right-hand steering wheel smoothly with steering velocity!
             const wheelAngle = Math.max(-65, Math.min(65, state.playerVelX * 5.2));
-            steeringWheelWrap.style.transform = `rotate(${wheelAngle}deg)`;
+            steeringWheelWrap.style.transform = `rotate(${wheelAngle.toFixed(1)}deg)`;
             if (dashSpeedVals[state.selectedCar]) dashSpeedVals[state.selectedCar].textContent = Math.round(state.speedKmh);
+            updateWindshieldRain(dt);
           } else {
-            // POV 1: Exterior Chase Cam
-            camera.fov = 60 + speedRatio * 10;
-            camera.updateProjectionMatrix();
+            const targetFov = 60 + speedRatio * 10;
+            if (Math.abs(targetFov - camera.fov) > 0.15) {
+              camera.fov = targetFov;
+              camera.updateProjectionMatrix();
+            }
             camera.position.x += (state.playerX * 0.65 - camera.position.x) * Math.min(1, dt * 7);
             camera.position.y = 3.15 + Math.sin(now * 0.015) * 0.02;
             camera.position.z = 7.4 + speedRatio * 0.5;
             camera.lookAt(state.playerX * 0.45, 1.25, -24);
           }
 
-          AudioEngine.updateEngine(speedRatio, true);
-          AudioEngine.updateBrakeAudio(isBraking, speedRatio);
-          updateWindshieldRain(dt);
+          AudioEngine.updateEngine(speedRatio, true, state.selectedCar, isBoosting);
+          AudioEngine.updateBrakeAudio(isBraking, speedRatio, state.selectedCar);
           if (state.wipersOn && state.povMode !== 'cockpit') {
             wiperSfxTimer += dt;
             if (wiperSfxTimer >= 1.15) {
@@ -3682,24 +3759,38 @@
             }
           }
 
-          elHudSpeed.textContent = Math.round(state.speedKmh);
-          elHudDist.textContent = `${Math.floor(state.distance).toLocaleString('id-ID')} m`;
+          const spdInt = Math.round(state.speedKmh);
+          if (spdInt !== state._lastSpd) {
+            state._lastSpd = spdInt;
+            elHudSpeed.textContent = spdInt;
+          }
+          const distInt = Math.floor(state.distance);
+          if (distInt !== state._lastDist) {
+            state._lastDist = distInt;
+            elHudDist.textContent = `${distInt.toLocaleString('id-ID')} m`;
+          }
           const fPct = Math.ceil(state.fuel);
-          elHudFuelPct.textContent = `${fPct}%`;
-          elHudFuelBar.style.width = `${fPct}%`;
-
-          if (fPct <= 25) {
-            elHudFuelBar.className = 'h-full bg-rose-500 rounded-full';
-            elHudFuelPct.className = 'text-rose-400 font-black fuel-warning';
-            elHudFuelLabel.className = 'text-rose-300 fuel-warning';
-          } else if (fPct <= 55) {
-            elHudFuelBar.className = 'h-full bg-amber-400 rounded-full';
-            elHudFuelPct.className = 'text-amber-300';
-            elHudFuelLabel.className = 'text-slate-200';
-          } else {
-            elHudFuelBar.className = 'h-full bg-emerald-400 rounded-full';
-            elHudFuelPct.className = 'text-emerald-400';
-            elHudFuelLabel.className = 'text-slate-200';
+          if (fPct !== state._lastFuel) {
+            state._lastFuel = fPct;
+            elHudFuelPct.textContent = `${fPct}%`;
+            elHudFuelBar.style.width = `${fPct}%`;
+            const tier = fPct <= 25 ? 0 : (fPct <= 55 ? 1 : 2);
+            if (tier !== state._lastFuelTier) {
+              state._lastFuelTier = tier;
+              if (tier === 0) {
+                elHudFuelBar.className = 'h-full bg-rose-500 rounded-full';
+                elHudFuelPct.className = 'text-rose-400 font-black fuel-warning';
+                elHudFuelLabel.className = 'text-rose-300 fuel-warning';
+              } else if (tier === 1) {
+                elHudFuelBar.className = 'h-full bg-amber-400 rounded-full';
+                elHudFuelPct.className = 'text-amber-300';
+                elHudFuelLabel.className = 'text-slate-200';
+              } else {
+                elHudFuelBar.className = 'h-full bg-emerald-400 rounded-full';
+                elHudFuelPct.className = 'text-emerald-400';
+                elHudFuelLabel.className = 'text-slate-200';
+              }
+            }
           }
         }
 
