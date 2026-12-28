@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KRAMOS G PROJECT • Catur 3D HD</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #090d16; color: #f8fafc;
+    }
+    #stage-3d, #stage-2d {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      touch-action: none;
+    }
+    #stage-2d { display: none; }
+    .glass-dark {
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.88), rgba(9, 13, 22, 0.94));
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+    .glass-card {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.96));
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.38);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-gold:active:not(:disabled) { transform: scale(0.97); }
+    .btn-gold:disabled { opacity: 0.48; cursor: not-allowed; }
+    .slim-scroll::-webkit-scrollbar { width: 5px; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.35); border-radius: 99px; }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .pop-in { animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 3D & 2D GAME CANVAS STAGES ==================== -->
+  <canvas id="stage-3d"></canvas>
+  <canvas id="stage-2d"></canvas>
+
+  <!-- ==================== SCREEN 1: SETUP MENU ==================== -->
+  <div id="screen-setup" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-lg rounded-3xl max-h-[94vh] flex flex-col overflow-hidden pop-in">
+      <!-- Header -->
+      <div class="p-4 sm:p-5 border-b border-amber-400/20 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
+            KRAMOS G PROJECT • GAME #05
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
+            Catur <span class="text-amber-400">3D HD</span>
+          </h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black flex items-center gap-1 whitespace-nowrap" title="Koin Hint (Menang lawan Bot = +3 koin)">
+            <span>🪙</span><span id="setup-coin-count">3</span>
+          </div>
+          <button id="btn-setup-lb" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-amber-400/40 text-amber-300 font-extrabold text-xs hover:bg-slate-700 cursor-pointer whitespace-nowrap">
+            🏆 Top 10
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-4 sm:p-5 space-y-4 overflow-y-auto slim-scroll flex-1">
+        <!-- Theme Picker (2D, 3D, Futuristic) -->
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Pilih Tema Papan</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-theme="2d" class="theme-btn py-2.5 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex flex-col items-center gap-0.5">
+              <span class="text-base">🪵</span><span>2D</span>
+              <span class="text-[9px] font-semibold opacity-80">Meja Kayu</span>
+            </button>
+            <button type="button" data-theme="3d" class="theme-btn py-2.5 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex flex-col items-center gap-0.5">
+              <span class="text-base">♛</span><span>3D</span>
+              <span class="text-[9px] font-semibold opacity-80">Kayu Realistis</span>
+            </button>
+            <button type="button" data-theme="futuristic" class="theme-btn py-2.5 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex flex-col items-center gap-0.5">
+              <span class="text-base">🌃</span><span>Futuristic</span>
+              <span class="text-[9px] font-semibold opacity-80">Menara Neon</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode Picker (Lawan Bot vs Lawan Teman) -->
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Mode Permainan</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="bot" class="mode-btn py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>🤖</span><span>Lawan Bot</span>
+            </button>
+            <button type="button" data-mode="friend" class="mode-btn py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>👥</span><span>Lawan Teman</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bot Difficulty (Only visible in Bot mode) -->
+        <div id="setup-diff-wrap">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Kesulitan Bot</span>
+            <span class="text-[10px] font-bold text-emerald-300">Menang lawan Bot = +3 🪙</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-diff="mudah" class="diff-btn py-2 px-1 rounded-xl font-black text-[11px] border transition-all cursor-pointer">Mudah</button>
+            <button type="button" data-diff="normal" class="diff-btn py-2 px-1 rounded-xl font-black text-[11px] border transition-all cursor-pointer">Normal</button>
+            <button type="button" data-diff="hard" class="diff-btn py-2 px-1 rounded-xl font-black text-[11px] border transition-all cursor-pointer">Hard</button>
+            <button type="button" data-diff="expert" class="diff-btn py-2 px-1 rounded-xl font-black text-[11px] border transition-all cursor-pointer">Expert</button>
+          </div>
+        </div>
+
+        <!-- Player Color Choice (Putih / Hitam / Random) -->
+        <div>
+          <div id="setup-side-label" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Pilih Warna Pion Kamu</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-side="w" class="side-btn py-2 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>⬜</span><span>Putih</span>
+            </button>
+            <button type="button" data-side="b" class="side-btn py-2 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>⬛</span><span>Hitam</span>
+            </button>
+            <button type="button" data-side="random" class="side-btn py-2 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>🎲</span><span>Random</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Player Names (Empty by default!) -->
+        <div class="space-y-2.5">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Nama Pemain</div>
+          <div class="space-y-2">
+            <input id="input-p1-name" type="text" maxlength="18" placeholder="Nama Pemain 1" class="w-full bg-slate-900/90 border border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+            <input id="input-p2-name" type="text" maxlength="18" placeholder="Nama Pemain 2 (Teman)" class="hidden w-full bg-slate-900/90 border border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-950/70 border border-white/10 text-[11px] text-slate-300 leading-relaxed">
+          💡 <strong>Sistem Hint &amp; Koin:</strong> Klik tombol <strong>Hint (1 🪙)</strong> kapan saja (mode Bot maupun Teman) untuk melihat rekomendasi langkah terbaik AI. Menangkan game lawan Bot untuk dapat <strong>+3 🪙</strong>!
+        </div>
+      </div>
+
+      <!-- Footer Start -->
+      <div class="p-4 sm:p-5 border-t border-amber-400/20 bg-slate-950/50 shrink-0">
+        <button id="btn-start-game" type="button" class="btn-gold w-full py-3.5 rounded-2xl text-slate-950 font-black text-sm sm:text-base tracking-wide cursor-pointer flex items-center justify-center gap-2">
+          <span>♛</span><span>MULAI BERMAIN CATUR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: IN-GAME HUD ==================== -->
+  <div id="screen-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+    <!-- Top Bar -->
+    <div class="flex flex-col gap-2 pointer-events-auto">
+      <div class="flex items-center justify-between gap-1 w-full">
+        <div class="glass-dark px-2 sm:px-3 py-1.5 rounded-2xl flex items-center gap-1.5 min-w-0 shrink">
+          <span class="text-[10px] sm:text-xs font-black text-amber-400 tracking-tight sm:tracking-wide whitespace-nowrap">KRAMOS G PROJECT</span>
+          <span id="hud-theme-badge" class="hidden sm:inline text-[10px] font-extrabold text-slate-300 whitespace-nowrap">• 3D</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <div class="glass-dark px-2 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-black text-amber-300 flex items-center gap-0.5 whitespace-nowrap">
+            <span>🪙</span><span id="hud-coin-count">3</span>
+          </div>
+          <button id="btn-hud-theme" type="button" class="glass-dark px-2 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-extrabold text-sky-300 cursor-pointer hover:bg-slate-800 whitespace-nowrap" title="Ganti Tema Papan">
+            🎨 3D
+          </button>
+          <button id="btn-hud-audio" type="button" class="glass-dark w-7 h-7 sm:w-8 sm:h-8 rounded-xl text-xs sm:text-sm flex items-center justify-center cursor-pointer hover:bg-slate-800 shrink-0" title="Suara">
+            🔊
+          </button>
+          <button id="btn-hud-menu" type="button" class="glass-dark w-7 h-7 sm:w-8 sm:h-8 rounded-xl text-xs sm:text-sm flex items-center justify-center cursor-pointer hover:bg-slate-800 shrink-0" title="Menu Setup">
+            🏠
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Status Strip -->
+      <div class="grid grid-cols-2 gap-1.5 max-w-xl">
+        <div id="hud-card-w" class="glass-dark px-2.5 py-1.5 rounded-2xl flex items-center justify-between gap-1.5 border border-white/15 transition-all">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-5 h-5 rounded-md bg-slate-100 text-slate-950 text-[11px] font-black flex items-center justify-center shrink-0">♔</span>
+            <span id="hud-name-w" class="text-[11px] font-black text-white truncate">Putih</span>
+          </div>
+          <span id="hud-cap-w" class="text-[10px] text-amber-300 font-bold truncate max-w-[70px]"></span>
+        </div>
+        <div id="hud-card-b" class="glass-dark px-2.5 py-1.5 rounded-2xl flex items-center justify-between gap-1.5 border border-white/15 transition-all">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-5 h-5 rounded-md bg-slate-900 border border-slate-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">♚</span>
+            <span id="hud-name-b" class="text-[11px] font-black text-white truncate">Hitam</span>
+          </div>
+          <span id="hud-cap-b" class="text-[10px] text-sky-300 font-bold truncate max-w-[70px]"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Toast -->
+    <div id="hud-toast" class="mx-auto px-4 py-1.5 rounded-full bg-slate-950/92 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-extrabold tracking-wide shadow-xl opacity-0 transition-opacity duration-200 text-center max-w-[92vw]">
+      Giliran Putih!
+    </div>
+
+    <!-- Cinematic Dramatic Banner (Queen Capture / Checkmate) -->
+    <div id="cine-overlay" class="hidden fixed inset-0 z-30 pointer-events-none flex flex-col justify-between">
+      <div class="h-12 sm:h-16 bg-gradient-to-b from-black/95 to-transparent"></div>
+      <div class="flex flex-col items-center justify-center gap-1 px-4">
+        <div id="cine-badge" class="px-4 py-1 rounded-full bg-rose-600/90 border border-rose-300 text-white text-[11px] font-black uppercase tracking-[0.25em] shadow-2xl">
+          MOMEN KRITIS
+        </div>
+        <div id="cine-title" class="text-3xl sm:text-5xl font-black text-white tracking-tight drop-shadow-[0_4px_24px_rgba(244,63,94,0.9)] text-center">
+          ⚔️ RATU TUMBANG!
+        </div>
+      </div>
+      <div class="h-12 sm:h-16 bg-gradient-to-t from-black/95 to-transparent"></div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="pointer-events-auto w-full max-w-lg mx-auto">
+      <div class="glass-dark rounded-3xl p-2.5 sm:p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0 pl-1">
+          <div id="hud-turn-label" class="text-xs sm:text-sm font-black text-white truncate">Giliran: Putih</div>
+          <div id="hud-sub-status" class="text-[10px] sm:text-[11px] font-semibold text-amber-300 truncate">Pilih bidak untuk melangkah</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-hud-hint" type="button" class="px-3 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-[11px] sm:text-xs font-black cursor-pointer whitespace-nowrap flex items-center gap-1">
+            <span>💡</span><span>Hint (1 🪙)</span>
+          </button>
+          <button id="btn-hud-restart" type="button" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-[11px] font-extrabold cursor-pointer" title="Mulai Ulang">
+            🔄
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROMOTION MODAL ==================== -->
+  <div id="modal-promo" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-5 w-full max-w-xs text-center space-y-3 pop-in">
+      <div class="text-xs font-black uppercase tracking-widest text-amber-300">Promosi Pion!</div>
+      <div class="text-sm font-bold text-white">Pilih bidak pengganti:</div>
+      <div class="grid grid-cols-4 gap-2" id="promo-choices"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: VICTORY / GAME OVER ==================== -->
+  <div id="screen-victory" class="hidden fixed inset-0 z-40 bg-slate-950/78 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center space-y-4 pop-in">
+      <div id="vic-emoji" class="text-5xl">👑</div>
+      <div>
+        <div id="vic-badge" class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-widest">SKAKMAT!</div>
+        <h2 id="vic-title" class="text-2xl font-black text-white mt-2">Putih Menang!</h2>
+        <p id="vic-desc" class="text-xs sm:text-sm text-slate-300 mt-1">Permainan selesai dengan gemilang.</p>
+      </div>
+      <div id="vic-reward-box" class="hidden px-3 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-xs font-black">
+        🎉 +3 Koin Hint didapatkan! (Total: 6 🪙)
+      </div>
+      <div id="vic-lb-status" class="px-3 py-2 rounded-2xl bg-slate-950/80 border border-amber-400/30 text-[11px] font-semibold text-amber-200">
+        🏆 Menangkan game lawan Bot untuk masuk Top 10 Global!
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-vic-rematch" type="button" class="btn-gold py-3 rounded-2xl text-slate-950 font-black text-xs sm:text-sm cursor-pointer">🔄 Main Lagi</button>
+        <button id="btn-vic-menu" type="button" class="py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm cursor-pointer">🏠 Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. PERSISTENT COIN ECONOMY, AUDIO & PORTAL LEADERBOARD
+      // =====================================================================
+      const COINS_KEY = 'kramos_catur_coins_v1';
+      let coins = 3;
+      try {
+        const saved = localStorage.getItem(COINS_KEY);
+        if (saved !== null) {
+          const parsed = parseInt(saved, 10);
+          if (!Number.isNaN(parsed) && parsed >= 0) coins = parsed;
+        }
+      } catch (_) {}
+
+      function setCoins(val) {
+        coins = Math.max(0, Math.floor(val));
+        try { localStorage.setItem(COINS_KEY, String(coins)); } catch (_) {}
+        const sEl = document.getElementById('setup-coin-count');
+        const hEl = document.getElementById('hud-coin-count');
+        if (sEl) sEl.textContent = String(coins);
+        if (hEl) hEl.textContent = String(coins);
+      }
+
+      const AudioFX = {
+        ctx: null,
+        enabled: true,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        },
+        tone(freq, dur, type, vol, slide) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+          g.gain.setValueAtTime(vol || 0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + dur);
+        },
+        click() { this.tone(620, 0.05, 'sine', 0.1, 840); },
+        move() { this.tone(240, 0.07, 'triangle', 0.18, 120); },
+        capture() { this.tone(170, 0.12, 'sawtooth', 0.18, 62); setTimeout(() => this.tone(360, 0.06, 'triangle', 0.1), 40); },
+        castle() { this.move(); setTimeout(() => this.move(), 120); },
+        check() { this.tone(680, 0.12, 'square', 0.11); setTimeout(() => this.tone(920, 0.14, 'square', 0.11), 95); },
+        hint() { [587, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'sine', 0.13), i * 70)); },
+        win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'triangle', 0.16), i * 100)); },
+        lose() { [392, 330, 277, 220].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'sawtooth', 0.11), i * 120)); },
+        queenBoom() {
+          this.tone(110, 0.55, 'sawtooth', 0.22, 32);
+          setTimeout(() => this.tone(220, 0.35, 'triangle', 0.18, 55), 80);
+          setTimeout(() => this.tone(660, 0.28, 'sine', 0.14, 180), 140);
+        },
+        checkmateBoom() {
+          this.tone(98, 0.75, 'sawtooth', 0.22, 38);
+          [261, 329, 392, 523, 659].forEach((f, i) => setTimeout(() => this.tone(f, 0.42, 'triangle', 0.15), 180 + i * 110));
+        },
+        bgmTimer: null,
+        bgmStep: 0,
+        bgmTheme: null,
+        stopBgm() {
+          if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
+          this.bgmTheme = null;
+        },
+        startBgm(theme) {
+          if (!this.enabled) return;
+          this.init();
+          if (this.bgmTheme === theme && this.bgmTimer) return;
+          this.stopBgm();
+          this.bgmTheme = theme;
+          this.bgmStep = 0;
+
+          if (theme === '2d') {
+            // Warm Cozy Wood Cafe Waltz (3/4 feel, gentle acoustic sine/triangle)
+            const melody = [392, 330, 294, 262, 330, 392, 440, 392, 349, 330, 294, 349];
+            const bass = [131, 0, 0, 147, 0, 0, 165, 0, 0, 175, 0, 0];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+              const s = this.bgmStep % melody.length;
+              if (melody[s]) this.tone(melody[s], 0.28, 'sine', 0.035);
+              if (bass[s]) this.tone(bass[s], 0.48, 'triangle', 0.04);
+              this.bgmStep++;
+            }, 340);
+          } else if (theme === '3d') {
+            // Grandmaster Classical Chamber Arpeggio (Baroque minor elegance)
+            const seq = [220, 262, 330, 440, 330, 262, 196, 247, 294, 392, 294, 247, 175, 220, 262, 349, 262, 220, 165, 208, 247, 330, 247, 208];
+            const ped = [110, 0, 0, 0, 0, 0, 98, 0, 0, 0, 0, 0, 87, 0, 0, 0, 0, 0, 82, 0, 0, 0, 0, 0];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+              const s = this.bgmStep % seq.length;
+              this.tone(seq[s], 0.21, 'triangle', 0.032);
+              if (ped[s]) this.tone(ped[s], 0.85, 'sine', 0.045);
+              this.bgmStep++;
+            }, 250);
+          } else {
+            // Cyberpunk Futuristic Synthwave Pulse (driving bass + neon arp)
+            const bass = [55, 55, 55, 55, 65, 65, 65, 65, 73, 73, 73, 73, 62, 62, 49, 49];
+            const arp = [220, 330, 440, 523, 262, 392, 523, 659, 294, 440, 587, 698, 247, 392, 494, 587];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+              const s = this.bgmStep % bass.length;
+              this.tone(bass[s], 0.14, 'sawtooth', 0.032);
+              this.tone(arp[s], 0.11, 'square', 0.018);
+              if (s % 4 === 0) this.tone(110, 0.08, 'triangle', 0.04, 42);
+              this.bgmStep++;
+            }, 155);
+          }
+        }
+      };
+
+      let portalUser = null;
+      function submitPortalScore(scoreVal) {
+        const el = document.getElementById('vic-lb-status');
+        if (window.parent && window.parent !== window) {
+          el.textContent = portalUser ? '⏳ Menyimpan skor ke Top 10 Global...' : '🔒 Login Google di portal agar skormu masuk Top 10 Global!';
+          window.parent.postMessage({ type: 'KRAMOS_SUBMIT_SCORE', gameId: 'catur', score: scoreVal, unit: 'pts' }, '*');
+        } else {
+          el.textContent = `🏆 Skor: ${scoreVal.toLocaleString('id-ID')} pts (Buka di kramosgproject.github.io untuk Top 10 Global)`;
+        }
+      }
+
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'KRAMOS_AUTH_STATE') portalUser = d.user || null;
+        else if (d.type === 'KRAMOS_SCORE_SAVED' && d.gameId === 'catur') {
+          const el = document.getElementById('vic-lb-status');
+          if (d.saved) {
+            el.textContent = d.isNewBest
+              ? `🏆 Rekor Global Baru: ${Number(d.score).toLocaleString('id-ID')} pts!`
+              : `✅ Skor tersimpan. Rekor Globalmu: ${Number(d.bestScore).toLocaleString('id-ID')} pts.`;
+          } else if (d.reason === 'not_logged_in') {
+            el.textContent = '🔒 Belum login Google di portal.';
+          }
+        }
+      });
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'KRAMOS_GAME_READY', gameId: 'catur' }, '*');
+      }
+
+      // =====================================================================
+      // 2. COMPLETE LEGAL CHESS ENGINE (CASTLING, EN PASSANT, PROMO, CHECK)
+      // =====================================================================
+      const PIECE_GLYPHS = {
+        wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+        bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟'
+      };
+      const PIECE_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+      // Piece-square tables from White's perspective (row 0 = rank 8, row 7 = rank 1)
+      const PST = {
+        p: [
+          [ 0,  0,  0,  0,  0,  0,  0,  0],
+          [50, 50, 50, 50, 50, 50, 50, 50],
+          [10, 10, 20, 30, 30, 20, 10, 10],
+          [ 5,  5, 10, 27, 27, 10,  5,  5],
+          [ 0,  0,  0, 24, 24,  0,  0,  0],
+          [ 5, -5,-10,  0,  0,-10, -5,  5],
+          [ 5, 10, 10,-20,-20, 10, 10,  5],
+          [ 0,  0,  0,  0,  0,  0,  0,  0]
+        ],
+        n: [
+          [-50,-40,-30,-30,-30,-30,-40,-50],
+          [-40,-20,  0,  0,  0,  0,-20,-40],
+          [-30,  0, 10, 15, 15, 10,  0,-30],
+          [-30,  5, 15, 20, 20, 15,  5,-30],
+          [-30,  0, 15, 20, 20, 15,  0,-30],
+          [-30,  5, 10, 15, 15, 10,  5,-30],
+          [-40,-20,  0,  5,  5,  0,-20,-40],
+          [-50,-40,-30,-30,-30,-30,-40,-50]
+        ],
+        b: [
+          [-20,-10,-10,-10,-10,-10,-10,-20],
+          [-10,  0,  0,  0,  0,  0,  0,-10],
+          [-10,  0,  5, 10, 10,  5,  0,-10],
+          [-10,  5,  5, 10, 10,  5,  5,-10],
+          [-10,  0, 10, 10, 10, 10,  0,-10],
+          [-10, 10, 10, 10, 10, 10, 10,-10],
+          [-10,  5,  0,  0,  0,  0,  5,-10],
+          [-20,-10,-10,-10,-10,-10,-10,-20]
+        ],
+        r: [
+          [ 0,  0,  0,  0,  0,  0,  0,  0],
+          [ 5, 10, 10, 10, 10, 10, 10,  5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [-5,  0,  0,  0,  0,  0,  0, -5],
+          [ 0,  0,  0,  5,  5,  0,  0,  0]
+        ],
+        q: [
+          [-20,-10,-10, -5, -5,-10,-10,-20],
+          [-10,  0,  0,  0,  0,  0,  0,-10],
+          [-10,  0,  5,  5,  5,  5,  0,-10],
+          [ -5,  0,  5,  5,  5,  5,  0, -5],
+          [  0,  0,  5,  5,  5,  5,  0, -5],
+          [-10,  5,  5,  5,  5,  5,  0,-10],
+          [-10,  0,  5,  0,  0,  0,  0,-10],
+          [-20,-10,-10, -5, -5,-10,-10,-20]
+        ],
+        k: [
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-30,-40,-40,-50,-50,-40,-40,-30],
+          [-20,-30,-30,-40,-40,-30,-30,-20],
+          [-10,-20,-20,-20,-20,-20,-20,-10],
+          [ 20, 20,  0,  0,  0,  0, 20, 20],
+          [ 20, 30, 10,  0,  0, 10, 30, 20]
+        ],
+        kEnd: [
+          [-50,-40,-30,-20,-20,-30,-40,-50],
+          [-30,-20,-10,  0,  0,-10,-20,-30],
+          [-30,-10, 20, 30, 30, 20,-10,-30],
+          [-30,-10, 30, 40, 40, 30,-10,-30],
+          [-30,-10, 30, 40, 40, 30,-10,-30],
+          [-30,-10, 20, 30, 30, 20,-10,-30],
+          [-30,-30,  0,  0,  0,  0,-30,-30],
+          [-50,-30,-30,-30,-30,-30,-30,-50]
+        ]
+      };
+
+      const FILES = 'abcdefgh';
+      function sqName(r, c) { return FILES[c] + (8 - r); }
+      function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+      function createInitialState() {
+        const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+        const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+        for (let c = 0; c < 8; c++) {
+          board[0][c] = 'b' + back[c];
+          board[1][c] = 'bp';
+          board[6][c] = 'wp';
+          board[7][c] = 'w' + back[c];
+        }
+        return {
+          board,
+          turn: 'w',
+          castling: { wK: true, wQ: true, bK: true, bQ: true },
+          ep: null, // {r, c} target square
+          capturedW: [], // white pieces captured by black
+          capturedB: [], // black pieces captured by white
+          lastMove: null,
+          moveCount: 0
+        };
+      }
+
+      function cloneState(st) {
+        return {
+          board: st.board.map((row) => row.slice()),
+          turn: st.turn,
+          castling: { ...st.castling },
+          ep: st.ep ? { ...st.ep } : null,
+          capturedW: st.capturedW.slice(),
+          capturedB: st.capturedB.slice(),
+          lastMove: st.lastMove ? { ...st.lastMove } : null,
+          moveCount: st.moveCount
+        };
+      }
+
+      function findKing(board, color) {
+        const target = color + 'k';
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (board[r][c] === target) return { r, c };
+          }
+        }
+        return null;
+      }
+
+      function isSquareAttacked(board, r, c, byColor) {
+        // Pawns
+        const pDir = byColor === 'w' ? 1 : -1;
+        const pr = r + pDir;
+        if (inBounds(pr, c - 1) && board[pr][c - 1] === byColor + 'p') return true;
+        if (inBounds(pr, c + 1) && board[pr][c + 1] === byColor + 'p') return true;
+
+        // Knights
+        const kOff = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (const [dr, dc] of kOff) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && board[nr][nc] === byColor + 'n') return true;
+        }
+
+        // Bishops / Queens
+        const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+        for (const [dr, dc] of diag) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const pc = board[nr][nc];
+            if (pc) {
+              if (pc[0] === byColor && (pc[1] === 'b' || pc[1] === 'q')) return true;
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+
+        // Rooks / Queens
+        const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+        for (const [dr, dc] of ortho) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const pc = board[nr][nc];
+            if (pc) {
+              if (pc[0] === byColor && (pc[1] === 'r' || pc[1] === 'q')) return true;
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+
+        // King
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && board[nr][nc] === byColor + 'k') return true;
+          }
+        }
+        return false;
+      }
+
+      function isInCheck(board, color) {
+        const kp = findKing(board, color);
+        if (!kp) return false;
+        return isSquareAttacked(board, kp.r, kp.c, color === 'w' ? 'b' : 'w');
+      }
+
+      function generatePseudoMoves(st, color) {
+        const moves = [];
+        const enemy = color === 'w' ? 'b' : 'w';
+        const b = st.board;
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const pc = b[r][c];
+            if (!pc || pc[0] !== color) continue;
+            const t = pc[1];
+
+            if (t === 'p') {
+              const dir = color === 'w' ? -1 : 1;
+              const startRow = color === 'w' ? 6 : 1;
+              const promoRow = color === 'w' ? 0 : 7;
+
+              const r1 = r + dir;
+              if (inBounds(r1, c) && !b[r1][c]) {
+                if (r1 === promoRow) {
+                  moves.push({ fr: r, fc: c, tr: r1, tc: c, promo: 'q' });
+                  moves.push({ fr: r, fc: c, tr: r1, tc: c, promo: 'r' });
+                  moves.push({ fr: r, fc: c, tr: r1, tc: c, promo: 'b' });
+                  moves.push({ fr: r, fc: c, tr: r1, tc: c, promo: 'n' });
+                } else {
+                  moves.push({ fr: r, fc: c, tr: r1, tc: c });
+                  const r2 = r + dir * 2;
+                  if (r === startRow && !b[r2][c]) {
+                    moves.push({ fr: r, fc: c, tr: r2, tc: c, dblPawn: true });
+                  }
+                }
+              }
+              for (const dc of [-1, 1]) {
+                const nc = c + dc;
+                if (!inBounds(r1, nc)) continue;
+                const target = b[r1][nc];
+                if (target && target[0] === enemy) {
+                  if (r1 === promoRow) {
+                    moves.push({ fr: r, fc: c, tr: r1, tc: nc, cap: target, promo: 'q' });
+                    moves.push({ fr: r, fc: c, tr: r1, tc: nc, cap: target, promo: 'r' });
+                    moves.push({ fr: r, fc: c, tr: r1, tc: nc, cap: target, promo: 'b' });
+                    moves.push({ fr: r, fc: c, tr: r1, tc: nc, cap: target, promo: 'n' });
+                  } else {
+                    moves.push({ fr: r, fc: c, tr: r1, tc: nc, cap: target });
+                  }
+                } else if (st.ep && st.ep.r === r1 && st.ep.c === nc) {
+                  moves.push({ fr: r, fc: c, tr: r1, tc: nc, ep: true, cap: enemy + 'p' });
+                }
+              }
+            } else if (t === 'n') {
+              const offs = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+              for (const [dr, dc] of offs) {
+                const nr = r + dr, nc = c + dc;
+                if (!inBounds(nr, nc)) continue;
+                const target = b[nr][nc];
+                if (!target || target[0] === enemy) moves.push({ fr: r, fc: c, tr: nr, tc: nc, cap: target || null });
+              }
+            } else if (t === 'b' || t === 'r' || t === 'q') {
+              const dirs = [];
+              if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+              if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+              for (const [dr, dc] of dirs) {
+                let nr = r + dr, nc = c + dc;
+                while (inBounds(nr, nc)) {
+                  const target = b[nr][nc];
+                  if (!target) {
+                    moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+                  } else {
+                    if (target[0] === enemy) moves.push({ fr: r, fc: c, tr: nr, tc: nc, cap: target });
+                    break;
+                  }
+                  nr += dr; nc += dc;
+                }
+              }
+            } else if (t === 'k') {
+              for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                  if (dr === 0 && dc === 0) continue;
+                  const nr = r + dr, nc = c + dc;
+                  if (!inBounds(nr, nc)) continue;
+                  const target = b[nr][nc];
+                  if (!target || target[0] === enemy) moves.push({ fr: r, fc: c, tr: nr, tc: nc, cap: target || null });
+                }
+              }
+              // Castling
+              const homeRow = color === 'w' ? 7 : 0;
+              if (r === homeRow && c === 4 && !isSquareAttacked(b, homeRow, 4, enemy)) {
+                const canK = color === 'w' ? st.castling.wK : st.castling.bK;
+                const canQ = color === 'w' ? st.castling.wQ : st.castling.bQ;
+                if (canK && !b[homeRow][5] && !b[homeRow][6] && b[homeRow][7] === color + 'r' &&
+                    !isSquareAttacked(b, homeRow, 5, enemy) && !isSquareAttacked(b, homeRow, 6, enemy)) {
+                  moves.push({ fr: homeRow, fc: 4, tr: homeRow, tc: 6, castle: 'K' });
+                }
+                if (canQ && !b[homeRow][3] && !b[homeRow][2] && !b[homeRow][1] && b[homeRow][0] === color + 'r' &&
+                    !isSquareAttacked(b, homeRow, 3, enemy) && !isSquareAttacked(b, homeRow, 2, enemy)) {
+                  moves.push({ fr: homeRow, fc: 4, tr: homeRow, tc: 2, castle: 'Q' });
+                }
+              }
+            }
+          }
+        }
+        return moves;
+      }
+
+      function applyMove(st, m, trackHistory) {
+        const ns = cloneState(st);
+        const pc = ns.board[m.fr][m.fc];
+        const color = pc[0];
+        const enemy = color === 'w' ? 'b' : 'w';
+
+        if (m.ep) {
+          const capR = color === 'w' ? m.tr + 1 : m.tr - 1;
+          const capPc = ns.board[capR][m.tc];
+          ns.board[capR][m.tc] = null;
+          if (trackHistory && capPc) (color === 'w' ? ns.capturedB : ns.capturedW).push(capPc);
+        } else if (ns.board[m.tr][m.tc] && trackHistory) {
+          (color === 'w' ? ns.capturedB : ns.capturedW).push(ns.board[m.tr][m.tc]);
+        }
+
+        ns.board[m.tr][m.tc] = m.promo ? color + m.promo : pc;
+        ns.board[m.fr][m.fc] = null;
+
+        if (m.castle === 'K') {
+          ns.board[m.tr][5] = ns.board[m.tr][7];
+          ns.board[m.tr][7] = null;
+        } else if (m.castle === 'Q') {
+          ns.board[m.tr][3] = ns.board[m.tr][0];
+          ns.board[m.tr][0] = null;
+        }
+
+        // Update castling rights
+        if (pc === 'wk') { ns.castling.wK = false; ns.castling.wQ = false; }
+        if (pc === 'bk') { ns.castling.bK = false; ns.castling.bQ = false; }
+        if (m.fr === 7 && m.fc === 0 || m.tr === 7 && m.tc === 0) ns.castling.wQ = false;
+        if (m.fr === 7 && m.fc === 7 || m.tr === 7 && m.tc === 7) ns.castling.wK = false;
+        if (m.fr === 0 && m.fc === 0 || m.tr === 0 && m.tc === 0) ns.castling.bQ = false;
+        if (m.fr === 0 && m.fc === 7 || m.tr === 0 && m.tc === 7) ns.castling.bK = false;
+
+        ns.ep = m.dblPawn ? { r: (m.fr + m.tr) / 2, c: m.fc } : null;
+        ns.turn = enemy;
+        ns.lastMove = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
+        ns.moveCount += 1;
+        return ns;
+      }
+
+      function getLegalMoves(st, color) {
+        const pseudo = generatePseudoMoves(st, color);
+        return pseudo.filter((m) => {
+          const ns = applyMove(st, m, false);
+          return !isInCheck(ns.board, color);
+        });
+      }
+
+      function isInsufficientMaterial(board) {
+        const minors = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const pc = board[r][c];
+            if (!pc || pc[1] === 'k') continue;
+            if (pc[1] === 'p' || pc[1] === 'r' || pc[1] === 'q') return false;
+            minors.push(pc);
+          }
+        }
+        return minors.length <= 1;
+      }
+
+      // =====================================================================
+      // 3. REAL 4-TIER CHESS AI (MUDAH, NORMAL, HARD, EXPERT)
+      // =====================================================================
+      function evaluateBoard(st) {
+        let score = 0;
+        let heavyCount = 0;
+        const b = st.board;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const pc = b[r][c];
+            if (!pc) continue;
+            if (pc[1] === 'q' || pc[1] === 'r') heavyCount++;
+          }
+        }
+        const endgame = heavyCount <= 2;
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const pc = b[r][c];
+            if (!pc) continue;
+            const isW = pc[0] === 'w';
+            const t = pc[1];
+            const rowIdx = isW ? r : 7 - r;
+            const pstTable = (t === 'k' && endgame) ? PST.kEnd : PST[t];
+            const val = PIECE_VALUE[t] + pstTable[rowIdx][c];
+            score += isW ? val : -val;
+          }
+        }
+        return score;
+      }
+
+      function scoreMoveOrder(m) {
+        let s = 0;
+        if (m.cap) s += 10 * PIECE_VALUE[m.cap[1]] - 10;
+        if (m.promo) s += PIECE_VALUE[m.promo];
+        if (m.castle) s += 60;
+        return s;
+      }
+
+      let aiNodes = 0;
+      let aiDeadline = 0;
+
+      function quiescence(st, alpha, beta, color, qDepth) {
+        aiNodes++;
+        const stand = evaluateBoard(st) * (color === 'w' ? 1 : -1);
+        if (stand >= beta) return beta;
+        if (stand > alpha) alpha = stand;
+        if (qDepth <= 0 || aiNodes > 45000 || performance.now() > aiDeadline) return alpha;
+
+        const caps = getLegalMoves(st, color).filter((m) => m.cap || m.promo);
+        caps.sort((a, b) => scoreMoveOrder(b) - scoreMoveOrder(a));
+        const enemy = color === 'w' ? 'b' : 'w';
+        for (const m of caps) {
+          const val = -quiescence(applyMove(st, m, false), -beta, -alpha, enemy, qDepth - 1);
+          if (val >= beta) return beta;
+          if (val > alpha) alpha = val;
+        }
+        return alpha;
+      }
+
+      function negamax(st, depth, alpha, beta, color, useQuiesce) {
+        aiNodes++;
+        if (aiNodes > 45000 || performance.now() > aiDeadline) {
+          return evaluateBoard(st) * (color === 'w' ? 1 : -1);
+        }
+        if (depth === 0) {
+          return useQuiesce
+            ? quiescence(st, alpha, beta, color, 2)
+            : evaluateBoard(st) * (color === 'w' ? 1 : -1);
+        }
+
+        const moves = getLegalMoves(st, color);
+        if (moves.length === 0) {
+          return isInCheck(st.board, color) ? -(50000 + depth * 100) : 0;
+        }
+        moves.sort((a, b) => scoreMoveOrder(b) - scoreMoveOrder(a));
+
+        const enemy = color === 'w' ? 'b' : 'w';
+        let best = -999999;
+        for (const m of moves) {
+          const val = -negamax(applyMove(st, m, false), depth - 1, -beta, -alpha, enemy, useQuiesce);
+          if (val > best) best = val;
+          if (val > alpha) alpha = val;
+          if (alpha >= beta) break;
+        }
+        return best;
+      }
+
+      function findBestMove(st, color, difficulty) {
+        const moves = getLegalMoves(st, color);
+        if (moves.length === 0) return null;
+        if (moves.length === 1) return moves[0];
+
+        // Deduplicate pawn promotion options for non-smart tiers except Queen
+        if (difficulty === 'mudah') {
+          // Beginner: mostly random, tiny preference for capturing safe piece
+          const caps = moves.filter((m) => m.cap && (!m.promo || m.promo === 'q'));
+          if (caps.length > 0 && Math.random() < 0.25) {
+            return caps[Math.floor(Math.random() * caps.length)];
+          }
+          const clean = moves.filter((m) => !m.promo || m.promo === 'q');
+          return clean[Math.floor(Math.random() * clean.length)];
+        }
+
+        let depth = 1;
+        let jitter = 0;
+        let useQuiesce = false;
+        let timeBudgetMs = 550;
+
+        if (difficulty === 'normal') {
+          depth = 2; jitter = 55; useQuiesce = false; timeBudgetMs = 350;
+        } else if (difficulty === 'hard') {
+          depth = 3; jitter = 0; useQuiesce = true; timeBudgetMs = 700;
+        } else if (difficulty === 'expert') {
+          depth = 4; jitter = 0; useQuiesce = true; timeBudgetMs = 1150;
+        }
+
+        aiNodes = 0;
+        aiDeadline = performance.now() + timeBudgetMs;
+
+        // Prioritize likely good moves for sharper alpha-beta cutoffs
+        const candidates = moves.filter((m) => !m.promo || m.promo === 'q' || m.promo === 'n');
+        candidates.sort((a, b) => scoreMoveOrder(b) - scoreMoveOrder(a));
+
+        const enemy = color === 'w' ? 'b' : 'w';
+        let bestMove = candidates[0];
+        let bestVal = -999999;
+
+        for (const m of candidates) {
+          const ns = applyMove(st, m, false);
+          let val = -negamax(ns, depth - 1, -999999, 999999, enemy, useQuiesce);
+          if (jitter > 0) val += (Math.random() - 0.5) * jitter * 2;
+          if (val > bestVal) {
+            bestVal = val;
+            bestMove = m;
+          }
+          if (performance.now() > aiDeadline) break;
+        }
+        return bestMove;
+      }
+
+      // =====================================================================
+      // 4. GAME STATE & SETUP CONFIGURATION
+      // =====================================================================
+      const setupCfg = {
+        theme: '3d', // '2d' | '3d' | 'futuristic'
+        mode: 'bot', // 'bot' | 'friend'
+        difficulty: 'normal', // 'mudah' | 'normal' | 'hard' | 'expert'
+        sideChoice: 'w', // 'w' | 'b' | 'random'
+        p1Name: '',
+        p2Name: ''
+      };
+
+      const game = {
+        screen: 'setup',
+        state: createInitialState(),
+        humanColor: 'w', // used in bot mode
+        whiteName: 'Pemain 1',
+        blackName: 'Bot',
+        selected: null, // {r, c}
+        legalMoves: [],
+        hintMove: null, // {fr, fc, tr, tc}
+        over: false,
+        botBusy: false,
+        botTimer: null,
+        pendingPromo: null // array of moves matching fr,fc,tr,tc
+      };
+
+      const canvas3d = document.getElementById('stage-3d');
+      const canvas2d = document.getElementById('stage-2d');
+      const ctx2d = canvas2d.getContext('2d');
+
+      const toastEl = document.getElementById('hud-toast');
+      let toastTimer = null;
+      function showToast(msg, ms) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, ms || 2200);
+      }
+
+      // =====================================================================
+      // 5. 2D CANVAS RENDERER (CLASSIC WOODEN DESK CHESS)
+      // =====================================================================
+      let board2dRect = { x: 0, y: 0, size: 320, cell: 40 };
+
+      function draw2DBoard() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas2d.width = Math.floor(w * dpr);
+        canvas2d.height = Math.floor(h * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Warm wooden desk background
+        const deskGrad = ctx2d.createLinearGradient(0, 0, w, h);
+        deskGrad.addColorStop(0, '#4a2e1b');
+        deskGrad.addColorStop(0.5, '#613c24');
+        deskGrad.addColorStop(1, '#3b2415');
+        ctx2d.fillStyle = deskGrad;
+        ctx2d.fillRect(0, 0, w, h);
+
+        // Subtle horizontal wood grain lines
+        ctx2d.strokeStyle = 'rgba(255, 224, 178, 0.05)';
+        ctx2d.lineWidth = 2;
+        for (let y = 0; y < h; y += 26) {
+          ctx2d.beginPath(); ctx2d.moveTo(0, y); ctx2d.lineTo(w, y + 6); ctx2d.stroke();
+        }
+
+        const safeTop = 108;
+        const safeBottom = 90;
+        const availH = Math.max(240, h - safeTop - safeBottom);
+        const availW = Math.max(240, w - 28);
+        const size = Math.min(availW, availH, 540);
+        const cell = size / 8;
+        const bx = (w - size) / 2;
+        const by = safeTop + (availH - size) / 2;
+        board2dRect = { x: bx, y: by, size, cell };
+
+        const flipped = setupCfg.mode === 'bot' ? (game.humanColor === 'b') : (game.state.turn === 'b');
+
+        // Board outer wooden frame + drop shadow
+        ctx2d.save();
+        ctx2d.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx2d.shadowBlur = 28;
+        ctx2d.shadowOffsetY = 12;
+        ctx2d.fillStyle = '#2d1a0e';
+        ctx2d.beginPath();
+        ctx2d.roundRect(bx - 14, by - 14, size + 28, size + 28, 16);
+        ctx2d.fill();
+        ctx2d.restore();
+
+        ctx2d.strokeStyle = '#d4a359';
+        ctx2d.lineWidth = 3;
+        ctx2d.strokeRect(bx - 3, by - 3, size + 6, size + 6);
+
+        const st = game.state;
+        const kingCheck = isInCheck(st.board, st.turn) ? findKing(st.board, st.turn) : null;
+
+        for (let vr = 0; vr < 8; vr++) {
+          for (let vc = 0; vc < 8; vc++) {
+            const r = flipped ? 7 - vr : vr;
+            const c = flipped ? 7 - vc : vc;
+            const sx = bx + vc * cell;
+            const sy = by + vr * cell;
+            const isLight = (r + c) % 2 === 0;
+
+            ctx2d.fillStyle = isLight ? '#f0d9b5' : '#b58863';
+            ctx2d.fillRect(sx, sy, cell, cell);
+
+            if (st.lastMove && ((st.lastMove.fr === r && st.lastMove.fc === c) || (st.lastMove.tr === r && st.lastMove.tc === c))) {
+              ctx2d.fillStyle = 'rgba(250, 204, 21, 0.36)';
+              ctx2d.fillRect(sx, sy, cell, cell);
+            }
+            if (game.hintMove && ((game.hintMove.fr === r && game.hintMove.fc === c) || (game.hintMove.tr === r && game.hintMove.tc === c))) {
+              ctx2d.fillStyle = 'rgba(14, 165, 233, 0.45)';
+              ctx2d.fillRect(sx, sy, cell, cell);
+              ctx2d.strokeStyle = '#38bdf8';
+              ctx2d.lineWidth = 3;
+              ctx2d.strokeRect(sx + 2, sy + 2, cell - 4, cell - 4);
+            }
+            if (game.selected && game.selected.r === r && game.selected.c === c) {
+              ctx2d.fillStyle = 'rgba(34, 197, 94, 0.42)';
+              ctx2d.fillRect(sx, sy, cell, cell);
+            }
+            if (kingCheck && kingCheck.r === r && kingCheck.c === c) {
+              ctx2d.fillStyle = 'rgba(239, 68, 68, 0.62)';
+              ctx2d.fillRect(sx, sy, cell, cell);
+            }
+
+            // Legal move hints
+            const mv = game.legalMoves.find((m) => m.tr === r && m.tc === c);
+            if (mv) {
+              ctx2d.fillStyle = mv.cap ? 'rgba(239, 68, 68, 0.65)' : 'rgba(15, 23, 42, 0.35)';
+              ctx2d.beginPath();
+              if (mv.cap) {
+                ctx2d.lineWidth = 4;
+                ctx2d.strokeStyle = 'rgba(239, 68, 68, 0.78)';
+                ctx2d.arc(sx + cell / 2, sy + cell / 2, cell * 0.40, 0, Math.PI * 2);
+                ctx2d.stroke();
+              } else {
+                ctx2d.arc(sx + cell / 2, sy + cell / 2, cell * 0.16, 0, Math.PI * 2);
+                ctx2d.fill();
+              }
+            }
+
+            // Draw piece
+            const pc = st.board[r][c];
+            if (pc) {
+              ctx2d.save();
+              ctx2d.font = `${Math.floor(cell * 0.76)}px "Segoe UI Symbol", "Apple Symbols", sans-serif`;
+              ctx2d.textAlign = 'center';
+              ctx2d.textBaseline = 'middle';
+              ctx2d.fillStyle = 'rgba(0,0,0,0.28)';
+              ctx2d.fillText(PIECE_GLYPHS[pc], sx + cell / 2 + 1.5, sy + cell / 2 + 3);
+              ctx2d.fillStyle = pc[0] === 'w' ? '#fffdf8' : '#111827';
+              ctx2d.strokeStyle = pc[0] === 'w' ? '#451a03' : '#f8fafc';
+              ctx2d.lineWidth = pc[0] === 'w' ? 1.5 : 0.8;
+              ctx2d.strokeText(PIECE_GLYPHS[pc], sx + cell / 2, sy + cell / 2 + 1);
+              ctx2d.fillText(PIECE_GLYPHS[pc], sx + cell / 2, sy + cell / 2 + 1);
+              ctx2d.restore();
+            }
+
+            // Coordinates
+            ctx2d.font = `700 ${Math.max(9, Math.floor(cell * 0.18))}px Inter, sans-serif`;
+            ctx2d.fillStyle = isLight ? '#7c5332' : '#f0d9b5';
+            if (vc === 0) ctx2d.fillText(String(8 - r), sx + 4, sy + 11);
+            if (vr === 7) ctx2d.fillText(FILES[c], sx + cell - 9, sy + cell - 4);
+          }
+        }
+
+        // Draw glowing Hint arrow
+        if (game.hintMove) {
+          const fvc = flipped ? 7 - game.hintMove.fc : game.hintMove.fc;
+          const fvr = flipped ? 7 - game.hintMove.fr : game.hintMove.fr;
+          const tvc = flipped ? 7 - game.hintMove.tc : game.hintMove.tc;
+          const tvr = flipped ? 7 - game.hintMove.tr : game.hintMove.tr;
+          const x1 = bx + (fvc + 0.5) * cell;
+          const y1 = by + (fvr + 0.5) * cell;
+          const x2 = bx + (tvc + 0.5) * cell;
+          const y2 = by + (tvr + 0.5) * cell;
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+
+          ctx2d.save();
+          ctx2d.strokeStyle = '#0ea5e9';
+          ctx2d.lineWidth = 5;
+          ctx2d.lineCap = 'round';
+          ctx2d.beginPath(); ctx2d.moveTo(x1, y1); ctx2d.lineTo(x2, y2); ctx2d.stroke();
+          ctx2d.fillStyle = '#0ea5e9';
+          ctx2d.beginPath();
+          ctx2d.moveTo(x2, y2);
+          ctx2d.lineTo(x2 - 14 * Math.cos(ang - 0.5), y2 - 14 * Math.sin(ang - 0.5));
+          ctx2d.lineTo(x2 - 14 * Math.cos(ang + 0.5), y2 - 14 * Math.sin(ang + 0.5));
+          ctx2d.closePath();
+          ctx2d.fill();
+          ctx2d.restore();
+        }
+      }
+
+      // =====================================================================
+      // 6. THREE.JS 3D RENDERER (REALISTIC 3D WOOD & FUTURISTIC NEON TOWER)
+      // =====================================================================
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+
+      const hemiLight = new THREE.HemisphereLight(0xfff8e7, 0x334155, 0.58);
+      scene.add(hemiLight);
+      const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.25);
+      keyLight.position.set(8, 16, 10);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 42;
+      const dShadow = 8.5;
+      keyLight.shadow.camera.left = -dShadow;
+      keyLight.shadow.camera.right = dShadow;
+      keyLight.shadow.camera.top = dShadow;
+      keyLight.shadow.camera.bottom = -dShadow;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+      rimLight.position.set(-10, 8, -10);
+      scene.add(rimLight);
+
+      const envGroup = new THREE.Group();
+      const boardGroup = new THREE.Group();
+      const piecesGroup = new THREE.Group();
+      const markerGroup = new THREE.Group();
+      scene.add(envGroup, boardGroup, piecesGroup, markerGroup);
+
+      const tileMeshes = []; // array of {mesh, r, c}
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      function makeWoodTexture(dark) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        g.fillStyle = dark ? '#3e2415' : '#6e4427';
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 160; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(20,10,5,0.16)' : 'rgba(255,215,170,0.06)';
+          g.fillRect(0, Math.random() * 512, 512, 2 + Math.random() * 5);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      const woodDarkTex = makeWoodTexture(true);
+      const woodLightTex = makeWoodTexture(false);
+
+      // Helper to build detailed Lathe Staunton 3D chess piece
+      function createPieceGeometry(type) {
+        const pts = [];
+        if (type === 'p') {
+          pts.push([0,0],[0.30,0],[0.30,0.08],[0.24,0.15],[0.15,0.38],[0.12,0.58],[0.20,0.62],[0.13,0.68],[0.18,0.82],[0.14,0.92],[0,0.95]);
+        } else if (type === 'r') {
+          pts.push([0,0],[0.33,0],[0.33,0.1],[0.26,0.18],[0.21,0.58],[0.27,0.82],[0.27,1.02],[0.20,1.02],[0.20,0.92],[0,0.92]);
+        } else if (type === 'n') {
+          pts.push([0,0],[0.33,0],[0.33,0.1],[0.24,0.22],[0.19,0.52],[0.22,0.78],[0.18,0.98],[0,1.02]);
+        } else if (type === 'b') {
+          pts.push([0,0],[0.33,0],[0.33,0.09],[0.24,0.18],[0.15,0.62],[0.23,0.74],[0.14,0.88],[0.19,1.02],[0.12,1.18],[0.05,1.26],[0,1.28]);
+        } else if (type === 'q') {
+          pts.push([0,0],[0.36,0],[0.36,0.1],[0.26,0.22],[0.16,0.72],[0.27,0.88],[0.18,1.08],[0.26,1.24],[0.18,1.34],[0.07,1.42],[0,1.45]);
+        } else { // king
+          pts.push([0,0],[0.37,0],[0.37,0.11],[0.27,0.24],[0.18,0.78],[0.29,0.94],[0.20,1.14],[0.27,1.32],[0.19,1.44],[0.08,1.52],[0,1.54]);
+        }
+        return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 18);
+      }
+
+      const pieceGeos = {
+        p: createPieceGeometry('p'),
+        r: createPieceGeometry('r'),
+        n: createPieceGeometry('n'),
+        b: createPieceGeometry('b'),
+        q: createPieceGeometry('q'),
+        k: createPieceGeometry('k')
+      };
+
+      const cityCars = [];
+      const holoRings = [];
+      const fxParticles3D = [];
+
+      function spawn3DExplosion(worldPos, colorHex, count) {
+        const geo = new THREE.OctahedronGeometry(0.11, 0);
+        for (let i = 0; i < (count || 28); i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(worldPos.x, worldPos.y + 0.5, worldPos.z);
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 1.6 + Math.random() * 4.2;
+          mesh.userData = {
+            vx: Math.cos(ang) * spd,
+            vy: 2.2 + Math.random() * 4.5,
+            vz: Math.sin(ang) * spd,
+            life: 1.1 + Math.random() * 0.5,
+            maxLife: 1.5
+          };
+          scene.add(mesh);
+          fxParticles3D.push(mesh);
+        }
+      }
+
+      // Sculpted Cyberpunk Mecha-Holo Futuristic Pieces (distinct silhouettes from Staunton!)
+      function buildFuturisticPiece(type, colorSide) {
+        const g = new THREE.Group();
+        const isW = colorSide === 'w';
+        const armorMat = new THREE.MeshStandardMaterial({
+          color: isW ? 0x1e3a5f : 0x4a1242,
+          emissive: isW ? 0x0e7490 : 0x831843,
+          emissiveIntensity: 0.34,
+          roughness: 0.12,
+          metalness: 0.90
+        });
+        const neonMat = new THREE.MeshBasicMaterial({ color: isW ? 0x22d3ee : 0xf43f5e });
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: isW ? 0x67e8f9 : 0xfb7185,
+          emissive: isW ? 0x06b6d4 : 0xe11d48,
+          emissiveIntensity: 1.1,
+          roughness: 0.1,
+          metalness: 0.4
+        });
+
+        // Glowing Hexagonal Cyber Base
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.37, 0.12, 6), armorMat);
+        base.position.y = 0.06;
+        base.castShadow = true;
+        g.add(base);
+        const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 6, 6), neonMat);
+        baseRing.rotation.x = Math.PI / 2;
+        baseRing.position.y = 0.12;
+        g.add(baseRing);
+
+        if (type === 'p') {
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.22, 0.44, 6), armorMat);
+          stem.position.y = 0.34;
+          stem.castShadow = true;
+          g.add(stem);
+          const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), coreMat);
+          crystal.position.y = 0.72;
+          crystal.castShadow = true;
+          g.add(crystal);
+        } else if (type === 'r') {
+          const core = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.78, 0.36), armorMat);
+          core.position.y = 0.50;
+          core.castShadow = true;
+          g.add(core);
+          const slit = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.54, 0.10), neonMat);
+          slit.position.y = 0.52;
+          g.add(slit);
+          for (const sx of [-0.18, 0.18]) {
+            for (const sz of [-0.18, 0.18]) {
+              const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 0.12), armorMat);
+              fin.position.set(sx, 0.58, sz);
+              g.add(fin);
+            }
+          }
+          const topGlow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), neonMat);
+          topGlow.position.y = 0.96;
+          g.add(topGlow);
+        } else if (type === 'n') {
+          // Angular Cyber-Mecha Blade Head
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.56, 0.24), armorMat);
+          torso.position.y = 0.38;
+          torso.rotation.x = isW ? -0.18 : 0.18;
+          g.add(torso);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.52), armorMat);
+          head.position.set(0, 0.78, isW ? -0.12 : 0.12);
+          head.rotation.x = isW ? 0.34 : -0.34;
+          head.castShadow = true;
+          g.add(head);
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.34), neonMat);
+          visor.position.set(0, 0.80, isW ? -0.22 : 0.22);
+          g.add(visor);
+          const crest = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 4), coreMat);
+          crest.position.set(0, 1.06, isW ? 0.06 : -0.06);
+          crest.rotation.x = isW ? -0.4 : 0.4;
+          g.add(crest);
+        } else if (type === 'b') {
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.26, 0.88, 4), armorMat);
+          body.position.y = 0.54;
+          body.castShadow = true;
+          g.add(body);
+          const spire = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), coreMat);
+          spire.scale.y = 1.6;
+          spire.position.y = 1.12;
+          g.add(spire);
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.028, 6, 18), neonMat);
+          halo.rotation.x = Math.PI / 2;
+          halo.position.y = 0.94;
+          g.add(halo);
+        } else if (type === 'q') {
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.30, 0.96, 6), armorMat);
+          lower.position.y = 0.58;
+          lower.castShadow = true;
+          g.add(lower);
+          const prism = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), coreMat);
+          prism.scale.y = 1.5;
+          prism.position.y = 1.28;
+          g.add(prism);
+          const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 20), neonMat);
+          r1.rotation.x = 1.15;
+          r1.position.y = 1.22;
+          g.add(r1);
+          const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.025, 6, 20), neonMat);
+          r2.rotation.y = 1.15;
+          r2.position.y = 1.22;
+          g.add(r2);
+        } else {
+          // Cyber Citadel King
+          const baseCol = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.32, 1.06, 8), armorMat);
+          baseCol.position.y = 0.64;
+          baseCol.castShadow = true;
+          g.add(baseCol);
+          const collar = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.036, 6, 8), neonMat);
+          collar.rotation.x = Math.PI / 2;
+          collar.position.y = 1.14;
+          g.add(collar);
+          const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.44, 0.10), coreMat);
+          crossV.position.y = 1.48;
+          const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.10, 0.10), coreMat);
+          crossH.position.y = 1.54;
+          g.add(crossV, crossH);
+        }
+        return g;
+      }
+      function squareToWorld3D(r, c) {
+        return new THREE.Vector3((c - 3.5) * 1.0, 0.22, (r - 3.5) * 1.0);
+      }
+
+      function clearGroup(grp) {
+        while (grp.children.length > 0) grp.remove(grp.children[0]);
+      }
+
+      function build3DEnvironment(theme) {
+        clearGroup(envGroup);
+        clearGroup(boardGroup);
+        tileMeshes.length = 0;
+        cityCars.length = 0;
+        holoRings.length = 0;
+
+        if (theme === 'futuristic') {
+          scene.background = new THREE.Color(0x0c1430);
+          scene.fog = new THREE.FogExp2(0x0c1430, 0.011);
+          hemiLight.color.setHex(0xbae6fd);
+          hemiLight.groundColor.setHex(0x3b0764);
+          hemiLight.intensity = 1.12;
+          keyLight.color.setHex(0xe0e7ff);
+          keyLight.intensity = 1.48;
+          rimLight.color.setHex(0xf472b6);
+          rimLight.intensity = 1.32;
+
+          // Real Neon Corner PointLights casting bright cyan & magenta reflections on pieces & board
+          const neonLights = [
+            { x: -5.4, y: 2.6, z: 5.4, c: 0x22d3ee, i: 2.1, d: 18 },
+            { x:  5.4, y: 2.6, z: 5.4, c: 0x38bdf8, i: 2.1, d: 18 },
+            { x: -5.4, y: 2.6, z:-5.4, c: 0xf43f5e, i: 2.2, d: 18 },
+            { x:  5.4, y: 2.6, z:-5.4, c: 0xec4899, i: 2.2, d: 18 },
+            { x:  0.0, y: 5.2, z: 0.0, c: 0xe0f2fe, i: 1.0, d: 16 }
+          ];
+          neonLights.forEach((nl) => {
+            const pl = new THREE.PointLight(nl.c, nl.i, nl.d, 1.5);
+            pl.position.set(nl.x, nl.y, nl.z);
+            envGroup.add(pl);
+          });
+
+          // Skyscraper Rooftop Tower Pedestal
+          const towerTop = new THREE.Mesh(
+            new THREE.BoxGeometry(10.8, 0.65, 10.8),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.85 })
+          );
+          towerTop.position.y = -0.35;
+          towerTop.receiveShadow = true;
+          envGroup.add(towerTop);
+
+          const towerShaft = new THREE.Mesh(
+            new THREE.BoxGeometry(8.8, 22, 8.8),
+            new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.35, metalness: 0.8 })
+          );
+          towerShaft.position.y = -11.6;
+          envGroup.add(towerShaft);
+
+          // Dual-tone Glowing Neon Edge Tubes & 4 Corner Skyscraper Pylons
+          const edgeCyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+          const edgePink = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+          const barX1 = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.14, 0.16), edgeCyan);
+          barX1.position.set(0, -0.02, 5.45);
+          const barX2 = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.14, 0.16), edgePink);
+          barX2.position.set(0, -0.02, -5.45);
+          const barZ1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 11.0), edgeCyan);
+          barZ1.position.set(5.45, -0.02, 0);
+          const barZ2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 11.0), edgePink);
+          barZ2.position.set(-5.45, -0.02, 0);
+          envGroup.add(barX1, barX2, barZ1, barZ2);
+
+          for (const sx of [-5.25, 5.25]) {
+            for (const sz of [-5.25, 5.25]) {
+              const pylon = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.16, 0.28, 1.5, 6),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.9 })
+              );
+              pylon.position.set(sx, 0.5, sz);
+              envGroup.add(pylon);
+              const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), (sx + sz > 0) ? edgeCyan : edgePink);
+              beacon.position.set(sx, 1.48, sz);
+              envGroup.add(beacon);
+              holoRings.push(beacon);
+            }
+          }
+
+          const ringGeo = new THREE.TorusGeometry(6.8, 0.10, 8, 48);
+          const holoRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xec4899 }));
+          holoRing.rotation.x = Math.PI / 2;
+          holoRing.position.y = -1.3;
+          envGroup.add(holoRing);
+          holoRings.push(holoRing);
+
+          const holoRing2 = new THREE.Mesh(new THREE.TorusGeometry(8.6, 0.08, 8, 48), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+          holoRing2.rotation.x = Math.PI / 2;
+          holoRing2.position.y = -3.6;
+          envGroup.add(holoRing2);
+          holoRings.push(holoRing2);
+
+          // Glowing futuristic city grid far below
+          const cityGrid = new THREE.GridHelper(130, 48, 0x06b6d4, 0x1e293b);
+          cityGrid.position.y = -14;
+          envGroup.add(cityGrid);
+
+          // Surrounding cyberpunk skyscrapers
+          const bMat1 = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.85 });
+          const winCyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+          const winPink = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+          for (let i = 0; i < 34; i++) {
+            const ang = (i / 34) * Math.PI * 2 + (i % 3) * 0.12;
+            const rad = 16 + (i % 5) * 6.5;
+            const bw = 2.6 + (i % 3) * 1.4;
+            const bh = 10 + (i % 6) * 4.2;
+            const bx = Math.cos(ang) * rad;
+            const bz = Math.sin(ang) * rad;
+            const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bMat1);
+            bldg.position.set(bx, -14 + bh / 2, bz);
+            envGroup.add(bldg);
+
+            const strip = new THREE.Mesh(
+              new THREE.BoxGeometry(bw * 1.03, 0.25, bw * 1.03),
+              i % 2 === 0 ? winCyan : winPink
+            );
+            strip.position.set(bx, -14 + bh - 0.5, bz);
+            envGroup.add(strip);
+          }
+
+          // Floating neon traffic lights below
+          for (let i = 0; i < 16; i++) {
+            const car = new THREE.Mesh(
+              new THREE.BoxGeometry(0.9, 0.18, 0.28),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38bdf8 : 0xf43f5e })
+            );
+            car.position.set((Math.random() - 0.5) * 40, -10.5 - Math.random() * 2.5, (Math.random() - 0.5) * 40);
+            car.userData = { speed: (i % 2 === 0 ? 1 : -1) * (0.12 + Math.random() * 0.14) };
+            envGroup.add(car);
+            cityCars.push(car);
+          }
+
+          // Glossy Reflective Neon Glass Board Tiles
+          const lightMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x0891b2, emissiveIntensity: 0.62, roughness: 0.10, metalness: 0.88 });
+          const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x6d28d9, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.86 });
+          const tGeo = new THREE.BoxGeometry(0.98, 0.18, 0.98);
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const m = new THREE.Mesh(tGeo, (r + c) % 2 === 0 ? lightMat : darkMat);
+              m.position.set(c - 3.5, 0.11, r - 3.5);
+              m.receiveShadow = true;
+              m.userData = { r, c };
+              boardGroup.add(m);
+              tileMeshes.push(m);
+            }
+          }
+        } else {
+          // Realistic 3D Wood Board on Dark Walnut Table
+          scene.background = new THREE.Color(0x1f140d);
+          scene.fog = new THREE.FogExp2(0x1f140d, 0.022);
+          hemiLight.color.setHex(0xfff4df);
+          hemiLight.groundColor.setHex(0x3e2723);
+          hemiLight.intensity = 0.6;
+          keyLight.color.setHex(0xfff1d6);
+          keyLight.intensity = 1.25;
+          rimLight.color.setHex(0xfde68a);
+          rimLight.intensity = 0.35;
+
+          // Realistic Walnut Tabletop
+          const table = new THREE.Mesh(
+            new THREE.BoxGeometry(28, 0.9, 20),
+            new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.36, metalness: 0.08 })
+          );
+          table.position.y = -0.68;
+          table.receiveShadow = true;
+          envGroup.add(table);
+
+          // Beveled wooden board frame
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(9.2, 0.42, 9.2),
+            new THREE.MeshStandardMaterial({ map: woodLightTex, roughness: 0.28, metalness: 0.12 })
+          );
+          frame.position.y = -0.02;
+          frame.castShadow = true;
+          frame.receiveShadow = true;
+          envGroup.add(frame);
+
+          // Brass corner accents
+          const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a74a, roughness: 0.25, metalness: 0.85 });
+          for (const sx of [-4.55, 4.55]) {
+            for (const sz of [-4.55, 4.55]) {
+              const cap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.46, 0.28), brassMat);
+              cap.position.set(sx, -0.01, sz);
+              envGroup.add(cap);
+            }
+          }
+
+          // Maple & Mahogany tiles
+          const lightMat = new THREE.MeshStandardMaterial({ color: 0xe8cfb0, roughness: 0.26, metalness: 0.05 });
+          const darkMat = new THREE.MeshStandardMaterial({ color: 0x6b3f24, roughness: 0.30, metalness: 0.06 });
+          const tGeo = new THREE.BoxGeometry(1.0, 0.18, 1.0);
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const m = new THREE.Mesh(tGeo, (r + c) % 2 === 0 ? lightMat : darkMat);
+              m.position.set(c - 3.5, 0.12, r - 3.5);
+              m.receiveShadow = true;
+              m.userData = { r, c };
+              boardGroup.add(m);
+              tileMeshes.push(m);
+            }
+          }
+        }
+      }
+
+      function sync3DPieces() {
+        clearGroup(piecesGroup);
+        clearGroup(markerGroup);
+
+        const isFut = setupCfg.theme === 'futuristic';
+        const wMat = isFut
+          ? new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.72 })
+          : new THREE.MeshStandardMaterial({ color: 0xfaf3e3, roughness: 0.22, metalness: 0.08 });
+        const bMat = isFut
+          ? new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.52, roughness: 0.18, metalness: 0.72 })
+          : new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.28, metalness: 0.16 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.25, roughness: 0.2, metalness: 0.8 });
+
+        const st = game.state;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const pc = st.board[r][c];
+            if (!pc) continue;
+            let grp;
+            if (isFut) {
+              grp = buildFuturisticPiece(pc[1], pc[0]);
+            } else {
+              grp = new THREE.Group();
+              const mat = pc[0] === 'w' ? wMat : bMat;
+              const mesh = new THREE.Mesh(pieceGeos[pc[1]], mat);
+              mesh.castShadow = true;
+              mesh.receiveShadow = true;
+              grp.add(mesh);
+
+              // Distinctive sculpted accents for classic 3D Staunton
+              if (pc[1] === 'k') {
+                const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.08), goldMat);
+                c1.position.y = 1.66;
+                const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), goldMat);
+                c2.position.y = 1.70;
+                grp.add(c1, c2);
+              } else if (pc[1] === 'q') {
+                const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), goldMat);
+                orb.position.y = 1.50;
+                grp.add(orb);
+              } else if (pc[1] === 'n') {
+                const snout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.34), mat);
+                snout.position.set(0, 0.84, pc[0] === 'w' ? -0.14 : 0.14);
+                snout.rotation.x = pc[0] === 'w' ? 0.3 : -0.3;
+                snout.castShadow = true;
+                grp.add(snout);
+              }
+            }
+
+            const pos = squareToWorld3D(r, c);
+            grp.position.copy(pos);
+            grp.userData = { r, c };
+            piecesGroup.add(grp);
+          }
+        }
+
+        // Highlights: last move, check, selected, legal moves, hint
+        const addPad = (r, c, colorHex, opacity, yOff, scale) => {
+          const pad = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.92 * (scale || 1), 0.92 * (scale || 1)),
+            new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity, depthWrite: false })
+          );
+          pad.rotation.x = -Math.PI / 2;
+          const p = squareToWorld3D(r, c);
+          pad.position.set(p.x, p.y + (yOff || 0.01), p.z);
+          markerGroup.add(pad);
+        };
+
+        if (st.lastMove) {
+          addPad(st.lastMove.fr, st.lastMove.fc, 0xfacc15, 0.30, 0.008, 1);
+          addPad(st.lastMove.tr, st.lastMove.tc, 0xfacc15, 0.35, 0.008, 1);
+        }
+        if (isInCheck(st.board, st.turn)) {
+          const kp = findKing(st.board, st.turn);
+          if (kp) addPad(kp.r, kp.c, 0xef4444, 0.58, 0.012, 1);
+        }
+        if (game.selected) {
+          addPad(game.selected.r, game.selected.c, 0x22c55e, 0.48, 0.014, 1);
+        }
+        game.legalMoves.forEach((m) => {
+          const p = squareToWorld3D(m.tr, m.tc);
+          const geo = m.cap
+            ? new THREE.RingGeometry(0.32, 0.45, 24)
+            : new THREE.CircleGeometry(0.18, 20);
+          const mk = new THREE.Mesh(
+            geo,
+            new THREE.MeshBasicMaterial({ color: m.cap ? 0xef4444 : 0x38bdf8, transparent: true, opacity: 0.78, depthWrite: false })
+          );
+          mk.rotation.x = -Math.PI / 2;
+          mk.position.set(p.x, p.y + 0.02, p.z);
+          markerGroup.add(mk);
+        });
+
+        if (game.hintMove) {
+          addPad(game.hintMove.fr, game.hintMove.fc, 0x0ea5e9, 0.58, 0.025, 1.0);
+          addPad(game.hintMove.tr, game.hintMove.tc, 0x22c55e, 0.62, 0.025, 1.0);
+        }
+      }
+
+      // Camera Orbit, Pinch Zoom & Dramatic Cinematic state
+      let camYaw = 0;
+      let camPitch = 0.84; // radians
+      let camZoom = 1.0;
+      let cineState = {
+        active: false,
+        target: new THREE.Vector3(0, 0.5, 0),
+        startTime: 0,
+        duration: 1850
+      };
+
+      function triggerCinematic(r, c, badgeText, titleText, durationMs, colorHex) {
+        const elOv = document.getElementById('cine-overlay');
+        document.getElementById('cine-badge').textContent = badgeText;
+        document.getElementById('cine-title').textContent = titleText;
+        elOv.classList.remove('hidden');
+
+        const wp = squareToWorld3D(r, c);
+        if (setupCfg.theme !== '2d') {
+          spawn3DExplosion(wp, colorHex || 0xf43f5e, 34);
+          cineState.active = true;
+          cineState.target.set(wp.x, wp.y + 0.55, wp.z);
+          cineState.startTime = performance.now();
+          cineState.duration = durationMs || 1900;
+        }
+        setTimeout(() => {
+          elOv.classList.add('hidden');
+          cineState.active = false;
+        }, durationMs || 1900);
+      }
+
+      let targetCamYaw = 0;
+      function getTargetYaw() {
+        if (setupCfg.mode === 'bot') {
+          return game.humanColor === 'b' ? Math.PI : 0;
+        }
+        return game.state.turn === 'b' ? Math.PI : 0;
+      }
+      function shortestAngleDelta(from, to) {
+        let diff = (to - from + Math.PI) % (Math.PI * 2) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        return diff;
+      }
+
+      function renderActiveBoard() {
+        if (setupCfg.theme === '2d') {
+          canvas2d.style.display = 'block';
+          canvas3d.style.display = 'none';
+          draw2DBoard();
+        } else {
+          canvas2d.style.display = 'none';
+          canvas3d.style.display = 'block';
+          sync3DPieces();
+        }
+      }
+
+      // =====================================================================
+      // 7. UI SYNC, TURNS, HINT SYSTEM, PROMOTION & VICTORY
+      // =====================================================================
+      function renderSetupUI() {
+        setCoins(coins);
+        document.querySelectorAll('.theme-btn').forEach((btn) => {
+          const on = btn.dataset.theme === setupCfg.theme;
+          btn.className = on
+            ? 'theme-btn py-2.5 px-2 rounded-xl font-black text-xs border border-amber-400 bg-amber-500 text-slate-950 shadow cursor-pointer flex flex-col items-center gap-0.5'
+            : 'theme-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer flex flex-col items-center gap-0.5';
+        });
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const on = btn.dataset.mode === setupCfg.mode;
+          btn.className = on
+            ? 'mode-btn py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm border border-amber-400 bg-amber-500 text-slate-950 shadow cursor-pointer flex items-center justify-center gap-1.5'
+            : 'mode-btn py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer flex items-center justify-center gap-1.5';
+        });
+        document.querySelectorAll('.diff-btn').forEach((btn) => {
+          const on = btn.dataset.diff === setupCfg.difficulty;
+          btn.className = on
+            ? 'diff-btn py-2 px-1 rounded-xl font-black text-[11px] border border-emerald-400 bg-emerald-500 text-slate-950 shadow cursor-pointer'
+            : 'diff-btn py-2 px-1 rounded-xl font-bold text-[11px] border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer';
+        });
+        document.querySelectorAll('.side-btn').forEach((btn) => {
+          const on = btn.dataset.side === setupCfg.sideChoice;
+          btn.className = on
+            ? 'side-btn py-2 px-2 rounded-xl font-black text-xs border border-sky-400 bg-sky-500 text-slate-950 shadow cursor-pointer flex items-center justify-center gap-1.5'
+            : 'side-btn py-2 px-2 rounded-xl font-bold text-xs border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer flex items-center justify-center gap-1.5';
+        });
+
+        document.getElementById('setup-diff-wrap').classList.toggle('hidden', setupCfg.mode !== 'bot');
+        document.getElementById('input-p2-name').classList.toggle('hidden', setupCfg.mode !== 'friend');
+        document.getElementById('setup-side-label').textContent = setupCfg.mode === 'bot'
+          ? 'Pilih Warna Pion Kamu'
+          : 'Pilih Warna Pion Pemain 1';
+      }
+
+      function updateHud() {
+        const themeLabel = setupCfg.theme === '2d' ? '2D' : (setupCfg.theme === '3d' ? '3D' : 'Futuristic');
+        document.getElementById('hud-theme-badge').textContent = `• ${themeLabel}`;
+        const shortTheme = setupCfg.theme === '2d' ? '2D' : (setupCfg.theme === '3d' ? '3D' : 'Neon');
+        document.getElementById('btn-hud-theme').textContent = `🎨 ${shortTheme}`;
+        document.getElementById('hud-name-w').textContent = game.whiteName;
+        document.getElementById('hud-name-b').textContent = game.blackName;
+        document.getElementById('hud-cap-w').textContent = game.state.capturedB.map((p) => PIECE_GLYPHS[p]).join('');
+        document.getElementById('hud-cap-b').textContent = game.state.capturedW.map((p) => PIECE_GLYPHS[p]).join('');
+
+        const cw = document.getElementById('hud-card-w');
+        const cb = document.getElementById('hud-card-b');
+        cw.classList.toggle('ring-2', game.state.turn === 'w');
+        cw.classList.toggle('ring-amber-400', game.state.turn === 'w');
+        cb.classList.toggle('ring-2', game.state.turn === 'b');
+        cb.classList.toggle('ring-sky-400', game.state.turn === 'b');
+
+        const turnName = game.state.turn === 'w' ? game.whiteName : game.blackName;
+        const inChk = isInCheck(game.state.board, game.state.turn);
+        document.getElementById('hud-turn-label').textContent = `Giliran: ${turnName} (${game.state.turn === 'w' ? 'Putih' : 'Hitam'})`;
+        document.getElementById('hud-sub-status').textContent = inChk
+          ? '⚠️ SKAK! Lindungi Rajamu!'
+          : (game.botBusy ? '🤖 Bot sedang berpikir...' : 'Pilih bidak untuk melangkah');
+      }
+
+      function startGame() {
+        AudioFX.init();
+        AudioFX.click();
+        if (game.botTimer) { clearTimeout(game.botTimer); game.botTimer = null; }
+
+        setupCfg.p1Name = document.getElementById('input-p1-name').value.trim();
+        setupCfg.p2Name = document.getElementById('input-p2-name').value.trim();
+
+        const p1Clean = setupCfg.p1Name || 'Pemain 1';
+        const p2Clean = setupCfg.p2Name || 'Pemain 2';
+        const diffName = { mudah: 'Mudah', normal: 'Normal', hard: 'Hard', expert: 'Expert' }[setupCfg.difficulty];
+
+        let p1Color = setupCfg.sideChoice;
+        let wasRandom = false;
+        if (p1Color === 'random') {
+          p1Color = Math.random() < 0.5 ? 'w' : 'b';
+          wasRandom = true;
+        }
+
+        game.humanColor = p1Color;
+        if (setupCfg.mode === 'bot') {
+          if (p1Color === 'w') {
+            game.whiteName = p1Clean;
+            game.blackName = `Bot (${diffName})`;
+          } else {
+            game.whiteName = `Bot (${diffName})`;
+            game.blackName = p1Clean;
+          }
+        } else {
+          if (p1Color === 'w') {
+            game.whiteName = p1Clean;
+            game.blackName = p2Clean;
+          } else {
+            game.whiteName = p2Clean;
+            game.blackName = p1Clean;
+          }
+        }
+
+        game.state = createInitialState();
+        game.selected = null;
+        game.legalMoves = [];
+        game.hintMove = null;
+        game.over = false;
+        game.botBusy = false;
+        game.pendingPromo = null;
+        game.screen = 'playing';
+
+        camYaw = targetCamYaw = getTargetYaw();
+        camZoom = 1.0;
+        camPitch = setupCfg.theme === 'futuristic' ? 0.90 : 1.02;
+        {
+          const aspect = Math.max(0.42, window.innerWidth / Math.max(1, window.innerHeight));
+          const fitFactor = aspect < 1.0 ? (1.0 / aspect) * 11.4 : 13.6;
+          const baseDist = Math.max(13.8, fitFactor + (setupCfg.theme === 'futuristic' ? 1.4 : 0.6));
+          const horiz = Math.cos(camPitch) * baseDist;
+          const vy = Math.sin(camPitch) * baseDist;
+          camera.position.set(Math.sin(camYaw) * horiz, vy, Math.cos(camYaw) * horiz);
+          camera.lookAt(0, 0.15, 0);
+        }
+
+        if (setupCfg.theme !== '2d') build3DEnvironment(setupCfg.theme);
+
+        document.getElementById('screen-setup').classList.add('hidden');
+        document.getElementById('screen-victory').classList.add('hidden');
+        document.getElementById('modal-promo').classList.add('hidden');
+        document.getElementById('screen-hud').classList.remove('hidden');
+
+        AudioFX.startBgm(setupCfg.theme);
+        updateHud();
+        renderActiveBoard();
+
+        if (wasRandom) {
+          showToast(`🎲 Random! ${p1Clean} mendapat warna ${p1Color === 'w' ? 'Putih (jalan dulu)' : 'Hitam'}!`, 2800);
+        } else {
+          showToast(`Giliran pertama: ${game.whiteName} (Putih)`);
+        }
+
+        maybeTriggerBot();
+      }
+
+      function checkEndgame() {
+        const nextMoves = getLegalMoves(game.state, game.state.turn);
+        const inChk = isInCheck(game.state.board, game.state.turn);
+        const rewardBox = document.getElementById('vic-reward-box');
+        rewardBox.classList.add('hidden');
+
+        if (nextMoves.length === 0 || isInsufficientMaterial(game.state.board)) {
+          game.over = true;
+          let title = 'Seri (Remis)!';
+          let badge = 'REMIS';
+          let desc = 'Permainan berakhir seri.';
+          let emoji = '🤝';
+
+          if (nextMoves.length === 0 && inChk) {
+            const winColor = game.state.turn === 'w' ? 'b' : 'w';
+            const winName = winColor === 'w' ? game.whiteName : game.blackName;
+            badge = 'SKAKMAT!';
+            title = `${winName} Menang!`;
+            desc = `Raja ${game.state.turn === 'w' ? 'Putih' : 'Hitam'} tidak bisa melarikan diri!`;
+            emoji = '👑';
+            const lostKing = findKing(game.state.board, game.state.turn);
+            if (lostKing) {
+              AudioFX.checkmateBoom();
+              triggerCinematic(lostKing.r, lostKing.c, 'PERTANDINGAN BERAKHIR', '👑 SKAKMAT!', 2200, 0xfacc15);
+            }
+
+            if (setupCfg.mode === 'bot' && winColor === game.humanColor) {
+              AudioFX.win();
+              setCoins(coins + 3);
+              rewardBox.textContent = `🎉 +3 Koin Hint didapatkan! (Total: ${coins} 🪙)`;
+              rewardBox.classList.remove('hidden');
+              const basePts = { mudah: 150, normal: 350, hard: 700, expert: 1200 }[setupCfg.difficulty] || 200;
+              submitPortalScore(basePts);
+            } else if (setupCfg.mode === 'bot') {
+              AudioFX.lose();
+              document.getElementById('vic-lb-status').textContent = '🤖 Bot menang kali ini. Balas lagi untuk meraih +3 🪙 dan skor global!';
+            } else {
+              AudioFX.win();
+              document.getElementById('vic-lb-status').textContent = '👥 Mode Lawan Teman selesai! Mainkan mode Bot untuk dapat +3 🪙.';
+            }
+          } else {
+            AudioFX.check();
+            if (isInsufficientMaterial(game.state.board)) desc = 'Material tidak cukup untuk skakmat.';
+            else desc = 'Stalemate! Tidak ada langkah legal tersisa.';
+            document.getElementById('vic-lb-status').textContent = 'Menangkan game lawan Bot untuk dapat +3 🪙!';
+          }
+
+          document.getElementById('vic-emoji').textContent = emoji;
+          document.getElementById('vic-badge').textContent = badge;
+          document.getElementById('vic-title').textContent = title;
+          document.getElementById('vic-desc').textContent = desc;
+          document.getElementById('screen-victory').classList.remove('hidden');
+          return true;
+        }
+        return false;
+      }
+
+      function commitMove(mv) {
+        game.state = applyMove(game.state, mv, true);
+        game.selected = null;
+        game.legalMoves = [];
+        game.hintMove = null;
+
+        const capturedQueen = mv.cap && mv.cap[1] === 'q';
+        if (capturedQueen) {
+          AudioFX.queenBoom();
+          triggerCinematic(mv.tr, mv.tc, 'MOMEN KRITIS', '⚔️ RATU TUMBANG!', 1850, mv.cap[0] === 'w' ? 0x22d3ee : 0xf43f5e);
+        } else if (mv.castle) AudioFX.castle();
+        else if (mv.cap) AudioFX.capture();
+        else AudioFX.move();
+
+        if (isInCheck(game.state.board, game.state.turn)) {
+          AudioFX.check();
+          showToast(`⚠️ SKAK kepada ${game.state.turn === 'w' ? game.whiteName : game.blackName}!`, 1900);
+        }
+
+        if (setupCfg.mode === 'friend') {
+          targetCamYaw = getTargetYaw();
+        }
+        updateHud();
+        renderActiveBoard();
+
+        if (!checkEndgame()) {
+          maybeTriggerBot();
+        }
+      }
+
+      function openPromoModal(promoMoves) {
+        game.pendingPromo = promoMoves;
+        const box = document.getElementById('promo-choices');
+        box.innerHTML = '';
+        const color = game.state.turn;
+        ['q', 'r', 'b', 'n'].forEach((pt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-3 rounded-2xl bg-slate-800 hover:bg-amber-500/30 border border-amber-400/50 text-3xl text-white cursor-pointer transition-colors';
+          btn.textContent = PIECE_GLYPHS[color + pt];
+          btn.addEventListener('click', () => {
+            document.getElementById('modal-promo').classList.add('hidden');
+            const chosen = promoMoves.find((m) => m.promo === pt) || promoMoves[0];
+            game.pendingPromo = null;
+            commitMove(chosen);
+          });
+          box.appendChild(btn);
+        });
+        document.getElementById('modal-promo').classList.remove('hidden');
+      }
+
+      function handleSquareTap(r, c) {
+        if (game.screen !== 'playing' || game.over || game.botBusy || game.pendingPromo) return;
+        if (setupCfg.mode === 'bot' && game.state.turn !== game.humanColor) return;
+
+        const matching = game.legalMoves.filter((m) => m.tr === r && m.tc === c);
+        if (matching.length > 0) {
+          if (matching.length > 1 && matching[0].promo) {
+            openPromoModal(matching);
+          } else {
+            commitMove(matching[0]);
+          }
+          return;
+        }
+
+        const pc = game.state.board[r][c];
+        if (pc && pc[0] === game.state.turn) {
+          AudioFX.click();
+          game.selected = { r, c };
+          game.legalMoves = getLegalMoves(game.state, game.state.turn).filter((m) => m.fr === r && m.fc === c);
+          renderActiveBoard();
+        } else {
+          game.selected = null;
+          game.legalMoves = [];
+          renderActiveBoard();
+        }
+      }
+
+      function maybeTriggerBot() {
+        if (setupCfg.mode !== 'bot' || game.over || game.state.turn === game.humanColor) return;
+        game.botBusy = true;
+        updateHud();
+        const delay = setupCfg.difficulty === 'mudah' ? 420 : (setupCfg.difficulty === 'normal' ? 480 : 560);
+        game.botTimer = setTimeout(() => {
+          game.botTimer = null;
+          if (game.screen !== 'playing' || game.over) return;
+          const mv = findBestMove(game.state, game.state.turn, setupCfg.difficulty);
+          game.botBusy = false;
+          if (mv) commitMove(mv);
+          else checkEndgame();
+        }, delay);
+      }
+
+      function triggerHint() {
+        if (game.screen !== 'playing' || game.over || game.botBusy || game.pendingPromo) return;
+        if (coins < 1) {
+          AudioFX.lose();
+          showToast('Koin habis! Menangkan game lawan Bot untuk dapat +3 🪙!', 2600);
+          return;
+        }
+        setCoins(coins - 1);
+        const mv = findBestMove(game.state, game.state.turn, 'hard');
+        if (!mv) {
+          showToast('Tidak ada langkah tersisa.');
+          return;
+        }
+        AudioFX.hint();
+        game.hintMove = { fr: mv.fr, fc: mv.fc, tr: mv.tr, tc: mv.tc };
+        game.selected = { r: mv.fr, c: mv.fc };
+        game.legalMoves = getLegalMoves(game.state, game.state.turn).filter((m) => m.fr === mv.fr && m.fc === mv.fc);
+        renderActiveBoard();
+        showToast(`💡 Saran AI: ${sqName(mv.fr, mv.fc)} → ${sqName(mv.tr, mv.tc)} (Sisa: ${coins} 🪙)`, 3000);
+      }
+
+      // =====================================================================
+      // 8. INPUT HANDLERS (2D CLICK, 3D RAYCAST, ORBIT & PINCH-TO-ZOOM)
+      // =====================================================================
+      canvas2d.addEventListener('pointerdown', (e) => {
+        if (setupCfg.theme !== '2d') return;
+        const rect = canvas2d.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const { x: bx, y: by, size, cell } = board2dRect;
+        if (x < bx || x > bx + size || y < by || y > by + size) return;
+        const vc = Math.floor((x - bx) / cell);
+        const vr = Math.floor((y - by) / cell);
+        const flipped = setupCfg.mode === 'bot' ? (game.humanColor === 'b') : (game.state.turn === 'b');
+        const r = flipped ? 7 - vr : vr;
+        const c = flipped ? 7 - vc : vc;
+        handleSquareTap(r, c);
+      });
+
+      let pDown = false, pMoved = false, pStartX = 0, pStartY = 0, lastPX = 0;
+      let pinchDist = 0, pinchStartZoom = 1.0;
+
+      function pick3DSquare(clientX, clientY) {
+        const rect = canvas3d.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(tileMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData) {
+          handleSquareTap(hits[0].object.userData.r, hits[0].object.userData.c);
+        }
+      }
+
+      canvas3d.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pDown = false;
+          pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = camZoom;
+        } else if (e.touches.length === 1) {
+          pDown = true; pMoved = false;
+          pStartX = lastPX = e.touches[0].clientX;
+          pStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      canvas3d.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchDist > 0) {
+          const cur = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          camZoom = Math.max(0.55, Math.min(2.1, pinchStartZoom * (pinchDist / Math.max(20, cur))));
+        } else if (e.touches.length === 1 && pDown) {
+          const dx = e.touches[0].clientX - lastPX;
+          lastPX = e.touches[0].clientX;
+          if (Math.hypot(e.touches[0].clientX - pStartX, e.touches[0].clientY - pStartY) > 10) pMoved = true;
+          if (pMoved) { camYaw += dx * 0.008; targetCamYaw = camYaw; }
+        }
+      }, { passive: true });
+
+      canvas3d.addEventListener('touchend', (e) => {
+        if (pDown && !pMoved && e.changedTouches.length === 1) {
+          pick3DSquare(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+        pDown = false; pinchDist = 0;
+      }, { passive: true });
+
+      canvas3d.addEventListener('mousedown', (e) => {
+        pDown = true; pMoved = false;
+        pStartX = lastPX = e.clientX;
+        pStartY = e.clientY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!pDown) return;
+        const dx = e.clientX - lastPX;
+        lastPX = e.clientX;
+        if (Math.hypot(e.clientX - pStartX, e.clientY - pStartY) > 6) pMoved = true;
+        if (pMoved) { camYaw += dx * 0.007; targetCamYaw = camYaw; }
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (pDown && !pMoved) pick3DSquare(e.clientX, e.clientY);
+        pDown = false;
+      });
+      canvas3d.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camZoom = Math.max(0.55, Math.min(2.1, camZoom + e.deltaY * 0.0008));
+      }, { passive: false });
+
+      // Setup Button Bindings
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioFX.click();
+          setupCfg.theme = btn.dataset.theme;
+          if (setupCfg.theme !== '2d') build3DEnvironment(setupCfg.theme);
+          renderSetupUI();
+          renderActiveBoard();
+        });
+      });
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioFX.click();
+          setupCfg.mode = btn.dataset.mode;
+          renderSetupUI();
+        });
+      });
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioFX.click();
+          setupCfg.difficulty = btn.dataset.diff;
+          renderSetupUI();
+        });
+      });
+      document.querySelectorAll('.side-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioFX.click();
+          setupCfg.sideChoice = btn.dataset.side;
+          renderSetupUI();
+        });
+      });
+
+      document.getElementById('btn-start-game').addEventListener('click', startGame);
+      document.getElementById('btn-hud-hint').addEventListener('click', triggerHint);
+      document.getElementById('btn-hud-restart').addEventListener('click', startGame);
+      document.getElementById('btn-vic-rematch').addEventListener('click', startGame);
+
+      document.getElementById('btn-hud-theme').addEventListener('click', () => {
+        AudioFX.click();
+        const order = ['2d', '3d', 'futuristic'];
+        setupCfg.theme = order[(order.indexOf(setupCfg.theme) + 1) % 3];
+        if (setupCfg.theme !== '2d') build3DEnvironment(setupCfg.theme);
+        AudioFX.startBgm(setupCfg.theme);
+        updateHud();
+        renderActiveBoard();
+        showToast(`Tema papan: ${setupCfg.theme.toUpperCase()}`);
+      });
+
+      document.getElementById('btn-hud-audio').addEventListener('click', (e) => {
+        AudioFX.enabled = !AudioFX.enabled;
+        e.currentTarget.textContent = AudioFX.enabled ? '🔊' : '🔇';
+        if (AudioFX.enabled && game.screen === 'playing') AudioFX.startBgm(setupCfg.theme);
+        else AudioFX.stopBgm();
+        showToast(AudioFX.enabled ? 'Musik & suara aktif' : 'Suara dimatikan');
+      });
+
+      function goToMenu() {
+        AudioFX.click();
+        if (game.botTimer) { clearTimeout(game.botTimer); game.botTimer = null; }
+        AudioFX.stopBgm();
+        game.screen = 'setup';
+        document.getElementById('screen-hud').classList.add('hidden');
+        document.getElementById('screen-victory').classList.add('hidden');
+        document.getElementById('screen-setup').classList.remove('hidden');
+        renderSetupUI();
+      }
+      document.getElementById('btn-hud-menu').addEventListener('click', goToMenu);
+      document.getElementById('btn-vic-menu').addEventListener('click', goToMenu);
+
+      document.getElementById('btn-setup-lb').addEventListener('click', () => {
+        AudioFX.click();
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'KRAMOS_OPEN_LEADERBOARD', gameId: 'catur' }, '*');
+        } else {
+          showToast('Buka lewat portal kramosgproject.github.io untuk Top 10 Global.');
+        }
+      });
+
+      // =====================================================================
+      // 9. 60 FPS RENDER LOOP
+      // =====================================================================
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t = now * 0.001;
+
+        if (setupCfg.theme !== '2d') {
+          if (game.screen === 'setup') {
+            camYaw = t * 0.16;
+          }
+          if (cineState.active) {
+            const p = Math.min(1, (now - cineState.startTime) / cineState.duration);
+            const orbitAng = camYaw + p * Math.PI * 0.9;
+            const cDist = 4.6 - Math.sin(p * Math.PI) * 1.1;
+            const desiredC = new THREE.Vector3(
+              cineState.target.x + Math.sin(orbitAng) * cDist,
+              cineState.target.y + 2.2,
+              cineState.target.z + Math.cos(orbitAng) * cDist
+            );
+            camera.position.lerp(desiredC, 0.12);
+            camera.lookAt(cineState.target);
+          } else {
+            if (setupCfg.mode === 'friend' && !pDown) {
+              camYaw += shortestAngleDelta(camYaw, targetCamYaw) * 0.085;
+            }
+            const aspect = Math.max(0.42, window.innerWidth / Math.max(1, window.innerHeight));
+            // Higher elevated pitch so front pawns never obscure back rank pieces!
+            const pitchTarget = setupCfg.theme === 'futuristic' ? 0.90 : 1.02;
+            camPitch += (pitchTarget - camPitch) * 0.12;
+            // Aspect-aware distance so ALL 8 files (a-h) fit comfortably on narrow phones!
+            const fitFactor = aspect < 1.0 ? (1.0 / aspect) * 11.4 : 13.6;
+            const baseDist = Math.max(13.8, fitFactor + (setupCfg.theme === 'futuristic' ? 1.4 : 0.6));
+            const dist = baseDist * camZoom;
+            const horiz = Math.cos(camPitch) * dist;
+            const vy = Math.sin(camPitch) * dist;
+            const desiredP = new THREE.Vector3(Math.sin(camYaw) * horiz, vy, Math.cos(camYaw) * horiz);
+            camera.position.lerp(desiredP, 0.14);
+            camera.lookAt(0, 0.15, 0);
+          }
+
+          // Animate 3D explosion shards
+          for (let i = fxParticles3D.length - 1; i >= 0; i--) {
+            const pt = fxParticles3D[i];
+            pt.userData.vy -= 0.18;
+            pt.position.x += pt.userData.vx * 0.025;
+            pt.position.y += pt.userData.vy * 0.025;
+            pt.position.z += pt.userData.vz * 0.025;
+            pt.rotation.x += 0.14;
+            pt.rotation.y += 0.18;
+            pt.userData.life -= 0.025;
+            pt.material.opacity = Math.max(0, pt.userData.life / pt.userData.maxLife);
+            if (pt.userData.life <= 0) {
+              scene.remove(pt);
+              fxParticles3D.splice(i, 1);
+            }
+          }
+
+          if (setupCfg.theme === 'futuristic') {
+            holoRings.forEach((hr, idx) => {
+              if (idx < 4) hr.rotation.y = t * 2.2 + idx;
+              else hr.rotation.z = (idx % 2 === 0 ? 1 : -1) * t * 0.35;
+            });
+            cityCars.forEach((car) => {
+              car.position.x += car.userData.speed;
+              if (car.position.x > 26) car.position.x = -26;
+              if (car.position.x < -26) car.position.x = 26;
+            });
+          }
+
+          renderer.render(scene, camera);
+        }
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (setupCfg.theme === '2d') draw2DBoard();
+      });
+
+      window.onload = () => {
+        setCoins(coins);
+        build3DEnvironment('3d');
+        sync3DPieces();
+        renderSetupUI();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
