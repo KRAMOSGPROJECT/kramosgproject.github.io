@@ -987,6 +987,23 @@
             'HP / Sentuh: Ketuk untuk memukul tikus, mengepakkan sayap, atau pilih kotak X/O; geser jari untuk menggerakkan keranjang & papan Brick Breaker.',
             'Keyboard: Panah Kiri/Kanan atau A/D untuk menggeser keranjang/papan, Spasi/Atas untuk terbang di Flappy Bird.'
           ]
+        },
+        {
+          id: 'catur',
+          number: '05',
+          title: 'KRAMOS G PROJECT Catur 3D HD',
+          genre: 'Pengetahuan',
+          genres: ['Pengetahuan', 'Game Multiplayer'],
+          status: 'released',
+          version: 'v1.0',
+          aspect: 'phone',
+          path: 'games/catur.html',
+          cover: 'assets/cover-catur.jpg',
+          description: 'Game catur lengkap dengan 3 tema (2D Meja Kayu, 3D Kayu Realistis, Futuristic Menara Neon di atas kota), mode Lawan Bot (Mudah, Normal, Hard, Expert) & Lawan Teman dengan nama kustom, pilihan warna Putih/Hitam/Random, serta sistem Hint 1 koin (menang lawan Bot +3 koin).',
+          controls: [
+            'HP / Sentuh: Ketuk bidak lalu ketuk kotak tujuan. Geser layar untuk memutar kamera 3D, cubit 2 jari untuk zoom in/out.',
+            'Hint & Koin: Gunakan tombol 💡 Hint (1 koin) kapan saja; menangkan game lawan Bot untuk dapat +3 koin.'
+          ]
         }
       ];
 
@@ -1020,7 +1037,7 @@
 
       function saveApprovedGames(games) {
         try {
-          const extra = games.filter((g) => g.id !== 'endless-driving' && g.id !== 'cyber-runner' && g.id !== 'ular-tangga' && g.id !== 'minimix-arcade');
+          const extra = games.filter((g) => g.id !== 'endless-driving' && g.id !== 'cyber-runner' && g.id !== 'ular-tangga' && g.id !== 'minimix-arcade' && g.id !== 'catur');
           localStorage.setItem('kramos_approved_games', JSON.stringify(extra));
         } catch (e) {}
       }
@@ -1194,7 +1211,7 @@
 
         const q = state.search.trim().toLowerCase();
         const filtered = state.games.filter((g) => {
-          const matchFilter = state.filter === 'all' || g.genre === state.filter;
+          const matchFilter = state.filter === 'all' || g.genre === state.filter || (Array.isArray(g.genres) && g.genres.includes(state.filter));
           const matchSearch =
             !q ||
             g.title.toLowerCase().includes(q) ||
@@ -1228,7 +1245,7 @@
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent"></div>
               <div class="absolute top-3 left-3 flex items-center gap-1.5">
                 <span class="px-2.5 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider shadow">#${game.number}</span>
-                <span class="px-2.5 py-0.5 rounded-lg bg-white/95 text-slate-900 text-[10px] font-extrabold shadow-sm">${game.genre}</span>
+                ${(Array.isArray(game.genres) && game.genres.length ? game.genres : [game.genre]).map((gn) => `<span class="px-2 py-0.5 rounded-lg bg-white/95 text-slate-900 text-[10px] font-extrabold shadow-sm">${gn}</span>`).join('')}
               </div>
               <div class="absolute bottom-2.5 right-3">
                 <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-extrabold shadow-sm">${game.version}</span>

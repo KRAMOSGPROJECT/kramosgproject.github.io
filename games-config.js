@@ -65,11 +65,30 @@ window.KRAMOS_GAMES = [
     version: 'v1.0',
     aspect: 'phone',
     path: 'games/minimix-arcade.html',
+    apkUrl: 'https://kramosgproject.github.io/downloads/MiniMix-Arcade.apk',
+    apkSize: '23 MB',
     cover: 'assets/cover-minimix-arcade.jpg',
     description: 'Koleksi 6 mini-game arcade dalam satu layar: Whac-A-Mole (8 lubang), Tangkap Buah (16 buah & 4 bom zonk), Flappy Bird, Brick Breaker, Tic Tac Toe Neon, dan Penalty Shootout Mini (Lawan Bot / 2 Pemain) dengan Total Skor Arcade ke Top 10 Global.',
     controls: [
       'HP / Sentuh: Ketuk untuk memukul tikus, mengepakkan sayap, atau pilih kotak X/O; geser jari untuk menggerakkan keranjang & papan Brick Breaker.',
       'Keyboard: Panah Kiri/Kanan atau A/D untuk menggeser keranjang/papan, Spasi/Atas untuk terbang di Flappy Bird.'
+    ]
+  },
+  {
+    id: 'catur',
+    number: '05',
+    title: 'KRAMOS G PROJECT Catur 3D HD',
+    genre: 'Pengetahuan',
+    genres: ['Pengetahuan', 'Game Multiplayer'],
+    status: 'released',
+    version: 'v1.0',
+    aspect: 'phone',
+    path: 'games/catur.html',
+    cover: 'assets/cover-catur.jpg',
+    description: 'Game catur lengkap dengan 3 tema (2D Meja Kayu, 3D Kayu Realistis, Futuristic Menara Neon di atas kota), mode Lawan Bot (Mudah, Normal, Hard, Expert) & Lawan Teman dengan nama kustom, pilihan warna Putih/Hitam/Random, serta sistem Hint 1 koin (menang lawan Bot +3 koin).',
+    controls: [
+      'HP / Sentuh: Ketuk bidak lalu ketuk kotak tujuan. Geser layar untuk memutar kamera 3D, cubit 2 jari untuk zoom in/out.',
+      'Hint & Koin: Gunakan tombol 💡 Hint (1 koin) kapan saja; menangkan game lawan Bot untuk dapat +3 koin.'
     ]
   }
 ];
