@@ -357,64 +357,66 @@
 
         <!-- Hero Right: Official Developers Banner -->
         <div class="lg:col-span-6">
-          <div class="tilt-card hero-float rounded-3xl overflow-hidden p-3 sm:p-4">
-            <div class="relative rounded-2xl overflow-hidden aspect-video bg-slate-900">
+          <div class="tilt-card hero-float rounded-3xl overflow-hidden p-3 sm:p-4 space-y-2.5">
+            <!-- Top Badge Bar (OUTSIDE banner image so nothing covers banner text) -->
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-wider shadow whitespace-nowrap">
+                Developer Resmi
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] sm:text-[11px] font-bold shadow-sm whitespace-nowrap">
+                KRAMOS G PROJECT
+              </span>
+            </div>
+
+            <!-- Clean Unobstructed Banner Image -->
+            <div class="relative rounded-2xl overflow-hidden aspect-video bg-slate-900 border border-slate-200/50">
               <img
                 id="hero-featured-img"
                 src="assets/banner-developers.jpg"
                 alt="Developer KRAMOS G PROJECT"
-                class="w-full h-full object-cover object-top"
+                class="w-full h-full object-cover object-center"
               />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent"></div>
+            </div>
 
-              <div class="absolute top-3 left-3 flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-black uppercase tracking-wider shadow">
-                  Developer Resmi
+            <!-- Bottom Instagram Links (OUTSIDE banner image, full usernames visible) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href="https://www.instagram.com/ikrams_hakim/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/70 transition-colors"
+              >
+                <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  </svg>
                 </span>
-                <span class="px-2.5 py-1 rounded-lg bg-white/90 text-slate-900 text-[11px] font-bold shadow-sm">
-                  KRAMOS G PROJECT
+                <div class="min-w-0 leading-tight">
+                  <div class="text-[10px] font-black uppercase tracking-wider text-amber-400">KRAMOS</div>
+                  <div class="text-xs font-extrabold text-white group-hover:text-amber-200 whitespace-nowrap">@ikrams_hakim</div>
+                </div>
+              </a>
+
+              <a
+                href="https://www.instagram.com/gigihallatifw/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/70 transition-colors"
+              >
+                <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  </svg>
                 </span>
-              </div>
-
-              <div class="absolute bottom-3 left-3 right-3 grid grid-cols-2 gap-2.5">
-                <a
-                  href="https://www.instagram.com/ikrams_hakim/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="group flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950/75 hover:bg-slate-900/90 backdrop-blur-md border border-white/15 transition-colors"
-                >
-                  <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow">
-                    <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                    </svg>
-                  </span>
-                  <div class="min-w-0 leading-tight">
-                    <div class="text-[10px] font-black uppercase tracking-wider text-amber-400">KRAMOS</div>
-                    <div class="text-xs font-extrabold text-white truncate group-hover:text-amber-200">@ikrams_hakim</div>
-                  </div>
-                </a>
-
-                <a
-                  href="https://www.instagram.com/gigihallatifw/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="group flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950/75 hover:bg-slate-900/90 backdrop-blur-md border border-white/15 transition-colors"
-                >
-                  <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow">
-                    <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                    </svg>
-                  </span>
-                  <div class="min-w-0 leading-tight">
-                    <div class="text-[10px] font-black uppercase tracking-wider text-sky-400">G PROJECT</div>
-                    <div class="text-xs font-extrabold text-white truncate group-hover:text-sky-200">@gigihallatifw</div>
-                  </div>
-                </a>
-              </div>
+                <div class="min-w-0 leading-tight">
+                  <div class="text-[10px] font-black uppercase tracking-wider text-sky-400">G PROJECT</div>
+                  <div class="text-xs font-extrabold text-white group-hover:text-sky-200 whitespace-nowrap">@gigihallatifw</div>
+                </div>
+              </a>
             </div>
           </div>
         </div>
@@ -428,9 +430,9 @@
         <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div class="flex items-start sm:items-center gap-4 min-w-0">
             <img
-              src="assets/cover-minimix-arcade.jpg"
-              alt="MiniMix Arcade APK Original"
-              class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-400/50 shadow-lg shrink-0"
+              src="assets/logo-minimix-apk.jpg"
+              alt="Logo MiniMix Arcade Original MIT"
+              class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-400/60 shadow-lg shrink-0 bg-sky-500"
             />
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
@@ -438,7 +440,7 @@
                   <span>📌</span><span>Disematkan</span>
                 </span>
                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-extrabold uppercase tracking-wider">
-                  Original MIT App Inventor • Android APK
+                  Original MIT • APK
                 </span>
               </div>
               <h2 class="text-lg sm:text-xl font-black text-white leading-tight">
