@@ -1,6 +1,6 @@
 // =====================================================================
 // KRAMOS G PROJECT GAMES COLLECTION - PENGATURAN PEMILIK & DAFTAR GAME
-// Kategori resmi: 'Balapan' | 'Aksi' | 'Pengetahuan' | 'Game Dua Player'
+// Kategori resmi: 'Balapan' | 'Aksi' | 'Pengetahuan' | 'Game Multiplayer'
 // =====================================================================
 window.KRAMOS_OWNER = {
   ownerName: 'KRAMOS G PROJECT',
@@ -38,6 +38,22 @@ window.KRAMOS_GAMES = [
     controls: [
       'HP / Sentuh: Geser (Swipe) Kiri/Kanan/Atas/Bawah atau tombol arah + tombol ⚡ TEBAS untuk menebas drone.',
       'Keyboard: A/D atau Panah pindah jalur, W/↑/Spasi lompat, S/↓ slide, F/Shift tebas katana.'
+    ]
+  },
+  {
+    id: 'ular-tangga',
+    number: '03',
+    title: 'KRAMOS G PROJECT Ular Tangga 3D',
+    genre: 'Game Multiplayer',
+    status: 'released',
+    version: 'v1.0',
+    aspect: 'phone',
+    path: 'games/ular-tangga.html',
+    cover: 'assets/cover-ular-tangga.jpg',
+    description: 'Game papan Ular Tangga 3D HD hingga 4 pemain dengan 4 pion kustom (Kepala Kucing, Mobil Zaman Dulu, Penguin, Pesawat), bebas pilih warna & nama pemain, musik unik tiap pion, animasi samping layar tangga/ular + pita, dan selebrasi juara.',
+    controls: [
+      'HP / Sentuh: Pilih 2–4 pemain, atur nama, pion & warna, lalu ketuk tombol 🎲 LEMPAR saat giliranmu. Geser layar untuk memutar sudut pandang.',
+      'Keyboard: Tekan Spasi atau Enter untuk melempar dadu 3D.'
     ]
   }
 ];
