@@ -1472,8 +1472,8 @@
         sedan: {
           name: 'Sedan',
           color: 0xf5b800,
-          maxSpeed: 250,
-          baseSpeed: 138,
+          maxSpeed: 350,
+          baseSpeed: 165,
           handling: 11.8,
           fuelDrain: 4.3,
           stats: { speed: 100, handling: 90, fuel: 66 }
@@ -1481,8 +1481,8 @@
         suv: {
           name: 'SUV',
           color: 0x10b981,
-          maxSpeed: 242,
-          baseSpeed: 122,
+          maxSpeed: 342,
+          baseSpeed: 150,
           handling: 9.8,
           fuelDrain: 3.1,
           stats: { speed: 88, handling: 76, fuel: 86 }
@@ -1490,8 +1490,8 @@
         mpv: {
           name: 'MPV',
           color: 0xf8fafc,
-          maxSpeed: 238,
-          baseSpeed: 118,
+          maxSpeed: 336,
+          baseSpeed: 145,
           handling: 10.6,
           fuelDrain: 2.3,
           stats: { speed: 84, handling: 84, fuel: 96 }
@@ -2710,14 +2710,16 @@
         blueGlow.scale.set(2.1, 1.5, 1);
         blueGlow.position.set(0.32, 1.56, 0.16);
 
-        const strobeLight = new THREE.PointLight(0x3b82f6, 3.2, 22, 1.5);
+        const strobeLight = new THREE.PointLight(0x3b82f6, 0, 22, 1.5);
         strobeLight.position.set(0, 2.0, 0.16);
 
         g.add(barBase, redBar, blueBar, redGlow, blueGlow, strobeLight);
         g.userData.policeRedGlow = redGlow;
         g.userData.policeBlueGlow = blueGlow;
         g.userData.policeLight = strobeLight;
-        g.visible = false;
+        // Keep visible=true & parked off-screen so WebGL compiles PointLight shaders once at startup (zero spawn lag!)
+        g.visible = true;
+        g.position.set(0, -30, 40);
         scene.add(g);
         return g;
       }
@@ -2728,12 +2730,17 @@
       const elPoliceTimerVal = document.getElementById('police-timer-val');
       const elPoliceDistVal = document.getElementById('police-dist-val');
 
+      function parkPoliceCar() {
+        policeCar.position.set(0, -30, 40);
+        policeCar.userData.policeLight.intensity = 0;
+      }
+
       function resetPoliceChase() {
         state.policeActive = false;
         state.policeTimer = 0;
         state.policeCooldown = 0;
-        state.policeDist = 14;
-        policeCar.visible = false;
+        state.policeDist = 18;
+        parkPoliceCar();
         elPoliceStrobe.classList.remove('active');
         elPoliceBanner.classList.add('hidden');
         AudioEngine.updateSiren(false);
@@ -3508,7 +3515,7 @@
         if (reason === 'police') {
           AudioEngine.playCrash();
           document.getElementById('go-reason').textContent = 'TERTANGKAP POLISI!';
-          document.getElementById('go-subtitle').textContent = 'Mobil polisi menabrak dan menghentikan mobilmu karena ngebut di atas 200 km/jam!';
+          document.getElementById('go-subtitle').textContent = 'Mobil polisi menabrak dan menghentikan mobilmu karena ngebut di atas 300 km/jam!';
         } else if (reason === 'crash') {
           AudioEngine.playCrash();
           document.getElementById('go-reason').textContent = 'TABRAKAN!';
@@ -3795,12 +3802,13 @@
           const isBoosting = state.keys.up || state.touch.boost;
           const isBraking = state.keys.down || state.touch.brake;
 
-          const distBonus = Math.min(state.distance * 0.006, 45);
-          let targetSpeed = Math.min(250, cfg.baseSpeed + distBonus);
-          if (isBoosting) targetSpeed = Math.min(250, cfg.maxSpeed + 18);
-          if (isBraking) targetSpeed = Math.max(65, cfg.baseSpeed - 50);
+          const distBonus = Math.min(state.distance * 0.006, 55);
+          let targetSpeed = Math.min(245, cfg.baseSpeed + distBonus);
+          if (isBoosting) targetSpeed = Math.min(350, cfg.maxSpeed + 18);
+          if (isBraking) targetSpeed = Math.max(65, cfg.baseSpeed - 55);
 
-          state.speedKmh = Math.min(250, state.speedKmh + (targetSpeed - state.speedKmh) * Math.min(1, dt * 3.4));
+          const accelRate = isBoosting ? 2.4 : 3.2;
+          state.speedKmh = Math.min(350, state.speedKmh + (targetSpeed - state.speedKmh) * Math.min(1, dt * accelRate));
           const worldSpeed = state.speedKmh * 0.32;
           const dz = worldSpeed * dt;
 
@@ -3837,7 +3845,7 @@
             playerBeamGroup.rotation.set(0, playerCar.rotation.y, 0);
           }
 
-          const speedRatio = Math.min(1, Math.max(0, (state.speedKmh - 65) / 185));
+          const speedRatio = Math.min(1, Math.max(0, (state.speedKmh - 65) / 285));
           if (state.povMode === 'cockpit') {
             const targetFov = 68 + speedRatio * 8;
             if (Math.abs(targetFov - camera.fov) > 0.15) {
@@ -3869,26 +3877,26 @@
           AudioEngine.updateEngine(speedRatio, true, state.selectedCar, isBoosting);
           AudioEngine.updateBrakeAudio(isBraking, speedRatio, state.selectedCar);
 
-          // === POLICE CHASE MECHANIC (>200 km/h, 30s chase, 30s cooldown, <=5m visible, 0m ram!) ===
+          // === POLICE CHASE MECHANIC (>300 km/h, 30s chase, 30s cooldown, <=5m visible, 0m ram!) ===
           if (state.policeCooldown > 0) {
             state.policeCooldown = Math.max(0, state.policeCooldown - dt);
           }
-          if (!state.policeActive && state.policeCooldown <= 0 && state.speedKmh > 200) {
+          if (!state.policeActive && state.policeCooldown <= 0 && state.speedKmh > 300) {
             state.policeActive = true;
             state.policeTimer = 30.0;
-            state.policeDist = 12.0;
-            policeCar.position.set(state.playerX, 0, 12);
+            state.policeDist = 18.0;
+            parkPoliceCar();
             elPoliceStrobe.classList.add('active');
             elPoliceBanner.classList.remove('hidden');
-            showToast('🚨 KECEPATAN > 200 KM/JAM! POLISI MENGEJAR!');
+            showToast('🚨 KECEPATAN > 300 KM/JAM! POLISI MENGEJAR!');
           }
 
           if (state.policeActive) {
             state.policeTimer = Math.max(0, state.policeTimer - dt);
-            // Police patrol pursues at ~224 km/h: slowing down closes gap fast; boosting >225 km/h pulls away!
-            const policeSpeed = 224;
-            const gapDelta = (state.speedKmh - policeSpeed) * 0.058 * dt;
-            state.policeDist = Math.max(0, Math.min(22, state.policeDist + gapDelta));
+            // Police patrol pursues at ~322 km/h: gradual approach so it doesn't jump immediately; boost >325 km/h to keep distance!
+            const policeSpeed = 322;
+            const gapDelta = (state.speedKmh - policeSpeed) * 0.036 * dt;
+            state.policeDist = Math.max(0, Math.min(28, state.policeDist + gapDelta));
 
             AudioEngine.updateSiren(true, now);
             elPoliceStrobe.classList.add('active');
@@ -3900,25 +3908,30 @@
               : 'text-sm font-black text-sky-300 tabular-nums leading-tight';
 
             if (state.policeDist <= 5.0) {
-              policeCar.visible = true;
-              // Smoothly track player lane and approach from behind (5m -> 0m ram!)
+              // Smoothly track player lane and approach from behind (5m -> 0m ram!) without toggling visible
               const targetZ = 3.95 + state.policeDist * 0.72;
-              policeCar.position.z = targetZ;
-              policeCar.position.x += (state.playerX - policeCar.position.x) * Math.min(1, dt * 6.5);
+              if (policeCar.position.y < -1) {
+                policeCar.position.set(state.playerX, 0, targetZ);
+              } else {
+                policeCar.position.y = 0;
+                policeCar.position.z = targetZ;
+                policeCar.position.x += (state.playerX - policeCar.position.x) * Math.min(1, dt * 6.5);
+              }
               policeCar.rotation.y = (state.playerX - policeCar.position.x) * 0.08;
               // Flash red & blue roof lightbar
               const phase = Math.floor(now / 150) % 2 === 0;
               policeCar.userData.policeRedGlow.visible = phase;
               policeCar.userData.policeBlueGlow.visible = !phase;
+              policeCar.userData.policeLight.intensity = 3.2;
               policeCar.userData.policeLight.color.setHex(phase ? 0xff1e38 : 0x2563eb);
-            } else {
-              policeCar.visible = false;
+            } else if (policeCar.position.y > -1) {
+              parkPoliceCar();
             }
 
             if (state.policeDist <= 0.05) {
               // 0 meters -> Police rams player car -> Game Over!
-              policeCar.visible = true;
               policeCar.position.set(state.playerX, 0, 3.9);
+              policeCar.userData.policeLight.intensity = 3.2;
               triggerGameOver('police');
               renderer.render(scene, camera);
               return;
@@ -3926,7 +3939,7 @@
               // Survived 30 seconds -> Escaped! 30s cooldown before next chase
               state.policeActive = false;
               state.policeCooldown = 30.0;
-              policeCar.visible = false;
+              parkPoliceCar();
               elPoliceStrobe.classList.remove('active');
               elPoliceBanner.classList.add('hidden');
               AudioEngine.updateSiren(false);
@@ -3934,7 +3947,7 @@
             }
           } else {
             AudioEngine.updateSiren(false);
-            if (policeCar.visible) policeCar.visible = false;
+            if (policeCar.position.y > -1) parkPoliceCar();
           }
           if (state.wipersOn && state.povMode !== 'cockpit') {
             wiperSfxTimer += dt;
