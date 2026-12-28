@@ -837,6 +837,13 @@
         </div>
       </div>
 
+      <div id="go-lb-box" class="mb-4 px-3 py-2.5 rounded-2xl bg-slate-900/80 border border-amber-400/30 text-xs text-slate-200 flex items-center justify-between gap-2 text-left">
+        <div id="go-lb-status" class="leading-snug">🏆 Login Google di portal agar skormu masuk Top 10 Global!</div>
+        <button id="btn-go-leaderboard" type="button" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-extrabold text-[11px] hover:bg-amber-500/30 cursor-pointer">
+          🏆 Top 10
+        </button>
+      </div>
+
       <div class="flex flex-col gap-2.5">
         <button id="btn-go-retry" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-white text-base cursor-pointer">
           MAIN LAGI
@@ -3534,7 +3541,70 @@
         }
         document.getElementById('go-distance').textContent = `${distInt.toLocaleString('id-ID')} m`;
         document.getElementById('go-best').textContent = `${Math.floor(state.bestDistance).toLocaleString('id-ID')} m`;
+        submitPortalScore(distInt);
         showScreen('gameover');
+      }
+
+      // ==================== PORTAL LEADERBOARD BRIDGE ====================
+      let portalUser = null;
+      const elGoLbStatus = document.getElementById('go-lb-status');
+      const btnGoLb = document.getElementById('btn-go-leaderboard');
+
+      function updateGoLbMessage(msg, isGold) {
+        if (!elGoLbStatus) return;
+        elGoLbStatus.textContent = msg;
+        elGoLbStatus.className = isGold ? 'leading-snug text-amber-300 font-bold' : 'leading-snug text-slate-200';
+      }
+
+      function submitPortalScore(scoreVal) {
+        if (window.parent && window.parent !== window) {
+          updateGoLbMessage(portalUser ? '⏳ Menyimpan skor ke Leaderboard Global...' : '🔒 Login Google di portal agar skormu masuk Top 10 Global.', false);
+          window.parent.postMessage({
+            type: 'KRAMOS_SUBMIT_SCORE',
+            gameId: 'endless-driving',
+            score: scoreVal,
+            unit: 'm'
+          }, '*');
+        } else {
+          updateGoLbMessage('🏆 Mainkan lewat portal kramosgproject.github.io untuk Top 10 Global.', false);
+        }
+      }
+
+      if (btnGoLb) {
+        btnGoLb.addEventListener('click', () => {
+          AudioEngine.init(); AudioEngine.playClick();
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'KRAMOS_OPEN_LEADERBOARD', gameId: 'endless-driving' }, '*');
+          }
+        });
+      }
+
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'KRAMOS_AUTH_STATE') {
+          portalUser = d.user || null;
+          if (d.cloudBestScore && Number(d.cloudBestScore) > state.bestDistance) {
+            state.bestDistance = Number(d.cloudBestScore);
+            try { localStorage.setItem('ikramos_endless_best', String(Math.floor(state.bestDistance))); } catch (e) {}
+            updateBestScoreUI();
+          }
+        } else if (d.type === 'KRAMOS_SCORE_SAVED' && d.gameId === 'endless-driving') {
+          if (d.saved) {
+            updateGoLbMessage(
+              d.isNewBest
+                ? `🏆 Rekor baru ${Number(d.score).toLocaleString('id-ID')} m tersimpan di Leaderboard Global!`
+                : `✅ Login sebagai ${d.displayName || 'Pemain'}. Rekor globalmu: ${Number(d.bestScore).toLocaleString('id-ID')} m.`,
+              !!d.isNewBest
+            );
+          } else if (d.reason === 'not_logged_in') {
+            updateGoLbMessage('🔒 Belum login Google. Klik Top 10 atau tombol Masuk di atas agar namamu tercatat!', false);
+          }
+        }
+      });
+
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'KRAMOS_GAME_READY', gameId: 'endless-driving' }, '*');
       }
 
       document.getElementById('btn-menu-start').addEventListener('click', () => { AudioEngine.init(); AudioEngine.playClick(); showScreen('car'); });
