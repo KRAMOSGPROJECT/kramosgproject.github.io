@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KRAMOS G PROJECT — Ular Tangga 3D HD</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #120d09;
+      font-family: 'Inter', system-ui, sans-serif;
+      touch-action: none;
+    }
+    input { user-select: text; -webkit-user-select: text; }
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; }
+    #fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 45; }
+
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+    .glass-warm {
+      background: linear-gradient(155deg, rgba(24, 18, 13, 0.92), rgba(15, 23, 42, 0.90));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:active { transform: scale(0.96); filter: brightness(0.95); }
+    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+
+    /* Side-screen Ladder & Snake pop-out animations */
+    .side-popup {
+      position: fixed;
+      top: 50%;
+      z-index: 48;
+      pointer-events: none;
+      transition: transform 0.55s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.35s ease;
+      opacity: 0;
+    }
+    #side-anim-ladder {
+      left: 0;
+      transform: translate(-115%, -50%) rotate(-8deg);
+    }
+    #side-anim-ladder.show {
+      transform: translate(12px, -50%) rotate(0deg);
+      opacity: 1;
+    }
+    #side-anim-snake {
+      right: 0;
+      transform: translate(115%, -50%) rotate(8deg);
+    }
+    #side-anim-snake.show {
+      transform: translate(-12px, -50%) rotate(0deg);
+      opacity: 1;
+    }
+
+    @keyframes ladderClimbPulse {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes snakeStrikeWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-6deg) scale(1.06); }
+      75% { transform: rotate(5deg) scale(1.03); }
+    }
+    @keyframes tongueFlick {
+      0%, 100% { transform: scaleX(0.6); opacity: 0.6; }
+      50% { transform: scaleX(1.25); opacity: 1; }
+    }
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px); }
+      40% { transform: translate(6px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+    .animate-ladder-float { animation: ladderClimbPulse 0.9s ease-in-out infinite; }
+    .animate-snake-strike { animation: snakeStrikeWiggle 0.45s ease-in-out infinite; }
+    .animate-tongue { transform-origin: left center; animation: tongueFlick 0.24s ease-in-out infinite; }
+    .shaking { animation: screenShake 0.42s ease-in-out; }
+
+    .slim-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .slim-scroll::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.45); border-radius: 999px; }
+    .slim-scroll::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="text-white">
+  <canvas id="game-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- ==================== SIDE POP-UP: NAIK TANGGA + PITA ==================== -->
+  <div id="side-anim-ladder" class="side-popup">
+    <div class="flex items-center gap-3 p-3.5 pr-5 rounded-3xl bg-gradient-to-br from-emerald-900/95 via-teal-900/95 to-amber-900/90 border-2 border-amber-400/80 shadow-[0_20px_50px_rgba(16,185,129,0.5)] max-w-[290px] sm:max-w-[340px]">
+      <div class="w-16 h-24 sm:w-20 sm:h-28 shrink-0 flex items-center justify-center animate-ladder-float">
+        <svg viewBox="0 0 90 120" class="w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)]">
+          <defs>
+            <linearGradient id="woodGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fde68a"/>
+              <stop offset="50%" stop-color="#d97706"/>
+              <stop offset="100%" stop-color="#78350f"/>
+            </linearGradient>
+          </defs>
+          <path d="M10 25 Q25 10 38 22" stroke="#f43f5e" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M78 18 Q62 32 82 46" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M8 85 Q24 95 14 110" stroke="#fbbf24" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="16" cy="14" r="4" fill="#fde047"/>
+          <circle cx="76" cy="72" r="3.5" fill="#34d399"/>
+          <rect x="22" y="8" width="9" height="104" rx="4.5" fill="url(#woodGold)" stroke="#fef3c7" stroke-width="1.2"/>
+          <rect x="59" y="8" width="9" height="104" rx="4.5" fill="url(#woodGold)" stroke="#fef3c7" stroke-width="1.2"/>
+          <rect x="25" y="22" width="40" height="7" rx="3.5" fill="url(#woodGold)"/>
+          <rect x="25" y="42" width="40" height="7" rx="3.5" fill="url(#woodGold)"/>
+          <rect x="25" y="62" width="40" height="7" rx="3.5" fill="url(#woodGold)"/>
+          <rect x="25" y="82" width="40" height="7" rx="3.5" fill="url(#woodGold)"/>
+          <rect x="25" y="100" width="40" height="7" rx="3.5" fill="url(#woodGold)"/>
+          <path d="M45 34 L36 46 H42 V72 H48 V46 H54 Z" fill="#fef08a" opacity="0.92"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">
+          🎉 SELAMAT!
+        </div>
+        <div class="text-base sm:text-lg font-black text-white leading-tight mt-1">NAIK TANGGA!</div>
+        <div id="side-ladder-text" class="text-xs text-emerald-200 font-bold mt-0.5 leading-snug">Pemain melesat naik ke atas!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SIDE POP-UP: DIGIGIT ULAR ==================== -->
+  <div id="side-anim-snake" class="side-popup">
+    <div class="flex items-center gap-3 p-3.5 pl-4 rounded-3xl bg-gradient-to-bl from-rose-950/95 via-red-900/95 to-slate-950/95 border-2 border-rose-500/80 shadow-[0_20px_50px_rgba(244,63,94,0.5)] max-w-[290px] sm:max-w-[340px]">
+      <div class="min-w-0 text-right">
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black uppercase tracking-wider">
+          😱 HUUU...!
+        </div>
+        <div class="text-base sm:text-lg font-black text-white leading-tight mt-1">KENA ULAR!</div>
+        <div id="side-snake-text" class="text-xs text-rose-200 font-bold mt-0.5 leading-snug">Pemain meluncur turun!</div>
+      </div>
+      <div class="w-20 h-24 sm:w-24 sm:h-28 shrink-0 flex items-center justify-center animate-snake-strike">
+        <svg viewBox="0 0 110 110" class="w-full h-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.7)]">
+          <defs>
+            <linearGradient id="viperBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="55%" stop-color="#047857"/>
+              <stop offset="100%" stop-color="#064e3b"/>
+            </linearGradient>
+          </defs>
+          <path d="M104 94 C78 96, 86 64, 62 56 C48 52, 42 46, 38 42" stroke="url(#viperBody)" stroke-width="20" fill="none" stroke-linecap="round"/>
+          <path d="M104 94 C78 96, 86 64, 62 56" stroke="#a7f3d0" stroke-width="3" stroke-dasharray="5 6" fill="none" opacity="0.5"/>
+          <g class="animate-tongue">
+            <path d="M22 48 L6 52 L11 45 M6 52 L11 58" stroke="#fb7185" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <ellipse cx="44" cy="44" rx="24" ry="17" transform="rotate(-12 44 44)" fill="url(#viperBody)" stroke="#6ee7b7" stroke-width="1.5"/>
+          <ellipse cx="36" cy="39" rx="5.5" ry="4" fill="#fde047"/>
+          <rect x="35" y="35.5" width="2" height="7" rx="1" fill="#0f172a"/>
+          <path d="M29 34 L43 37" stroke="#064e3b" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M26 50 L29 58 L32 51 Z" fill="#ffffff"/>
+          <path d="M35 51 L37 57 L40 51 Z" fill="#ffffff"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 1: LOBBY / SETUP (MAX 4 PEMAIN + 3 MAP) ==================== -->
+  <div id="screen-setup" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/55">
+    <div class="glass-warm w-full max-w-xl max-h-[94vh] rounded-3xl flex flex-col overflow-hidden">
+      <div class="px-5 pt-4 pb-3 border-b border-amber-400/20 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
+            KRAMOS G PROJECT • GAME #03
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
+            Ular Tangga <span class="text-amber-400">3D HD</span>
+          </h1>
+        </div>
+        <button id="btn-setup-lb" type="button" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-extrabold text-xs hover:bg-amber-500/30 cursor-pointer shrink-0">
+          🏆 Top 10
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 overflow-y-auto slim-scroll flex-1">
+        <!-- Pilih Tema Map (3 Map: Classic, Jungle, Futuristic) -->
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Pilih Tema Map</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-map="classic" class="map-btn py-2.5 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex flex-col items-center gap-0.5">
+              <span class="text-base">🏛️</span><span>Classic</span>
+            </button>
+            <button type="button" data-map="jungle" class="map-btn py-2.5 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex flex-col items-center gap-0.5">
+              <span class="text-base">🌿</span><span>Jungle</span>
+            </button>
+            <button type="button" data-map="futuristic" class="map-btn py-2.5 px-2 rounded-xl font-black text-xs border transition-all cursor-pointer flex flex-col items-center gap-0.5">
+              <span class="text-base">🚀</span><span>Futuristic</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode Permainan: Multiplayer vs Lawan Bot -->
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Mode Permainan</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="multiplayer" class="pmode-btn py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>👥</span><span>Multiplayer</span>
+            </button>
+            <button type="button" data-mode="bot" class="pmode-btn py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <span>🤖</span><span>Lawan Bot</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Jumlah Pemain -->
+        <div>
+          <div id="setup-pcount-label" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Jumlah Pemain (Maksimal 4)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pcount="2" class="pcount-btn py-2 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer">2 Pemain</button>
+            <button type="button" data-pcount="3" class="pcount-btn py-2 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer">3 Pemain</button>
+            <button type="button" data-pcount="4" class="pcount-btn py-2 rounded-xl font-black text-xs sm:text-sm border transition-all cursor-pointer">4 Pemain</button>
+          </div>
+        </div>
+
+        <!-- Daftar Kartu Pemain (Custom Nama + Pion + Warna) -->
+        <div id="setup-players-list" class="space-y-3"></div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-amber-400/20 bg-slate-950/50 shrink-0">
+        <button id="btn-start-game" type="button" class="btn-gold w-full py-3.5 rounded-2xl text-white font-black text-base tracking-wide cursor-pointer flex items-center justify-center gap-2">
+          <span>🎲</span><span>MULAI MAIN ULAR TANGGA 3D</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: IN-GAME HUD ==================== -->
+  <div id="screen-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+    <!-- Top HUD: Single-line Brand + Controls -->
+    <div class="flex flex-col gap-2 pointer-events-auto">
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="glass-dark px-2.5 sm:px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shrink-0">
+          <span class="text-[11px] sm:text-xs font-black text-amber-400 tracking-wide whitespace-nowrap">KRAMOS G PROJECT</span>
+          <span id="hud-map-badge" class="hidden sm:inline text-[10px] font-extrabold text-slate-300 whitespace-nowrap">• Classic</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-hud-cam" type="button" class="glass-dark px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-amber-300 cursor-pointer hover:bg-slate-800/90 whitespace-nowrap" title="Ganti Kamera (Bisa dicubit zoom in/out)">
+            🎥 Dinamis
+          </button>
+          <button id="btn-hud-audio" type="button" class="glass-dark w-8 h-8 rounded-xl text-sm flex items-center justify-center cursor-pointer hover:bg-slate-800/90" title="Musik & Suara">
+            🔊
+          </button>
+          <button id="btn-hud-menu" type="button" class="glass-dark w-8 h-8 rounded-xl text-sm flex items-center justify-center cursor-pointer hover:bg-slate-800/90" title="Menu Setup">
+            🏠
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Players Status Row -->
+      <div id="hud-players-row" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+    </div>
+
+    <!-- Center Toast -->
+    <div id="hud-toast" class="mx-auto px-4 py-1.5 rounded-full bg-slate-950/92 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-extrabold tracking-wide shadow-xl opacity-0 transition-opacity duration-200 text-center">
+      Siap melempar dadu!
+    </div>
+
+    <!-- Bottom HUD: Turn Info + Roll Dice Button -->
+    <div class="pointer-events-auto w-full max-w-md mx-auto">
+      <div class="glass-warm rounded-3xl p-3 sm:p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="hud-turn-avatar" class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl font-black shrink-0 border-2 border-white/30 shadow-md">🐱</div>
+          <div class="min-w-0">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <span>GILIRAN</span>
+              <span id="hud-bgm-tag" class="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-slate-200 truncate">♪ Jazz Kucing</span>
+            </div>
+            <div id="hud-turn-name" class="text-sm sm:text-base font-black text-white truncate">Pemain 1</div>
+            <div id="hud-turn-pos" class="text-[11px] text-slate-300 font-semibold">Kotak 1 / 100</div>
+          </div>
+        </div>
+
+        <button id="btn-roll-dice" type="button" class="btn-gold px-4 sm:px-5 py-3 rounded-2xl text-white font-black text-xs sm:text-sm shrink-0 cursor-pointer flex items-center gap-1.5">
+          <span class="text-base">🎲</span><span>LEMPAR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: GRAND VICTORY CELEBRATION ==================== -->
+  <div id="screen-victory" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-4 pb-6 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent">
+    <div class="glass-warm w-full max-w-md rounded-3xl p-6 text-center space-y-4">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-widest shadow">
+          👑 PEMENANG ULAR TANGGA 3D
+        </div>
+        <div id="vic-pawn-icon" class="text-5xl mt-3 drop-shadow-lg">🏆</div>
+        <h2 id="vic-winner-name" class="text-2xl sm:text-3xl font-black text-white mt-1">PEMAIN 1 MENANG!</h2>
+        <p id="vic-subtitle" class="text-xs sm:text-sm text-amber-200 font-semibold mt-1">Selamat! Pionmu berhasil mencapai Kotak 100 pertama kali!</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Giliran</div>
+          <div id="vic-turns" class="text-lg font-black text-white">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Tangga</div>
+          <div id="vic-ladders" class="text-lg font-black text-emerald-400">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Skor</div>
+          <div id="vic-score" class="text-lg font-black text-amber-400">0</div>
+        </div>
+      </div>
+
+      <div id="vic-lb-box" class="px-3 py-2 rounded-2xl bg-slate-950/75 border border-amber-400/35 text-xs text-slate-200 flex items-center justify-between gap-2 text-left">
+        <div id="vic-lb-status" class="leading-snug">🏆 Login Google di portal agar skor kemenanganmu masuk Top 10 Global!</div>
+        <button id="btn-vic-lb" type="button" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-extrabold text-[11px] cursor-pointer">🏆 Top 10</button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="btn-vic-rematch" type="button" class="btn-gold w-full py-3.5 rounded-2xl text-white font-black text-sm sm:text-base cursor-pointer">
+          ↻ MAIN LAGI (PEMAIN SAMA)
+        </button>
+        <button id="btn-vic-setup" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-bold text-xs sm:text-sm cursor-pointer">
+          ⚙️ Ganti Map / Nama / Pion / Warna
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. GAME CONSTANTS: PAWNS, COLOR ORDER (BIRU, MERAH, HIJAU, PUTIH...), MAPS
+      // =====================================================================
+      const PAWN_TYPES = [
+        { id: 'cat',     label: 'Kucing',      fullName: 'Kepala Kucing',    icon: '🐱', bgmLabel: '♪ Jazz Kucing' },
+        { id: 'car',     label: 'Mobil Antik', fullName: 'Mobil Zaman Dulu', icon: '🚗', bgmLabel: '♪ Brass Retro' },
+        { id: 'penguin', label: 'Penguin',     fullName: 'Penguin Salju',    icon: '🐧', bgmLabel: '♪ Waltz Es' },
+        { id: 'plane',   label: 'Pesawat',     fullName: 'Pesawat Klasik',   icon: '✈️', bgmLabel: '♪ Synth Langit' }
+      ];
+
+      // Exact requested color order: Biru -> Merah -> Hijau -> Putih -> others
+      const COLOR_PALETTE = [
+        { id: 'blue',   name: 'Biru Safir',    hex: '#2563eb' },
+        { id: 'red',    name: 'Merah Ruby',    hex: '#dc2626' },
+        { id: 'green',  name: 'Hijau Zamrud',  hex: '#16a34a' },
+        { id: 'white',  name: 'Putih Mutiara', hex: '#f8fafc' },
+        { id: 'gold',   name: 'Kuning Emas',   hex: '#eab308' },
+        { id: 'violet', name: 'Ungu Royal',    hex: '#7c3aed' },
+        { id: 'pink',   name: 'Pink Sakura',   hex: '#ec4899' },
+        { id: 'orange', name: 'Oranye Sunset', hex: '#ea580c' }
+      ];
+
+      const MAP_THEMES = {
+        classic: {
+          id: 'classic',
+          label: 'Classic',
+          bgHex: 0x16100c,
+          fogHex: 0x16100c,
+          tableColor: 0x4b2e1b,
+          frameColor: 0x3b2213,
+          trimColor: 0xd99b26,
+          trimEmissive: 0x000000,
+          dustColor: 0xfde68a,
+          keyColor: 0xfff0d4,
+          rimColor: 0x60a5fa,
+          tileA1: '#efe4cf', tileA2: '#d8c5a3',
+          tileB1: '#b8d0c2', tileB2: '#8fb29f',
+          tileBorder: 'rgba(138, 98, 34, 0.58)',
+          numColor: '#1f160d',
+          finish1: '#fbbf24', finish2: '#b45309',
+          start1: '#34d399', start2: '#059669',
+          ladderRailColor: 0xd99b26,
+          ladderRailEmissive: 0x000000,
+          ladderRungColor: 0x5c361e,
+          ladderRingColor: 0x10b981,
+          snakeColors: [
+            ['#10b981', '#064e3b'], ['#ef4444', '#7f1d1d'], ['#f59e0b', '#78350f'],
+            ['#8b5cf6', '#3b0764'], ['#14b8a6', '#115e59'], ['#e11d48', '#881337'], ['#22c55e', '#14532d']
+          ],
+          snakeEyeColor: 0xfde047,
+          snakeEmissive: 0x000000
+        },
+        jungle: {
+          id: 'jungle',
+          label: 'Jungle',
+          bgHex: 0x081a10,
+          fogHex: 0x081a10,
+          tableColor: 0x163822,
+          frameColor: 0x2d4a22,
+          trimColor: 0x65a30d,
+          trimEmissive: 0x14532d,
+          dustColor: 0xa3e635,
+          keyColor: 0xecfccb,
+          rimColor: 0x34d399,
+          tileA1: '#d9e8c3', tileA2: '#b0cc8d',
+          tileB1: '#6ea873', tileB2: '#467a4d',
+          tileBorder: 'rgba(34, 72, 34, 0.65)',
+          numColor: '#0e2412',
+          finish1: '#facc15', finish2: '#a16207',
+          start1: '#4ade80', start2: '#15803d',
+          ladderRailColor: 0x84cc16, // Bamboo green-gold
+          ladderRailEmissive: 0x1a2e05,
+          ladderRungColor: 0xa16207, // Rope/bamboo rungs
+          ladderRingColor: 0x84cc16,
+          snakeColors: [
+            ['#22c55e', '#052e16'], ['#f97316', '#7c2d12'], ['#eab308', '#422006'],
+            ['#dc2626', '#450a0a'], ['#84cc16', '#1a2e05'], ['#10b981', '#022c22'], ['#f59e0b', '#451a03']
+          ],
+          snakeEyeColor: 0xf97316,
+          snakeEmissive: 0x052e16
+        },
+        futuristic: {
+          id: 'futuristic',
+          label: 'Futuristic',
+          bgHex: 0x050816,
+          fogHex: 0x050816,
+          tableColor: 0x0b1126,
+          frameColor: 0x0f172a,
+          trimColor: 0x06b6d4,
+          trimEmissive: 0x0891b2,
+          dustColor: 0x38bdf8,
+          keyColor: 0xe0f2fe,
+          rimColor: 0xec4899,
+          tileA1: '#16203b', tileA2: '#0f172a',
+          tileB1: '#1e1b4b', tileB2: '#111834',
+          tileBorder: 'rgba(6, 182, 212, 0.65)',
+          numColor: '#38bdf8',
+          finish1: '#f43f5e', finish2: '#7e22ce',
+          start1: '#06b6d4', start2: '#1d4ed8',
+          ladderRailColor: 0x00f5ff, // Glowing cyber beam rails
+          ladderRailEmissive: 0x06b6d4,
+          ladderRungColor: 0x38bdf8,
+          ladderRingColor: 0x00f5ff,
+          snakeColors: [
+            ['#f43f5e', '#4c0519'], ['#d946ef', '#4a044e'], ['#06b6d4', '#083344'],
+            ['#fb7185', '#500724'], ['#a855f7', '#2e1065'], ['#22d3ee', '#164e63'], ['#ec4899', '#500724']
+          ],
+          snakeEyeColor: 0x00f5ff,
+          snakeEmissive: 0x3b0764
+        }
+      };
+
+      const LADDERS = [
+        { from: 4,  to: 25 },
+        { from: 13, to: 46 },
+        { from: 27, to: 53 },
+        { from: 33, to: 49 },
+        { from: 42, to: 63 },
+        { from: 50, to: 69 },
+        { from: 74, to: 92 }
+      ];
+
+      const SNAKES = [
+        { from: 29, to: 9 },
+        { from: 40, to: 3 },
+        { from: 54, to: 31 },
+        { from: 66, to: 45 },
+        { from: 76, to: 58 },
+        { from: 89, to: 68 },
+        { from: 97, to: 78 }
+      ];
+
+      const LADDER_MAP = Object.fromEntries(LADDERS.map((l) => [l.from, l.to]));
+      const SNAKE_MAP = Object.fromEntries(SNAKES.map((s) => [s.from, s.to]));
+
+      // Clean empty default names (user types custom name; falls back to Pemain 1..4)
+      // Colors follow requested order: Biru, Merah, Hijau, Putih
+      const setupConfig = {
+        mapId: 'classic',
+        playMode: 'multiplayer', // 'multiplayer' | 'bot'
+        count: 2,
+        players: [
+          { name: '', pawn: 'cat',     color: '#2563eb', isBot: false },
+          { name: '', pawn: 'car',     color: '#dc2626', isBot: false },
+          { name: '', pawn: 'penguin', color: '#16a34a', isBot: false },
+          { name: '', pawn: 'plane',   color: '#f8fafc', isBot: false }
+        ]
+      };
+
+      const gameState = {
+        screen: 'setup',
+        sessionId: 0,
+        players: [],
+        turnIdx: 0,
+        busy: false,
+        camMode: 'dynamic',
+        winner: null,
+        userYawOffset: 0,
+        zoomScale: 1.0 // Pinch-to-zoom multiplier (0.55 .. 1.65)
+      };
+      let botTurnTimer = null;
+      function cancelBotTimer() {
+        if (botTurnTimer) {
+          clearTimeout(botTurnTimer);
+          botTurnTimer = null;
+        }
+      }
+
+      // =====================================================================
+      // 2. DISTINCT WEB AUDIO ENGINE (4 COMPLETELY DIFFERENT GENRES PER PAWN!)
+      // =====================================================================
+      const AudioEngine = {
+        ctx: null,
+        enabled: true,
+        bgmTimer: null,
+        bgmStep: 0,
+        currentPawnBgm: null,
+
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+
+        toggle() {
+          this.init();
+          this.enabled = !this.enabled;
+          if (!this.enabled) this.stopBgm();
+          else if (gameState.screen === 'playing' && gameState.players[gameState.turnIdx]) {
+            this.startPawnBgm(gameState.players[gameState.turnIdx].pawn);
+          }
+          return this.enabled;
+        },
+
+        tone(freq, dur, type, vol, startOffset, slideTo, filterFreq) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + (startOffset || 0);
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + dur);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol || 0.14, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          if (filterFreq) {
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(filterFreq, now);
+            osc.connect(flt);
+            flt.connect(gain);
+          } else {
+            osc.connect(gain);
+          }
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+
+        noiseBurst(dur, vol, filterType, freq, q, startOffset) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + (startOffset || 0);
+          const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = filterType || 'bandpass';
+          flt.frequency.setValueAtTime(freq || 1200, now);
+          flt.Q.setValueAtTime(q || 1.2, now);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol || 0.12, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + dur + 0.02);
+        },
+
+        playClick() {
+          this.init();
+          this.tone(680, 0.055, 'sine', 0.12, 0, 920);
+        },
+
+        playDiceRoll() {
+          this.init();
+          [0.0, 0.08, 0.16, 0.27, 0.42, 0.58, 0.72].forEach((t, i) => {
+            const p = 320 + Math.random() * 220 + i * 25;
+            this.tone(p, 0.045, 'triangle', 0.13 - i * 0.01, t, p * 0.65);
+            this.noiseBurst(0.035, 0.09, 'bandpass', 1800 + i * 120, 2.2, t);
+          });
+        },
+
+        playPawnStep(pawnType, stepNum) {
+          this.init();
+          const pitchBump = (stepNum % 6) * 28;
+          if (pawnType === 'cat') this.tone(540 + pitchBump, 0.09, 'sine', 0.14, 0, 780 + pitchBump);
+          else if (pawnType === 'car') this.tone(175 + pitchBump * 0.5, 0.09, 'sawtooth', 0.065, 0, 230 + pitchBump * 0.5, 700);
+          else if (pawnType === 'penguin') this.tone(660 + pitchBump, 0.085, 'triangle', 0.14, 0, 500 + pitchBump);
+          else this.tone(420 + pitchBump, 0.10, 'square', 0.055, 0, 640 + pitchBump, 1400);
+          this.noiseBurst(0.03, 0.05, 'lowpass', 900, 1, 0);
+        },
+
+        playLadderCheer() {
+          this.init();
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+            this.tone(f, 0.24, 'triangle', 0.16, i * 0.08);
+            this.tone(f * 1.5, 0.18, 'sine', 0.07, i * 0.08 + 0.02);
+          });
+          for (let i = 0; i < 16; i++) {
+            const t = 0.08 + i * 0.085 + Math.random() * 0.03;
+            this.noiseBurst(0.075, 0.095 * (1 - i / 22), 'bandpass', 1100 + Math.random() * 900, 1.5, t);
+          }
+        },
+
+        playSnakeHuuu() {
+          this.init();
+          this.noiseBurst(0.35, 0.11, 'highpass', 3800, 2.5, 0.0);
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + 0.12;
+          [260, 224, 195].forEach((startF, idx) => {
+            const osc = this.ctx.createOscillator();
+            const flt = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+            osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime(startF, now);
+            osc.frequency.exponentialRampToValueAtTime(startF * 0.62, now + 1.15);
+            flt.type = 'bandpass';
+            flt.frequency.setValueAtTime(480 + idx * 90, now);
+            flt.Q.setValueAtTime(3.2, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.14, now + 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+            osc.connect(flt);
+            flt.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.25);
+          });
+        },
+
+        playVictory() {
+          this.init();
+          this.stopBgm();
+          [
+            [523.25, 0.0, 0.16], [659.25, 0.14, 0.16], [783.99, 0.28, 0.16],
+            [1046.5, 0.44, 0.45], [783.99, 0.90, 0.16], [1046.5, 1.08, 0.75]
+          ].forEach(([f, t, d]) => {
+            this.tone(f, d, 'triangle', 0.19, t);
+            this.tone(f * 0.5, d, 'sine', 0.12, t);
+          });
+          for (let i = 0; i < 24; i++) {
+            const t = 0.25 + i * 0.09 + Math.random() * 0.03;
+            this.noiseBurst(0.085, 0.11 * (1 - i / 34), 'bandpass', 1000 + Math.random() * 1100, 1.4, t);
+          }
+        },
+
+        stopBgm() {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+          this.currentPawnBgm = null;
+        },
+
+        startPawnBgm(pawnType) {
+          if (!this.enabled) { this.stopBgm(); return; }
+          this.init();
+          if (this.currentPawnBgm === pawnType && this.bgmTimer) return;
+          this.stopBgm();
+          this.currentPawnBgm = pawnType;
+          this.bgmStep = 0;
+
+          if (pawnType === 'cat') {
+            // 1. KUCING: Playful Bouncy Swing Jazz (marimba pluck + walking bass + brush hat)
+            const mel = [523.25, 0, 659.25, 783.99, 0, 880, 783.99, 0, 659.25, 587.33, 523.25, 0, 392, 440, 523.25, 0];
+            const bas = [130.81, 0, 164.81, 0, 196.00, 0, 220.00, 0, 174.61, 0, 196.00, 0, 146.83, 0, 196.00, 0];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || gameState.screen !== 'playing') return;
+              const s = this.bgmStep % 16;
+              if (mel[s]) this.tone(mel[s], 0.16, 'sine', 0.065, 0, mel[s] * 1.03);
+              if (bas[s]) this.tone(bas[s], 0.22, 'triangle', 0.06, 0);
+              if (s % 2 === 1) this.noiseBurst(0.025, 0.025, 'highpass', 5500, 1.5, 0);
+              this.bgmStep++;
+            }, 215);
+
+          } else if (pawnType === 'car') {
+            // 2. MOBIL ANTIK: Retro 1920s Brass Ragtime (punchy lowpass brass chords + snare clack)
+            const horn = [293.66, 369.99, 440, 0, 440, 0, 369.99, 293.66, 329.63, 392, 493.88, 0, 440, 0, 369.99, 0];
+            const oom =  [146.83, 0, 220, 0, 146.83, 0, 220, 0, 164.81, 0, 246.94, 0, 146.83, 0, 110, 0];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || gameState.screen !== 'playing') return;
+              const s = this.bgmStep % 16;
+              if (horn[s]) {
+                this.tone(horn[s], 0.18, 'sawtooth', 0.036, 0, null, 1150);
+                this.tone(horn[s] * 1.25, 0.15, 'sawtooth', 0.022, 0, null, 1150);
+              }
+              if (oom[s]) this.tone(oom[s], 0.14, 'triangle', 0.075, 0, oom[s] * 0.92);
+              if (s % 4 === 2) this.noiseBurst(0.05, 0.045, 'bandpass', 1900, 1.8, 0);
+              this.bgmStep++;
+            }, 240);
+
+          } else if (pawnType === 'penguin') {
+            // 3. PENGUIN: Sparkling Winter Music-Box Waltz (3/4 Time: 1-2-3!)
+            const bell = [1046.5, 1318.5, 1567.98, 1318.5, 0, 1174.66, 987.77, 1174.66, 1318.5, 1046.5, 0, 783.99];
+            const waltzB = [196, 293.66, 293.66, 220, 329.63, 329.63, 174.61, 261.63, 261.63, 196, 293.66, 293.66];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || gameState.screen !== 'playing') return;
+              const s = this.bgmStep % 12;
+              if (bell[s]) {
+                this.tone(bell[s], 0.34, 'sine', 0.052, 0);
+                this.tone(bell[s] * 2, 0.20, 'sine', 0.018, 0);
+              }
+              const isDownbeat = s % 3 === 0;
+              this.tone(waltzB[s], isDownbeat ? 0.28 : 0.16, 'triangle', isDownbeat ? 0.065 : 0.035, 0);
+              this.bgmStep++;
+            }, 300);
+
+          } else {
+            // 4. PESAWAT: Fast Energetic Heroic Synth-Wave Adventure (driving kick + 16th arp!)
+            const arp = [440, 554.37, 659.25, 880, 659.25, 554.37, 440, 659.25, 493.88, 587.33, 739.99, 987.77, 739.99, 659.25, 554.37, 440];
+            this.bgmTimer = setInterval(() => {
+              if (!this.enabled || !this.ctx || gameState.screen !== 'playing') return;
+              const s = this.bgmStep % 16;
+              this.tone(arp[s], 0.12, 'square', 0.028, 0, null, 1800);
+              if (s % 4 === 0) this.tone(110, 0.11, 'sine', 0.10, 0, 42); // Punchy electronic kick
+              if (s % 4 === 2) this.noiseBurst(0.04, 0.04, 'highpass', 3200, 1.2, 0); // Snappy hi-hat
+              if (s % 8 === 0) this.tone(s === 0 ? 110 : 123.47, 0.35, 'sawtooth', 0.032, 0, null, 450);
+              this.bgmStep++;
+            }, 155);
+          }
+        }
+      };
+
+      // =====================================================================
+      // 3. ZERO-OVERHEAD CONFETTI & RIBBONS 2D FX OVERLAY
+      // =====================================================================
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let ribbons = [];
+      let fxDirty = false;
+
+      function resizeFx() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+
+      function spawnRibbons(count, continuousBurst) {
+        const cols = ['#fbbf24', '#f43f5e', '#38bdf8', '#34d399', '#a855f7', '#fb923c', '#ffffff'];
+        for (let i = 0; i < count; i++) {
+          ribbons.push({
+            x: continuousBurst ? Math.random() * fxCanvas.width : fxCanvas.width * (0.15 + Math.random() * 0.7),
+            y: continuousBurst ? -20 - Math.random() * 100 : fxCanvas.height * (0.25 + Math.random() * 0.25),
+            vx: (Math.random() - 0.5) * (continuousBurst ? 3.5 : 8.5),
+            vy: continuousBurst ? 2.5 + Math.random() * 4.2 : -6.5 - Math.random() * 6.5,
+            w: 7 + Math.random() * 7,
+            h: 13 + Math.random() * 12,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.24,
+            flip: Math.random() * Math.PI * 2,
+            vflip: 0.1 + Math.random() * 0.16,
+            color: cols[i % cols.length],
+            life: 1.0,
+            decay: continuousBurst ? 0.005 : 0.009
+          });
+        }
+        fxDirty = true;
+      }
+
+      function updateAndDrawFx() {
+        if (gameState.screen === 'victory' && Math.random() < 0.28) {
+          spawnRibbons(3, true);
+        }
+        if (ribbons.length === 0) {
+          if (fxDirty) {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            fxDirty = false;
+          }
+          return;
+        }
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = ribbons.length - 1; i >= 0; i--) {
+          const r = ribbons[i];
+          r.x += r.vx; r.y += r.vy; r.vy += 0.18; r.vx *= 0.99;
+          r.rot += r.vrot; r.flip += r.vflip; r.life -= r.decay;
+          if (r.life <= 0 || r.y > fxCanvas.height + 40) {
+            ribbons.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, Math.min(1, r.life));
+          fxCtx.translate(r.x, r.y);
+          fxCtx.rotate(r.rot);
+          fxCtx.scale(1, Math.cos(r.flip));
+          fxCtx.fillStyle = r.color;
+          fxCtx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
+          fxCtx.restore();
+        }
+      }
+
+      // =====================================================================
+      // 4. MOBILE-OPTIMIZED VIVID HD 3D SCENE + 3 THEMED MAPS
+      // =====================================================================
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.02; // Rich vivid contrast, never washed out!
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x16100c);
+      scene.fog = new THREE.FogExp2(0x16100c, 0.015);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+      camera.position.set(0, 16, 16);
+
+      // Studio PMREM Environment Map (balanced brightness for rich reflections)
+      (function buildStudioEnvMap() {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x140f0c);
+
+        const sb1 = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), new THREE.MeshBasicMaterial({ color: 0xd9cbb8 }));
+        sb1.position.set(0, 12, 4);
+        sb1.rotation.x = Math.PI / 2;
+        envScene.add(sb1);
+
+        const sb2 = new THREE.Mesh(new THREE.PlaneGeometry(12, 7), new THREE.MeshBasicMaterial({ color: 0xd97706 }));
+        sb2.position.set(-14, 6, -4);
+        sb2.lookAt(0, 0, 0);
+        envScene.add(sb2);
+
+        const sb3 = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+        sb3.position.set(14, 6, -6);
+        sb3.lookAt(0, 0, 0);
+        envScene.add(sb3);
+
+        scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+        pmrem.dispose();
+      })();
+
+      // Balanced Rich 3-Point Lighting (vivid colors, zero over-exposure)
+      const hemiLight = new THREE.HemisphereLight(0xfff4e0, 0x1e1510, 0.48);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff0d4, 1.18);
+      keyLight.position.set(9, 18, 11);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 48;
+      const shD = 9.5;
+      keyLight.shadow.camera.left = -shD;
+      keyLight.shadow.camera.right = shD;
+      keyLight.shadow.camera.top = shD;
+      keyLight.shadow.camera.bottom = -shD;
+      keyLight.shadow.bias = -0.0006;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.50);
+      rimLight.position.set(-11, 9, -12);
+      scene.add(rimLight);
+
+      const activePawnLight = new THREE.PointLight(0xfde047, 0.75, 5.5, 2);
+      activePawnLight.position.set(0, 2.2, 0);
+      scene.add(activePawnLight);
+
+      const TILE_SIZE = 1.2;
+      const BOARD_SPAN = TILE_SIZE * 10;
+
+      function tileToWorld(tileNum) {
+        const clamped = Math.max(1, Math.min(100, tileNum));
+        const idx = clamped - 1;
+        const row = Math.floor(idx / 10);
+        const colInRow = idx % 10;
+        const col = row % 2 === 0 ? colInRow : 9 - colInRow;
+        return new THREE.Vector3((col - 4.5) * TILE_SIZE, 0.08, (4.5 - row) * TILE_SIZE);
+      }
+
+      function makeWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#3b2213';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 2) {
+          const v = Math.sin(y * 0.09) * 14 + Math.sin(y * 0.35) * 5;
+          ctx.fillStyle = `rgba(${56 + v}, ${32 + v * 0.55}, ${16 + v * 0.3}, 0.55)`;
+          ctx.fillRect(0, y, 256, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const woodTex = makeWoodTexture();
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.24, metalness: 0.85 });
+
+      const tableMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0x4b2e1b, roughness: 0.55, metalness: 0.08 });
+      const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(46, 1.2, 46), tableMat);
+      tableMesh.position.y = -0.92;
+      tableMesh.receiveShadow = true;
+      scene.add(tableMesh);
+
+      const boardGroup = new THREE.Group();
+      scene.add(boardGroup);
+
+      const snakeTongues = [];
+      const dustGeo = new THREE.BufferGeometry();
+      const dustPos = new Float32Array(55 * 3);
+      for (let i = 0; i < 55; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 18;
+        dustPos[i * 3 + 1] = 0.6 + Math.random() * 6.5;
+        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 18;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({ color: 0xfde68a, size: 0.09, transparent: true, opacity: 0.55 });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+
+      function makeBoardSurfaceTexture(theme) {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 1024;
+        const ctx = c.getContext('2d');
+        const cell = 1024 / 10;
+
+        for (let num = 1; num <= 100; num++) {
+          const idx = num - 1;
+          const row = Math.floor(idx / 10);
+          const col = row % 2 === 0 ? idx % 10 : 9 - (idx % 10);
+          const px = col * cell;
+          const py = (9 - row) * cell;
+          const isAlt = (row + col) % 2 === 0;
+          const isFinish = num === 100;
+          const isStart = num === 1;
+
+          const grad = ctx.createLinearGradient(px, py, px + cell, py + cell);
+          if (isFinish) {
+            grad.addColorStop(0, theme.finish1); grad.addColorStop(1, theme.finish2);
+          } else if (isStart) {
+            grad.addColorStop(0, theme.start1); grad.addColorStop(1, theme.start2);
+          } else if (isAlt) {
+            grad.addColorStop(0, theme.tileA1); grad.addColorStop(1, theme.tileA2);
+          } else {
+            grad.addColorStop(0, theme.tileB1); grad.addColorStop(1, theme.tileB2);
+          }
+          ctx.fillStyle = grad;
+          ctx.fillRect(px, py, cell, cell);
+
+          // Theme-specific tile texture detail
+          if (theme.id === 'futuristic') {
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.20)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(px + 8, py + 8, cell - 16, cell - 16);
+          } else if (theme.id === 'jungle') {
+            ctx.strokeStyle = 'rgba(20, 83, 45, 0.18)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(px + 12, py + cell - 12);
+            ctx.quadraticCurveTo(px + cell * 0.5, py + cell * 0.5, px + cell - 12, py + 12);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = isAlt ? 'rgba(130, 95, 50, 0.18)' : 'rgba(40, 80, 60, 0.18)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(px + 10, py + 24);
+            ctx.quadraticCurveTo(px + cell * 0.55, py + cell * 0.45, px + cell - 10, py + cell - 20);
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = theme.tileBorder;
+          ctx.lineWidth = 2.4;
+          ctx.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
+
+          if (LADDER_MAP[num]) {
+            ctx.fillStyle = theme.id === 'futuristic' ? 'rgba(6, 182, 212, 0.25)' : 'rgba(16, 185, 129, 0.24)';
+            ctx.fillRect(px + 4, py + 4, cell - 8, cell - 8);
+          } else if (SNAKE_MAP[num]) {
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
+            ctx.fillRect(px + 4, py + 4, cell - 8, cell - 8);
+          }
+
+          ctx.fillStyle = isFinish ? '#ffffff' : theme.numColor;
+          ctx.font = '900 28px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(String(num), px + 9, py + 8);
+
+          if (isFinish) {
+            ctx.font = '900 30px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('👑', px + cell / 2, py + cell * 0.48);
+          } else if (isStart) {
+            ctx.font = '900 13px Inter, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('START', px + 9, py + cell - 22);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function makeSnakeScaleTexture(colA, colB, isCyber) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = colB;
+        ctx.fillRect(0, 0, 128, 128);
+        if (isCyber) {
+          ctx.strokeStyle = colA;
+          ctx.lineWidth = 4;
+          for (let y = 8; y < 128; y += 22) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+          }
+          ctx.fillStyle = colA;
+          for (let y = 0; y < 128; y += 22) {
+            for (let x = 0; x < 128; x += 24) ctx.fillRect(x + 4, y + 4, 8, 8);
+          }
+        } else {
+          for (let y = 0; y < 128; y += 12) {
+            for (let x = 0; x < 128; x += 18) {
+              const ox = (y / 12) % 2 === 0 ? 0 : 9;
+              ctx.fillStyle = colA;
+              ctx.beginPath();
+              ctx.ellipse(x + ox, y, 7.5, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(7, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function buildThemedBoard(mapId) {
+        const theme = MAP_THEMES[mapId] || MAP_THEMES.classic;
+
+        // Clear previous board meshes
+        while (boardGroup.children.length > 0) {
+          boardGroup.remove(boardGroup.children[0]);
+        }
+        snakeTongues.length = 0;
+
+        // Update environment & lights for theme
+        scene.background.setHex(theme.bgHex);
+        scene.fog.color.setHex(theme.fogHex);
+        tableMat.color.setHex(theme.tableColor);
+        tableMat.map = theme.id === 'futuristic' ? null : woodTex;
+        tableMat.roughness = theme.id === 'futuristic' ? 0.22 : 0.55;
+        tableMat.metalness = theme.id === 'futuristic' ? 0.65 : 0.08;
+        tableMat.needsUpdate = true;
+        dustMat.color.setHex(theme.dustColor);
+        keyLight.color.setHex(theme.keyColor);
+        rimLight.color.setHex(theme.rimColor);
+
+        const frameMat = new THREE.MeshStandardMaterial({
+          map: theme.id === 'futuristic' ? null : woodTex,
+          color: theme.frameColor,
+          roughness: theme.id === 'futuristic' ? 0.25 : 0.42,
+          metalness: theme.id === 'futuristic' ? 0.75 : 0.12
+        });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: theme.trimColor,
+          emissive: theme.trimEmissive,
+          emissiveIntensity: theme.id === 'futuristic' ? 0.85 : 0.25,
+          roughness: 0.22,
+          metalness: 0.85
+        });
+
+        // Outer Frame
+        const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(BOARD_SPAN + 1.5, 0.52, BOARD_SPAN + 1.5), frameMat);
+        frameOuter.position.y = -0.22;
+        frameOuter.receiveShadow = true;
+        frameOuter.castShadow = true;
+        boardGroup.add(frameOuter);
+
+        // Trim Strips
+        const trimGeomH = new THREE.BoxGeometry(BOARD_SPAN + 0.25, 0.08, 0.12);
+        const trimGeomV = new THREE.BoxGeometry(0.12, 0.08, BOARD_SPAN + 0.25);
+        [-1, 1].forEach((s) => {
+          const tH = new THREE.Mesh(trimGeomH, trimMat);
+          tH.position.set(0, 0.06, s * (BOARD_SPAN / 2 + 0.06));
+          boardGroup.add(tH);
+          const tV = new THREE.Mesh(trimGeomV, trimMat);
+          tV.position.set(s * (BOARD_SPAN / 2 + 0.06), 0.06, 0);
+          boardGroup.add(tV);
+        });
+
+        // Corner Ornaments (Jungle = palm bushes, Futuristic = neon pylons, Classic = gold medallions)
+        [-1, 1].forEach((sx) => {
+          [-1, 1].forEach((sz) => {
+            const cx = sx * (BOARD_SPAN / 2 + 0.44);
+            const cz = sz * (BOARD_SPAN / 2 + 0.44);
+            if (theme.id === 'jungle') {
+              const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.8 }));
+              rock.position.set(cx, 0.14, cz);
+              boardGroup.add(rock);
+              const bush = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.62, 7), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 }));
+              bush.position.set(cx, 0.48, cz);
+              bush.castShadow = true;
+              boardGroup.add(bush);
+            } else if (theme.id === 'futuristic') {
+              const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.20, 0.68, 6), trimMat);
+              pylon.position.set(cx, 0.34, cz);
+              boardGroup.add(pylon);
+            } else {
+              const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.1, 14), trimMat);
+              cap.position.set(cx, 0.06, cz);
+              boardGroup.add(cap);
+            }
+          });
+        });
+
+        // Front Nameplate: KRAMOS G PROJECT
+        const pc = document.createElement('canvas');
+        pc.width = 512; pc.height = 96;
+        const pctx = pc.getContext('2d');
+        const g = pctx.createLinearGradient(0, 0, 512, 96);
+        if (theme.id === 'futuristic') {
+          g.addColorStop(0, '#083344'); g.addColorStop(0.5, '#06b6d4'); g.addColorStop(1, '#083344');
+        } else if (theme.id === 'jungle') {
+          g.addColorStop(0, '#14532d'); g.addColorStop(0.5, '#65a30d'); g.addColorStop(1, '#14532d');
+        } else {
+          g.addColorStop(0, '#92400e'); g.addColorStop(0.5, '#f59e0b'); g.addColorStop(1, '#92400e');
+        }
+        pctx.fillStyle = g;
+        pctx.fillRect(0, 0, 512, 96);
+        pctx.strokeStyle = '#ffffff';
+        pctx.lineWidth = 5;
+        pctx.strokeRect(5, 5, 502, 86);
+        pctx.fillStyle = theme.id === 'classic' ? '#1c1917' : '#ffffff';
+        pctx.font = '900 36px Inter, sans-serif';
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'middle';
+        pctx.fillText('KRAMOS G PROJECT', 256, 50);
+        const ptex = new THREE.CanvasTexture(pc);
+        ptex.encoding = THREE.sRGBEncoding;
+        const plate = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 0.04, 0.56),
+          new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.25, metalness: 0.5 })
+        );
+        plate.position.set(0, 0.055, BOARD_SPAN / 2 + 0.42);
+        boardGroup.add(plate);
+
+        // Playing Surface
+        const boardSurface = new THREE.Mesh(
+          new THREE.BoxGeometry(BOARD_SPAN, 0.14, BOARD_SPAN),
+          new THREE.MeshStandardMaterial({
+            map: makeBoardSurfaceTexture(theme),
+            roughness: theme.id === 'futuristic' ? 0.18 : 0.30,
+            metalness: theme.id === 'futuristic' ? 0.35 : 0.06
+          })
+        );
+        boardSurface.receiveShadow = true;
+        boardGroup.add(boardSurface);
+
+        // Themed 3D Ladders
+        const railMat = new THREE.MeshStandardMaterial({
+          color: theme.ladderRailColor,
+          emissive: theme.ladderRailEmissive,
+          emissiveIntensity: theme.id === 'futuristic' ? 0.9 : 0.15,
+          roughness: 0.25, metalness: theme.id === 'jungle' ? 0.1 : 0.8
+        });
+        const rungMat = new THREE.MeshStandardMaterial({
+          color: theme.ladderRungColor,
+          emissive: theme.id === 'futuristic' ? 0x0284c7 : 0x000000,
+          emissiveIntensity: theme.id === 'futuristic' ? 0.7 : 0,
+          roughness: 0.45, metalness: theme.id === 'futuristic' ? 0.7 : 0.15
+        });
+
+        LADDERS.forEach((l) => {
+          const pA = tileToWorld(l.from).add(new THREE.Vector3(0, 0.06, 0));
+          const pB = tileToWorld(l.to).add(new THREE.Vector3(0, 0.06, 0));
+          const dir = new THREE.Vector3().subVectors(pB, pA);
+          const len = dir.length();
+          const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+          const lg = new THREE.Group();
+          const width = 0.46;
+          const railGeo = new THREE.CylinderGeometry(0.045, 0.045, len, 8);
+          const lr = new THREE.Mesh(railGeo, railMat);
+          const rr = new THREE.Mesh(railGeo, railMat);
+          lr.position.x = -width / 2; rr.position.x = width / 2;
+          lr.castShadow = rr.castShadow = true;
+          lg.add(lr, rr);
+
+          const rungCount = Math.max(4, Math.floor(len / 0.50));
+          const rungGeo = new THREE.CylinderGeometry(0.032, 0.032, width, 8);
+          rungGeo.rotateZ(Math.PI / 2);
+          for (let i = 1; i < rungCount; i++) {
+            const rung = new THREE.Mesh(rungGeo, rungMat);
+            rung.position.y = ((i / rungCount) - 0.5) * len;
+            lg.add(rung);
+          }
+          lg.position.copy(mid); lg.position.y = 0.18;
+          lg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          boardGroup.add(lg);
+
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.36, 0.45, 20),
+            new THREE.MeshBasicMaterial({ color: theme.ladderRingColor, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(pA.x, 0.09, pA.z);
+          boardGroup.add(ring);
+        });
+
+        // Themed 3D Snakes
+        const eyeMat = new THREE.MeshStandardMaterial({ color: theme.snakeEyeColor, emissive: theme.snakeEyeColor, emissiveIntensity: 0.85, roughness: 0.15 });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+        const tongueMat = new THREE.MeshBasicMaterial({ color: theme.id === 'futuristic' ? 0x00f5ff : 0xf43f5e });
+
+        SNAKES.forEach((s, idx) => {
+          const [colA, colB] = theme.snakeColors[idx % theme.snakeColors.length];
+          const pHead = tileToWorld(s.from).add(new THREE.Vector3(0, 0.16, 0));
+          const pTail = tileToWorld(s.to).add(new THREE.Vector3(0, 0.12, 0));
+          const diff = new THREE.Vector3().subVectors(pTail, pHead);
+          const perp = new THREE.Vector3(-diff.z, 0, diff.x).normalize();
+
+          const pts = [];
+          for (let i = 0; i <= 8; i++) {
+            const t = i / 8;
+            const p = new THREE.Vector3().lerpVectors(pHead, pTail, t);
+            p.addScaledVector(perp, Math.sin(t * Math.PI * 2.5) * 0.52 * Math.sin(t * Math.PI));
+            p.y = 0.15 + Math.sin(t * Math.PI) * 0.11 + (i === 0 ? 0.07 : 0);
+            pts.push(p);
+          }
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const scaleTex = makeSnakeScaleTexture(colA, colB, theme.id === 'futuristic');
+          const snakeMat = new THREE.MeshStandardMaterial({
+            map: scaleTex,
+            emissive: theme.snakeEmissive,
+            emissiveIntensity: theme.id === 'futuristic' ? 0.45 : 0.08,
+            roughness: theme.id === 'futuristic' ? 0.22 : 0.34,
+            metalness: theme.id === 'futuristic' ? 0.55 : 0.15
+          });
+          const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.115, 9, false), snakeMat);
+          body.castShadow = true;
+          boardGroup.add(body);
+
+          const headGroup = new THREE.Group();
+          const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), snakeMat);
+          headMesh.scale.set(1.05, 0.72, 1.38);
+          headMesh.castShadow = true;
+          headGroup.add(headMesh);
+
+          [-1, 1].forEach((side) => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), eyeMat);
+            eye.position.set(side * 0.11, 0.075, 0.11);
+            headGroup.add(eye);
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), pupilMat);
+            pupil.position.set(side * 0.12, 0.08, 0.15);
+            headGroup.add(pupil);
+          });
+
+          const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.012, 0.22), tongueMat);
+          tongue.position.set(0, -0.02, 0.32);
+          headGroup.add(tongue);
+          snakeTongues.push(tongue);
+
+          headGroup.position.copy(pHead);
+          const lookDir = new THREE.Vector3().subVectors(pHead, pts[1]).normalize();
+          headGroup.lookAt(pHead.clone().add(lookDir));
+          boardGroup.add(headGroup);
+
+          const dangerRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.36, 0.44, 20),
+            new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+          );
+          dangerRing.rotation.x = -Math.PI / 2;
+          dangerRing.position.set(pHead.x, 0.09, pHead.z);
+          boardGroup.add(dangerRing);
+        });
+      }
+
+      // Build initial Classic map
+      buildThemedBoard('classic');
+
+      // =====================================================================
+      // 5. FOUR CUSTOM 3D PAWNS (KUCING, MOBIL ANTIK, PENGUIN, PESAWAT)
+      // =====================================================================
+      const pawnMeshes = [];
+      const planePropellers = [];
+
+      function buildPawn3D(pawnType, hexColor) {
+        const root = new THREE.Group();
+        const mainColor = new THREE.Color(hexColor);
+        const paintMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.26, metalness: 0.18 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35, metalness: 0.25 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.08 });
+        const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.88 });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.4 });
+        const orangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.14, 18), goldMat);
+        base.position.y = 0.07;
+        base.castShadow = base.receiveShadow = true;
+        root.add(base);
+
+        const colorRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.032, 8, 18), paintMat);
+        colorRing.rotation.x = Math.PI / 2;
+        colorRing.position.y = 0.12;
+        root.add(colorRing);
+
+        const bodyGroup = new THREE.Group();
+        bodyGroup.position.y = 0.14;
+        root.add(bodyGroup);
+
+        if (pawnType === 'cat') {
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.18, 14), paintMat);
+          neck.position.y = 0.09;
+          bodyGroup.add(neck);
+          const bell = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), goldMat);
+          bell.position.set(0, 0.14, 0.21);
+          bodyGroup.add(bell);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), paintMat);
+          head.scale.set(1.08, 0.94, 0.98);
+          head.position.y = 0.42;
+          head.castShadow = true;
+          bodyGroup.add(head);
+
+          [-1, 1].forEach((s) => {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 4), paintMat);
+            ear.position.set(s * 0.21, 0.72, -0.02);
+            ear.rotation.z = -s * 0.32; ear.rotation.y = Math.PI / 4;
+            bodyGroup.add(ear);
+            const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 4), pinkMat);
+            innerEar.position.set(s * 0.20, 0.70, 0.045);
+            innerEar.rotation.z = -s * 0.32; innerEar.rotation.y = Math.PI / 4;
+            bodyGroup.add(innerEar);
+            const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), whiteMat);
+            cheek.position.set(s * 0.085, 0.35, 0.25);
+            bodyGroup.add(cheek);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), darkMat);
+            eye.position.set(s * 0.125, 0.46, 0.26);
+            bodyGroup.add(eye);
+            const glint = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), whiteMat);
+            glint.position.set(s * 0.11, 0.48, 0.305);
+            bodyGroup.add(glint);
+            [-0.03, 0.03].forEach((wy) => {
+              const w = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.20, 5), chromeMat);
+              w.rotation.z = Math.PI / 2 + s * wy * 4;
+              w.position.set(s * 0.24, 0.36 + wy, 0.23);
+              bodyGroup.add(w);
+            });
+          });
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), pinkMat);
+          nose.position.set(0, 0.39, 0.30);
+          bodyGroup.add(nose);
+
+        } else if (pawnType === 'car') {
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.72), paintMat);
+          chassis.position.set(0, 0.19, 0); chassis.castShadow = true;
+          bodyGroup.add(chassis);
+          const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.34, 12), paintMat);
+          hood.rotation.x = Math.PI / 2; hood.position.set(0, 0.27, 0.16);
+          bodyGroup.add(hood);
+          const grille = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.05), goldMat);
+          grille.position.set(0, 0.25, 0.35);
+          bodyGroup.add(grille);
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.32), darkMat);
+          cabin.position.set(0, 0.37, -0.14); cabin.castShadow = true;
+          bodyGroup.add(cabin);
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.38), paintMat);
+          roof.position.set(0, 0.50, -0.14);
+          bodyGroup.add(roof);
+          const lampGlow = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.85 });
+          [-1, 1].forEach((s) => {
+            const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.08, 10), goldMat);
+            hl.rotation.x = Math.PI / 2; hl.position.set(s * 0.16, 0.24, 0.35);
+            bodyGroup.add(hl);
+            const lens = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), lampGlow);
+            lens.position.set(s * 0.16, 0.24, 0.39);
+            bodyGroup.add(lens);
+          });
+          [[-0.24, 0.22], [0.24, 0.22], [-0.24, -0.22], [0.24, -0.22]].forEach(([wx, wz]) => {
+            const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.075, 14), darkMat);
+            tire.rotation.z = Math.PI / 2; tire.position.set(wx, 0.135, wz);
+            bodyGroup.add(tire);
+            const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.085, 10), goldMat);
+            rim.rotation.z = Math.PI / 2; rim.position.set(wx, 0.135, wz);
+            bodyGroup.add(rim);
+          });
+          const spare = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.032, 8, 12), darkMat);
+          spare.position.set(0, 0.24, -0.37);
+          bodyGroup.add(spare);
+
+        } else if (pawnType === 'penguin') {
+          const torso = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), paintMat);
+          torso.scale.set(0.95, 1.32, 0.90); torso.position.y = 0.36; torso.castShadow = true;
+          bodyGroup.add(torso);
+          const belly = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), whiteMat);
+          belly.scale.set(0.86, 1.15, 0.65); belly.position.set(0, 0.34, 0.11);
+          bodyGroup.add(belly);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), paintMat);
+          head.position.set(0, 0.68, 0.02); head.castShadow = true;
+          bodyGroup.add(head);
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 10), orangeMat);
+          beak.rotation.x = Math.PI / 2 + 0.15; beak.position.set(0, 0.65, 0.23);
+          bodyGroup.add(beak);
+          [-1, 1].forEach((s) => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), darkMat);
+            eye.position.set(s * 0.09, 0.72, 0.17);
+            bodyGroup.add(eye);
+            const dot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), whiteMat);
+            dot.position.set(s * 0.085, 0.73, 0.205);
+            bodyGroup.add(dot);
+            const flip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), paintMat);
+            flip.scale.set(0.38, 1.55, 0.72); flip.position.set(s * 0.27, 0.39, 0); flip.rotation.z = s * 0.35;
+            bodyGroup.add(flip);
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 0.19), orangeMat);
+            foot.position.set(s * 0.11, 0.03, 0.08);
+            bodyGroup.add(foot);
+          });
+
+        } else {
+          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.30, 8), chromeMat);
+          stand.position.y = 0.15;
+          bodyGroup.add(stand);
+          const planeGroup = new THREE.Group();
+          planeGroup.position.y = 0.38; planeGroup.rotation.x = -0.10;
+          bodyGroup.add(planeGroup);
+          const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.06, 0.80, 14), paintMat);
+          fuse.rotation.x = Math.PI / 2; fuse.castShadow = true;
+          planeGroup.add(fuse);
+          const noseCone = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), chromeMat);
+          noseCone.position.z = 0.40;
+          planeGroup.add(noseCone);
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.035, 0.24), paintMat);
+          wing.position.set(0, 0.01, 0.08); wing.castShadow = true;
+          planeGroup.add(wing);
+          [-0.32, 0.32].forEach((wx) => {
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.245), goldMat);
+            stripe.position.set(wx, 0.01, 0.08);
+            planeGroup.add(stripe);
+          });
+          const tailH = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 0.13), paintMat);
+          tailH.position.set(0, 0.02, -0.34);
+          planeGroup.add(tailH);
+          const tailV = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.16), paintMat);
+          tailV.position.set(0, 0.11, -0.33);
+          planeGroup.add(tailV);
+          const canopy = new THREE.Mesh(
+            new THREE.SphereGeometry(0.095, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.85 })
+          );
+          canopy.scale.set(0.85, 0.72, 1.55); canopy.position.set(0, 0.10, 0.06);
+          planeGroup.add(canopy);
+          const prop = new THREE.Group();
+          prop.position.set(0, 0, 0.52);
+          prop.add(
+            new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.016), darkMat),
+            new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.016), darkMat),
+            new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), goldMat)
+          );
+          planeGroup.add(prop);
+          planePropellers.push(prop);
+        }
+
+        return root;
+      }
+
+      // =====================================================================
+      // 6. REAL 3D DIE & WINNER PEDESTAL
+      // =====================================================================
+      function makeDieFaceTexture(val) {
+        const c = document.createElement('canvas');
+        c.width = 192; c.height = 192;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(96, 96, 12, 96, 96, 130);
+        g.addColorStop(0, '#fffdf7'); g.addColorStop(1, '#dfd0b4');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 8;
+        ctx.strokeRect(8, 8, 176, 176);
+
+        const pipCoords = {
+          1: [[96, 96]],
+          2: [[54, 54], [138, 138]],
+          3: [[54, 54], [96, 96], [138, 138]],
+          4: [[54, 54], [138, 54], [54, 138], [138, 138]],
+          5: [[54, 54], [138, 54], [96, 96], [54, 138], [138, 138]],
+          6: [[54, 50], [138, 50], [54, 96], [138, 96], [54, 142], [138, 142]]
+        };
+        (pipCoords[val] || []).forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, val === 1 ? 22 : 16, 0, Math.PI * 2);
+          ctx.fillStyle = val === 1 ? '#dc2626' : '#92400e';
+          ctx.fill();
+        });
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const dieMaterials = [2, 5, 1, 6, 3, 4].map((v) =>
+        new THREE.MeshStandardMaterial({ map: makeDieFaceTexture(v), roughness: 0.20, metalness: 0.14 })
+      );
+      const dieMesh = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.90, 0.90), dieMaterials);
+      dieMesh.castShadow = true;
+      dieMesh.position.set(0, 0.56, 0);
+      dieMesh.visible = false;
+      scene.add(dieMesh);
+
+      const DIE_UP_ROT = {
+        1: new THREE.Euler(0, 0, 0),
+        6: new THREE.Euler(Math.PI, 0, 0),
+        2: new THREE.Euler(0, 0, Math.PI / 2),
+        5: new THREE.Euler(0, 0, -Math.PI / 2),
+        3: new THREE.Euler(-Math.PI / 2, 0, 0),
+        4: new THREE.Euler(Math.PI / 2, 0, 0)
+      };
+
+      const winnerPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.55, 24), goldMat);
+      winnerPedestal.visible = false;
+      winnerPedestal.castShadow = true;
+      scene.add(winnerPedestal);
+
+      // =====================================================================
+      // 7. SETUP UI (3 MAPS + 2-4 PLAYERS + EMPTY CUSTOM NAME + COLOR ORDER)
+      // =====================================================================
+      const elSetup = document.getElementById('screen-setup');
+      const elHud = document.getElementById('screen-hud');
+      const elVictory = document.getElementById('screen-victory');
+      const elSetupList = document.getElementById('setup-players-list');
+      const elHudPlayersRow = document.getElementById('hud-players-row');
+      const elHudToast = document.getElementById('hud-toast');
+      const btnRollDice = document.getElementById('btn-roll-dice');
+
+      let toastTimer = null;
+      function showToast(msg, durationMs) {
+        elHudToast.textContent = msg;
+        elHudToast.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { elHudToast.style.opacity = '0'; }, durationMs || 2200);
+      }
+
+      function applyPlayMode(mode) {
+        setupConfig.playMode = mode;
+        for (let i = 0; i < setupConfig.players.length; i++) {
+          setupConfig.players[i].isBot = (mode === 'bot' && i > 0);
+        }
+      }
+
+      function renderSetupUI() {
+        document.querySelectorAll('.map-btn').forEach((btn) => {
+          const active = btn.dataset.map === setupConfig.mapId;
+          btn.className = active
+            ? 'map-btn py-2.5 px-2 rounded-xl font-black text-xs border border-amber-400 bg-amber-500 text-slate-950 shadow cursor-pointer flex flex-col items-center gap-0.5'
+            : 'map-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer flex flex-col items-center gap-0.5';
+        });
+
+        document.querySelectorAll('.pmode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === setupConfig.playMode;
+          btn.className = active
+            ? 'pmode-btn py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm border border-amber-400 bg-amber-500 text-slate-950 shadow cursor-pointer flex items-center justify-center gap-1.5'
+            : 'pmode-btn py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer flex items-center justify-center gap-1.5';
+        });
+
+        const pcountLabel = document.getElementById('setup-pcount-label');
+        if (pcountLabel) {
+          pcountLabel.textContent = setupConfig.playMode === 'bot'
+            ? 'Jumlah Pemain Bersama Bot (2 - 4)'
+            : 'Jumlah Pemain (Maksimal 4)';
+        }
+
+        document.querySelectorAll('.pcount-btn').forEach((btn) => {
+          const n = Number(btn.dataset.pcount);
+          const active = n === setupConfig.count;
+          btn.textContent = setupConfig.playMode === 'bot'
+            ? `${n} Pemain (${n - 1} Bot)`
+            : `${n} Pemain`;
+          btn.className = active
+            ? 'pcount-btn py-2 px-1 rounded-xl font-black text-[11px] sm:text-xs border border-amber-400 bg-amber-500 text-slate-950 shadow cursor-pointer'
+            : 'pcount-btn py-2 px-1 rounded-xl font-bold text-[11px] sm:text-xs border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer';
+        });
+
+        elSetupList.innerHTML = '';
+        for (let i = 0; i < setupConfig.count; i++) {
+          const p = setupConfig.players[i];
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-2xl bg-slate-950/70 border border-white/15 space-y-2.5';
+
+          const pawnButtonsHtml = PAWN_TYPES.map((pt) => {
+            const sel = p.pawn === pt.id;
+            return `<button type="button" data-idx="${i}" data-pawn="${pt.id}" class="setup-pawn-btn px-2 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+              sel ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+            }"><span>${pt.icon}</span><span>${pt.label}</span></button>`;
+          }).join('');
+
+          const colorButtonsHtml = COLOR_PALETTE.map((col) => {
+            const sel = p.color === col.hex;
+            return `<button type="button" data-idx="${i}" data-color="${col.hex}" title="${col.name}" class="setup-color-btn w-6 h-6 rounded-full cursor-pointer transition-transform ${
+              sel ? 'ring-2 ring-amber-400 scale-115' : 'opacity-85 hover:opacity-100'
+            }" style="background:${col.hex}; border: 1px solid rgba(255,255,255,0.35)"></button>`;
+          }).join('');
+
+          const badgeTextColor = p.color.toLowerCase() === '#f8fafc' ? 'text-slate-950' : 'text-white';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${badgeTextColor} shadow" style="background:${p.color}">P${i + 1}</span>
+                <input type="text" maxlength="16" value="${p.name.replace(/"/g, '&quot;')}" data-idx="${i}" class="setup-name-input w-full bg-slate-900/90 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" placeholder="${p.isBot ? `Nama Bot ${i} (Opsional)` : `Nama Pemain ${i + 1}`}" />
+              </div>
+              <button type="button" data-idx="${i}" class="setup-bot-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                p.isBot ? 'bg-sky-500/25 border-sky-400 text-sky-200' : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+              }">${p.isBot ? '🤖 Bot' : '👤 Orang'}</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">${pawnButtonsHtml}</div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Warna Pion:</span>
+              <div class="flex items-center gap-1.5 flex-wrap">${colorButtonsHtml}</div>
+            </div>
+          `;
+          elSetupList.appendChild(card);
+        }
+
+        elSetupList.querySelectorAll('.setup-name-input').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            setupConfig.players[Number(e.target.dataset.idx)].name = e.target.value;
+          });
+        });
+        elSetupList.querySelectorAll('.setup-pawn-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            AudioEngine.playClick();
+            setupConfig.players[Number(btn.dataset.idx)].pawn = btn.dataset.pawn;
+            renderSetupUI();
+          });
+        });
+        elSetupList.querySelectorAll('.setup-color-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            AudioEngine.playClick();
+            setupConfig.players[Number(btn.dataset.idx)].color = btn.dataset.color;
+            renderSetupUI();
+          });
+        });
+        elSetupList.querySelectorAll('.setup-bot-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            AudioEngine.playClick();
+            const idx = Number(btn.dataset.idx);
+            setupConfig.players[idx].isBot = !setupConfig.players[idx].isBot;
+            const anyBot = setupConfig.players.slice(0, setupConfig.count).some((pl) => pl.isBot);
+            setupConfig.playMode = anyBot ? 'bot' : 'multiplayer';
+            renderSetupUI();
+          });
+        });
+      }
+
+      document.querySelectorAll('.map-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioEngine.playClick();
+          setupConfig.mapId = btn.dataset.map;
+          buildThemedBoard(setupConfig.mapId);
+          renderSetupUI();
+        });
+      });
+
+      document.querySelectorAll('.pmode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioEngine.playClick();
+          applyPlayMode(btn.dataset.mode);
+          renderSetupUI();
+        });
+      });
+
+      document.querySelectorAll('.pcount-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioEngine.playClick();
+          setupConfig.count = Number(btn.dataset.pcount);
+          if (setupConfig.playMode === 'bot') {
+            applyPlayMode('bot');
+          }
+          renderSetupUI();
+        });
+      });
+
+      // =====================================================================
+      // 8. GAME FLOW, TURN ENGINE, ANIMATIONS & VICTORY
+      // =====================================================================
+      function clearBoardPawns() {
+        pawnMeshes.forEach((m) => scene.remove(m));
+        pawnMeshes.length = 0;
+        planePropellers.length = 0;
+        winnerPedestal.visible = false;
+        dieMesh.visible = false;
+      }
+
+      function computeTileOffset(playerIdx, tileNum) {
+        const sharing = gameState.players.filter((p) => p.tile === tileNum);
+        if (sharing.length <= 1) return new THREE.Vector3(0, 0, 0);
+        const slot = sharing.findIndex((p) => p.index === playerIdx);
+        const offsets = [[-0.24, -0.24], [0.24, -0.24], [-0.24, 0.24], [0.24, 0.24]];
+        const [ox, oz] = offsets[slot % 4];
+        return new THREE.Vector3(ox, 0, oz);
+      }
+
+      function placePawnAtTile(p) {
+        const basePos = tileToWorld(p.tile);
+        const off = computeTileOffset(p.index, p.tile);
+        p.mesh.position.set(basePos.x + off.x, basePos.y, basePos.z + off.z);
+      }
+
+      function updateHudPlayers() {
+        elHudPlayersRow.innerHTML = '';
+        gameState.players.forEach((p, idx) => {
+          const isTurn = idx === gameState.turnIdx && gameState.screen === 'playing';
+          const pt = PAWN_TYPES.find((x) => x.id === p.pawn) || PAWN_TYPES[0];
+          const el = document.createElement('div');
+          el.className = `px-2.5 py-1.5 rounded-2xl flex items-center justify-between gap-1.5 transition-all ${
+            isTurn
+              ? 'bg-amber-500/25 border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.35)]'
+              : 'glass-dark opacity-80'
+          }`;
+          el.innerHTML = `
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 shadow" style="background:${p.color}">${pt.icon}</span>
+              <span class="text-[11px] font-black text-white truncate">${p.isBot ? '🤖 ' : ''}${p.name}</span>
+            </div>
+            <span class="text-[11px] font-black text-amber-300 tabular-nums shrink-0">#${p.tile}</span>
+          `;
+          elHudPlayersRow.appendChild(el);
+        });
+
+        const cur = gameState.players[gameState.turnIdx];
+        if (cur) {
+          const pt = PAWN_TYPES.find((x) => x.id === cur.pawn) || PAWN_TYPES[0];
+          const av = document.getElementById('hud-turn-avatar');
+          av.textContent = pt.icon;
+          av.style.background = cur.color;
+          document.getElementById('hud-turn-name').textContent = cur.name + (cur.isBot ? ' (Bot)' : '');
+          document.getElementById('hud-turn-pos').textContent = `Kotak ${cur.tile} / 100 • ${pt.fullName}`;
+          document.getElementById('hud-bgm-tag').textContent = pt.bgmLabel;
+          btnRollDice.disabled = gameState.busy || cur.isBot;
+          btnRollDice.innerHTML = cur.isBot
+            ? '<span class="text-base">🤖</span><span>BOT...</span>'
+            : '<span class="text-base">🎲</span><span>LEMPAR</span>';
+          if (gameState.screen === 'playing') {
+            AudioEngine.startPawnBgm(cur.pawn);
+          }
+        }
+      }
+
+      function startGame() {
+        cancelBotTimer();
+        gameState.sessionId += 1;
+        AudioEngine.init();
+        AudioEngine.playClick();
+        buildThemedBoard(setupConfig.mapId);
+        clearBoardPawns();
+
+        const themeObj = MAP_THEMES[setupConfig.mapId] || MAP_THEMES.classic;
+        document.getElementById('hud-map-badge').textContent = `• ${themeObj.label}`;
+
+        gameState.players = [];
+        let botSeq = 0;
+        for (let i = 0; i < setupConfig.count; i++) {
+          const cfg = setupConfig.players[i];
+          if (cfg.isBot) botSeq += 1;
+          const fallbackName = cfg.isBot ? `Bot ${botSeq}` : `Pemain ${i + 1}`;
+          const cleanName = (cfg.name || '').trim() || fallbackName;
+          const mesh = buildPawn3D(cfg.pawn, cfg.color);
+          scene.add(mesh);
+          pawnMeshes.push(mesh);
+          gameState.players.push({
+            index: i, name: cleanName, pawn: cfg.pawn, color: cfg.color,
+            isBot: cfg.isBot, tile: 1, turns: 0, ladders: 0, snakes: 0, mesh
+          });
+        }
+        gameState.players.forEach(placePawnAtTile);
+        gameState.turnIdx = 0;
+        gameState.busy = false;
+        gameState.winner = null;
+        gameState.zoomScale = 1.0;
+        gameState.userYawOffset = 0;
+        gameState.screen = 'playing';
+
+        elSetup.classList.add('hidden');
+        elVictory.classList.add('hidden');
+        elHud.classList.remove('hidden');
+        updateHudPlayers();
+        showToast(`Map ${themeObj.label} • Giliran ${gameState.players[0].name}!`);
+        maybeRunBotTurn();
+      }
+
+      function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+      function animateDieRoll(rolledValue) {
+        return new Promise((resolve) => {
+          dieMesh.visible = true;
+          const curP = gameState.players[gameState.turnIdx];
+          const targetTilePos = tileToWorld(curP.tile);
+          const centerX = targetTilePos.x * 0.45;
+          const centerZ = targetTilePos.z * 0.45;
+
+          const startPos = new THREE.Vector3(centerX - 1.5, 4.6, centerZ + 2.2);
+          const endPos = new THREE.Vector3(centerX, 0.56, centerZ);
+          const endRot = DIE_UP_ROT[rolledValue];
+          const extraSpinX = Math.PI * 2 * (2 + Math.floor(Math.random() * 2));
+          const extraSpinY = Math.PI * 2 * (2 + Math.floor(Math.random() * 2));
+          const extraSpinZ = Math.PI * 2 * (1 + Math.floor(Math.random() * 2));
+
+          const startTime = performance.now();
+          const duration = 880;
+          AudioEngine.playDiceRoll();
+
+          function step(now) {
+            const t = Math.min(1, (now - startTime) / duration);
+            const ease = 1 - Math.pow(1 - t, 3);
+            dieMesh.position.x = startPos.x + (endPos.x - startPos.x) * ease;
+            dieMesh.position.z = startPos.z + (endPos.z - startPos.z) * ease;
+            dieMesh.position.y = endPos.y + Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 3.3;
+            dieMesh.rotation.x = endRot.x + extraSpinX * (1 - ease);
+            dieMesh.rotation.y = endRot.y + extraSpinY * (1 - ease);
+            dieMesh.rotation.z = endRot.z + extraSpinZ * (1 - ease);
+            if (t < 1) requestAnimationFrame(step);
+            else {
+              dieMesh.position.copy(endPos);
+              dieMesh.rotation.copy(endRot);
+              resolve();
+            }
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      function hopPawnToTile(player, targetTile, stepNum) {
+        return new Promise((resolve) => {
+          const fromPos = player.mesh.position.clone();
+          const destBase = tileToWorld(targetTile);
+          const off = computeTileOffset(player.index, targetTile);
+          const toPos = new THREE.Vector3(destBase.x + off.x, destBase.y, destBase.z + off.z);
+          const dx = toPos.x - fromPos.x, dz = toPos.z - fromPos.z;
+          if (Math.hypot(dx, dz) > 0.01) player.mesh.rotation.y = Math.atan2(dx, dz);
+
+          AudioEngine.playPawnStep(player.pawn, stepNum);
+          const startTime = performance.now();
+          const dur = 250;
+
+          function step(now) {
+            const t = Math.min(1, (now - startTime) / dur);
+            player.mesh.position.lerpVectors(fromPos, toPos, t);
+            player.mesh.position.y = fromPos.y + Math.sin(t * Math.PI) * 0.56;
+            if (t < 1) requestAnimationFrame(step);
+            else {
+              player.tile = targetTile;
+              player.mesh.position.copy(toPos);
+              resolve();
+            }
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      function glidePawnSmooth(player, targetTile, isLadder) {
+        return new Promise((resolve) => {
+          const fromPos = player.mesh.position.clone();
+          const destBase = tileToWorld(targetTile);
+          const off = computeTileOffset(player.index, targetTile);
+          const toPos = new THREE.Vector3(destBase.x + off.x, destBase.y, destBase.z + off.z);
+          const startTime = performance.now();
+          const dur = 1100;
+
+          function step(now) {
+            const t = Math.min(1, (now - startTime) / dur);
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            player.mesh.position.lerpVectors(fromPos, toPos, ease);
+            if (isLadder) {
+              player.mesh.position.y = fromPos.y + 0.30 + Math.sin(t * Math.PI * 5) * 0.12;
+            } else {
+              const perp = new THREE.Vector3(-(toPos.z - fromPos.z), 0, toPos.x - fromPos.x).normalize();
+              player.mesh.position.addScaledVector(perp, Math.sin(t * Math.PI * 4) * 0.35 * Math.sin(t * Math.PI));
+              player.mesh.position.y = fromPos.y + Math.sin(t * Math.PI) * 0.24;
+            }
+            if (t < 1) requestAnimationFrame(step);
+            else {
+              player.tile = targetTile;
+              player.mesh.position.copy(toPos);
+              resolve();
+            }
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      const elSideLadder = document.getElementById('side-anim-ladder');
+      const elSideSnake = document.getElementById('side-anim-snake');
+
+      async function triggerLadderPopup(player, fromT, toT) {
+        document.getElementById('side-ladder-text').textContent = `${player.name} naik dari Kotak ${fromT} ke ${toT}!`;
+        elSideLadder.classList.add('show');
+        AudioEngine.playLadderCheer();
+        spawnRibbons(70, false);
+        await glidePawnSmooth(player, toT, true);
+        await sleep(1050);
+        elSideLadder.classList.remove('show');
+      }
+
+      async function triggerSnakePopup(player, fromT, toT) {
+        document.getElementById('side-snake-text').textContent = `${player.name} meluncur dari Kotak ${fromT} ke ${toT}!`;
+        elSideSnake.classList.add('show');
+        document.body.classList.add('shaking');
+        AudioEngine.playSnakeHuuu();
+        setTimeout(() => document.body.classList.remove('shaking'), 450);
+        await glidePawnSmooth(player, toT, false);
+        await sleep(1050);
+        elSideSnake.classList.remove('show');
+      }
+
+      async function handleVictory(winner) {
+        gameState.screen = 'victory';
+        gameState.winner = winner;
+        gameState.busy = true;
+        AudioEngine.playVictory();
+        spawnRibbons(110, false);
+
+        const t100 = tileToWorld(100);
+        winnerPedestal.position.set(t100.x, 0.28, t100.z);
+        winnerPedestal.visible = true;
+        winner.mesh.position.set(t100.x, 0.56, t100.z);
+
+        const pt = PAWN_TYPES.find((x) => x.id === winner.pawn) || PAWN_TYPES[0];
+        const efficiencyScore = Math.max(250, 2000 - winner.turns * 25 + winner.ladders * 120);
+
+        cancelBotTimer();
+        document.getElementById('vic-pawn-icon').textContent = pt.icon;
+        document.getElementById('vic-winner-name').textContent = `${winner.isBot ? '🤖 ' : ''}${winner.name} MENANG!`;
+        document.getElementById('vic-subtitle').textContent = winner.isBot
+          ? `${winner.name} (${pt.fullName}) mencapai Kotak 100 lebih dulu! Ayo coba balas lagi!`
+          : `Selamat! ${pt.fullName} milik ${winner.name} menaklukkan Kotak 100!`;
+        document.getElementById('vic-turns').textContent = String(winner.turns);
+        document.getElementById('vic-ladders').textContent = String(winner.ladders);
+        document.getElementById('vic-score').textContent = efficiencyScore.toLocaleString('id-ID');
+
+        elHud.classList.add('hidden');
+        elVictory.classList.remove('hidden');
+        if (winner.isBot) {
+          elVicLbStatus.textContent = '🤖 Bot yang menang kali ini. Menangkan pertandingan agar skormu masuk Top 10 Global!';
+        } else {
+          submitPortalScore(efficiencyScore);
+        }
+      }
+
+      async function executeTurn() {
+        if (gameState.busy || gameState.screen !== 'playing') return;
+        const player = gameState.players[gameState.turnIdx];
+        if (!player) return;
+
+        cancelBotTimer();
+        const sid = gameState.sessionId;
+        gameState.busy = true;
+        btnRollDice.disabled = true;
+        player.turns += 1;
+
+        const roll = 1 + Math.floor(Math.random() * 6);
+        showToast(`${player.isBot ? '🤖 ' : ''}${player.name} melempar dadu...`, 900);
+        await animateDieRoll(roll);
+        if (gameState.sessionId !== sid || gameState.screen !== 'playing') return;
+        showToast(`🎲 ${player.name} mendapat angka ${roll}!`, 1500);
+        await sleep(300);
+        if (gameState.sessionId !== sid || gameState.screen !== 'playing') return;
+
+        const targetTile = Math.min(100, player.tile + roll);
+        for (let stepTile = player.tile + 1; stepTile <= targetTile; stepTile++) {
+          await hopPawnToTile(player, stepTile, stepTile);
+          if (gameState.sessionId !== sid || gameState.screen !== 'playing') return;
+          updateHudPlayers();
+          await sleep(55);
+          if (gameState.sessionId !== sid || gameState.screen !== 'playing') return;
+        }
+
+        if (LADDER_MAP[player.tile]) {
+          player.ladders += 1;
+          await triggerLadderPopup(player, player.tile, LADDER_MAP[player.tile]);
+          if (gameState.sessionId !== sid || gameState.screen !== 'playing') return;
+          updateHudPlayers();
+        } else if (SNAKE_MAP[player.tile]) {
+          player.snakes += 1;
+          await triggerSnakePopup(player, player.tile, SNAKE_MAP[player.tile]);
+          if (gameState.sessionId !== sid || gameState.screen !== 'playing') return;
+          updateHudPlayers();
+        }
+
+        gameState.players.forEach(placePawnAtTile);
+
+        if (player.tile >= 100) {
+          await handleVictory(player);
+          return;
+        }
+
+        if (roll === 6) {
+          showToast(`🔥 Angka 6! ${player.name} dapat lemparan bonus!`, 1700);
+        } else {
+          gameState.turnIdx = (gameState.turnIdx + 1) % gameState.players.length;
+        }
+
+        gameState.busy = false;
+        updateHudPlayers();
+        maybeRunBotTurn();
+      }
+
+      function maybeRunBotTurn() {
+        cancelBotTimer();
+        const cur = gameState.players[gameState.turnIdx];
+        const sid = gameState.sessionId;
+        if (gameState.screen === 'playing' && cur && cur.isBot && !gameState.busy) {
+          botTurnTimer = setTimeout(() => {
+            botTurnTimer = null;
+            if (gameState.sessionId === sid && gameState.screen === 'playing' && gameState.players[gameState.turnIdx] === cur && !gameState.busy) {
+              executeTurn();
+            }
+          }, 900);
+        }
+      }
+
+      // =====================================================================
+      // 9. CONTROLS, PINCH-TO-ZOOM (CUBIT ZOOM IN/OUT) & LEADERBOARD BRIDGE
+      // =====================================================================
+      document.getElementById('btn-start-game').addEventListener('click', startGame);
+      btnRollDice.addEventListener('click', executeTurn);
+
+      document.getElementById('btn-hud-cam').addEventListener('click', (e) => {
+        AudioEngine.playClick();
+        gameState.camMode = gameState.camMode === 'dynamic' ? 'overview' : 'dynamic';
+        gameState.zoomScale = 1.0;
+        e.currentTarget.textContent = gameState.camMode === 'dynamic' ? '🎥 Dinamis' : '🗺️ Papan';
+        showToast(gameState.camMode === 'dynamic' ? 'Kamera Dinamis • Cubit layar untuk zoom' : 'Kamera Papan Penuh • Cubit layar untuk zoom');
+      });
+
+      document.getElementById('btn-hud-audio').addEventListener('click', (e) => {
+        const on = AudioEngine.toggle();
+        e.currentTarget.textContent = on ? '🔊' : '🔇';
+        showToast(on ? 'Musik & efek suara aktif' : 'Suara dimatikan');
+      });
+
+      document.getElementById('btn-hud-menu').addEventListener('click', () => {
+        cancelBotTimer();
+        gameState.sessionId += 1;
+        AudioEngine.playClick();
+        AudioEngine.stopBgm();
+        gameState.screen = 'setup';
+        gameState.busy = false;
+        elHud.classList.add('hidden');
+        elVictory.classList.add('hidden');
+        elSetup.classList.remove('hidden');
+        renderSetupUI();
+      });
+
+      document.getElementById('btn-vic-rematch').addEventListener('click', startGame);
+      document.getElementById('btn-vic-setup').addEventListener('click', () => {
+        cancelBotTimer();
+        gameState.sessionId += 1;
+        AudioEngine.playClick();
+        gameState.screen = 'setup';
+        gameState.busy = false;
+        elVictory.classList.add('hidden');
+        elSetup.classList.remove('hidden');
+        renderSetupUI();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (gameState.screen === 'playing' && (e.code === 'Space' || e.code === 'Enter')) {
+          if (!gameState.busy && gameState.players[gameState.turnIdx] && !gameState.players[gameState.turnIdx].isBot) {
+            e.preventDefault();
+            executeTurn();
+          }
+        }
+      });
+
+      // Multi-touch Pinch-to-Zoom (Cubit Zoom In & Zoom Out) + Single-finger Drag Orbit + Wheel Zoom
+      let dragging = false, lastX = 0, pinchStartDist = 0, pinchStartScale = 1.0;
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          dragging = false;
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartScale = gameState.zoomScale;
+        } else if (e.touches.length === 1) {
+          dragging = true;
+          lastX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const curDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = pinchStartDist / Math.max(20, curDist);
+          gameState.zoomScale = Math.max(0.55, Math.min(1.65, pinchStartScale * ratio));
+        } else if (e.touches.length === 1 && dragging) {
+          const dx = e.touches[0].clientX - lastX;
+          lastX = e.touches[0].clientX;
+          gameState.userYawOffset = Math.max(-0.9, Math.min(0.9, gameState.userYawOffset + dx * 0.005));
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', () => { dragging = false; pinchStartDist = 0; }, { passive: true });
+
+      // Mouse drag & wheel zoom for desktop
+      canvas.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        gameState.userYawOffset = Math.max(-0.9, Math.min(0.9, gameState.userYawOffset + dx * 0.005));
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        gameState.zoomScale = Math.max(0.55, Math.min(1.65, gameState.zoomScale + e.deltaY * 0.0008));
+      }, { passive: false });
+
+      // Portal Leaderboard Bridge
+      let portalUser = null;
+      const elVicLbStatus = document.getElementById('vic-lb-status');
+
+      function openPortalLeaderboard() {
+        AudioEngine.playClick();
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'KRAMOS_OPEN_LEADERBOARD', gameId: 'ular-tangga' }, '*');
+        } else {
+          showToast('Buka lewat portal kramosgproject.github.io untuk Top 10 Global.');
+        }
+      }
+      document.getElementById('btn-setup-lb').addEventListener('click', openPortalLeaderboard);
+      document.getElementById('btn-vic-lb').addEventListener('click', openPortalLeaderboard);
+
+      function submitPortalScore(scoreVal) {
+        if (window.parent && window.parent !== window) {
+          elVicLbStatus.textContent = portalUser ? '⏳ Menyimpan skor ke Leaderboard Global...' : '🔒 Login Google di portal agar skor kemenanganmu masuk Top 10 Global!';
+          window.parent.postMessage({
+            type: 'KRAMOS_SUBMIT_SCORE',
+            gameId: 'ular-tangga',
+            score: scoreVal,
+            unit: 'pts'
+          }, '*');
+        } else {
+          elVicLbStatus.textContent = '🏆 Mainkan lewat portal kramosgproject.github.io untuk Top 10 Global.';
+        }
+      }
+
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'KRAMOS_AUTH_STATE') {
+          portalUser = d.user || null;
+        } else if (d.type === 'KRAMOS_SCORE_SAVED' && d.gameId === 'ular-tangga') {
+          if (d.saved) {
+            elVicLbStatus.textContent = d.isNewBest
+              ? `🏆 Rekor baru ${Number(d.score).toLocaleString('id-ID')} pts masuk Leaderboard Global!`
+              : `✅ Login sebagai ${d.displayName || 'Pemain'}. Rekor globalmu: ${Number(d.bestScore).toLocaleString('id-ID')} pts.`;
+          } else if (d.reason === 'not_logged_in') {
+            elVicLbStatus.textContent = '🔒 Belum login Google. Klik Top 10 atau tombol Masuk di atas!';
+          }
+        }
+      });
+
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'KRAMOS_GAME_READY', gameId: 'ular-tangga' }, '*');
+      }
+
+      // =====================================================================
+      // 10. SMOOTH 60 FPS RENDER LOOP
+      // =====================================================================
+      const camTarget = new THREE.Vector3(0, 0, 0);
+      const desiredCamPos = new THREE.Vector3(0, 16, 16);
+      const desiredLookAt = new THREE.Vector3(0, 0, 0);
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t = now * 0.001;
+
+        planePropellers.forEach((p) => { p.rotation.z += 0.38; });
+        snakeTongues.forEach((tg, idx) => { tg.scale.z = 0.65 + Math.sin(t * 9 + idx) * 0.45; });
+        dustPoints.rotation.y = t * 0.025;
+
+        if (gameState.screen === 'setup') {
+          const ang = t * 0.22;
+          desiredCamPos.set(Math.sin(ang) * 16.5, 13.0, Math.cos(ang) * 16.5);
+          desiredLookAt.set(0, 0.2, 0);
+        } else if (gameState.screen === 'victory' && gameState.winner) {
+          const wp = gameState.winner.mesh.position;
+          gameState.winner.mesh.rotation.y = t * 1.6;
+          gameState.winner.mesh.position.y = 0.56 + Math.sin(t * 4) * 0.14;
+          const ang = t * 0.85;
+          desiredCamPos.set(wp.x + Math.sin(ang) * 4.2, wp.y + 2.5, wp.z + Math.cos(ang) * 4.2);
+          desiredLookAt.set(wp.x, wp.y + 0.4, wp.z);
+          activePawnLight.position.set(wp.x, wp.y + 1.8, wp.z);
+        } else {
+          const cur = gameState.players[gameState.turnIdx];
+          if (cur) {
+            const pPos = cur.mesh.position;
+            activePawnLight.position.set(pPos.x, pPos.y + 1.8, pPos.z);
+            activePawnLight.color.set(cur.color);
+
+            const isPortrait = window.innerHeight > window.innerWidth;
+            const yaw = gameState.userYawOffset;
+            const zScale = gameState.zoomScale;
+
+            if (gameState.camMode === 'overview') {
+              // Wider board overview + pinch zoom support
+              const dist = (isPortrait ? 23.5 : 17.8) * zScale;
+              const h = (isPortrait ? 21.5 : 16.2) * zScale;
+              desiredCamPos.set(Math.sin(yaw) * dist, h, Math.cos(yaw) * dist);
+              desiredLookAt.set(0, 0, 0.2);
+            } else {
+              // Pulled-back dynamic camera + pinch zoom support
+              const dist = (isPortrait ? 13.5 : 10.8) * zScale;
+              const h = (isPortrait ? 11.8 : 9.4) * zScale;
+              desiredCamPos.set(
+                pPos.x * 0.65 + Math.sin(yaw) * dist,
+                h,
+                pPos.z * 0.65 + Math.cos(yaw) * dist
+              );
+              desiredLookAt.set(pPos.x * 0.80, 0.35, pPos.z * 0.80);
+            }
+          }
+        }
+
+        camera.position.lerp(desiredCamPos, 0.08);
+        camTarget.lerp(desiredLookAt, 0.09);
+        camera.lookAt(camTarget);
+
+        renderer.render(scene, camera);
+        updateAndDrawFx();
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        resizeFx();
+      });
+
+      window.onload = () => {
+        resizeFx();
+        renderSetupUI();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
