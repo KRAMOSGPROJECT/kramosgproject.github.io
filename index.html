@@ -918,6 +918,22 @@
             'HP / Sentuh: Pilih 2–4 pemain, atur nama, pion & warna, lalu ketuk tombol 🎲 LEMPAR saat giliranmu. Geser layar untuk memutar sudut pandang.',
             'Keyboard: Tekan Spasi atau Enter untuk melempar dadu 3D.'
           ]
+        },
+        {
+          id: 'minimix-arcade',
+          number: '04',
+          title: 'KRAMOS G PROJECT MiniMix Arcade',
+          genre: 'Aksi',
+          status: 'released',
+          version: 'v1.0',
+          aspect: 'phone',
+          path: 'games/minimix-arcade.html',
+          cover: 'assets/cover-minimix-arcade.jpg',
+          description: 'Koleksi 6 mini-game arcade dalam satu layar: Whac-A-Mole (8 lubang), Tangkap Buah (16 buah & 4 bom zonk), Flappy Bird, Brick Breaker, Tic Tac Toe Neon, dan Penalty Shootout Mini (Lawan Bot / 2 Pemain) dengan Total Skor Arcade ke Top 10 Global.',
+          controls: [
+            'HP / Sentuh: Ketuk untuk memukul tikus, mengepakkan sayap, atau pilih kotak X/O; geser jari untuk menggerakkan keranjang & papan Brick Breaker.',
+            'Keyboard: Panah Kiri/Kanan atau A/D untuk menggeser keranjang/papan, Spasi/Atas untuk terbang di Flappy Bird.'
+          ]
         }
       ];
 
@@ -951,7 +967,7 @@
 
       function saveApprovedGames(games) {
         try {
-          const extra = games.filter((g) => g.id !== 'endless-driving' && g.id !== 'cyber-runner' && g.id !== 'ular-tangga');
+          const extra = games.filter((g) => g.id !== 'endless-driving' && g.id !== 'cyber-runner' && g.id !== 'ular-tangga' && g.id !== 'minimix-arcade');
           localStorage.setItem('kramos_approved_games', JSON.stringify(extra));
         } catch (e) {}
       }
