@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KRAMOS G PROJECT GAMES COLLECTION</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -277,15 +280,29 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-open-leaderboard-nav" type="button" class="magnetic-btn btn-light px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl font-bold text-xs cursor-pointer" data-strength="0.26" title="Leaderboard Global Top 10">
+          <span class="mag-inner"><span>🏆</span><span class="hidden lg:inline">Top 10</span></span>
+        </button>
+        <button id="btn-google-auth" type="button" class="magnetic-btn btn-light px-2.5 sm:px-3.5 h-9 sm:h-10 rounded-xl font-bold text-xs cursor-pointer flex items-center gap-1.5" data-strength="0.26" title="Masuk dengan Akun Google">
+          <span class="mag-inner flex items-center gap-1.5" id="google-auth-label">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.27-2.09 3.56-5.17 3.56-8.81z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.76H1.41v3.09A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.41 14.33A7.22 7.22 0 0 1 5.03 12c0-.81.14-1.6.38-2.33V6.58H1.41a12 12 0 0 0 0 10.84l4-3.09z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.41 6.58l4 3.09A7.16 7.16 0 0 1 12 4.75z"/>
+            </svg>
+            <span class="hidden sm:inline">Masuk</span>
+          </span>
+        </button>
         <button id="btn-sound-toggle" type="button" class="magnetic-btn btn-light w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-sm cursor-pointer" data-strength="0.26" aria-label="Suara UI" title="Suara UI">
           <span class="mag-inner" id="sound-icon">🔊</span>
         </button>
-        <button id="btn-open-owner" type="button" class="magnetic-btn btn-light relative px-2.5 sm:px-3.5 h-9 sm:h-10 rounded-xl font-bold text-xs cursor-pointer" data-strength="0.26" title="Panel Persetujuan Pemilik">
-          <span class="mag-inner"><span>🔒</span><span class="hidden sm:inline">Pemilik</span></span>
+        <button id="btn-open-owner" type="button" class="magnetic-btn btn-light relative px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl font-bold text-xs cursor-pointer" data-strength="0.26" title="Panel Persetujuan Pemilik">
+          <span class="mag-inner"><span>🔒</span><span class="hidden lg:inline">Pemilik</span></span>
           <span id="owner-pending-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
         </button>
-        <button id="btn-open-submit-modal" type="button" class="magnetic-btn btn-amber px-3 sm:px-4 h-9 sm:h-10 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer" data-strength="0.28">
-          <span class="mag-inner"><span>＋</span><span class="hidden sm:inline">Ajukan Game</span><span class="sm:hidden">Ajukan</span></span>
+        <button id="btn-open-submit-modal" type="button" class="magnetic-btn btn-amber px-2.5 sm:px-3.5 h-9 sm:h-10 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer" data-strength="0.28">
+          <span class="mag-inner"><span>＋</span><span class="hidden md:inline">Ajukan Game</span><span class="md:hidden">Ajukan</span></span>
         </button>
       </div>
     </div>
@@ -498,6 +515,9 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-player-leaderboard" type="button" class="magnetic-btn btn-light px-2.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold text-amber-700 cursor-pointer" data-strength="0.24" title="Lihat Leaderboard Top 10 Game Ini">
+          <span class="mag-inner">🏆 <span class="hidden sm:inline">Top 10</span></span>
+        </button>
         <button id="btn-player-mode" type="button" class="magnetic-btn btn-light px-3 py-2 rounded-xl text-xs font-bold cursor-pointer hidden sm:inline-flex" data-strength="0.24" title="Ganti Rasio Layar">
           <span class="mag-inner" id="player-mode-label">📱 Mode HP</span>
         </button>
@@ -513,6 +533,112 @@
     <div class="flex-1 flex items-center justify-center p-0 sm:p-4 overflow-hidden">
       <div id="player-stage" class="mode-phone w-full overflow-hidden bg-black relative transition-all duration-300">
         <iframe id="game-frame" title="Game Player" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GUEST LOGIN WELCOME POP-UP ==================== -->
+  <div id="guest-login-modal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xl">
+      <div class="px-6 pt-6 pb-4 bg-gradient-to-br from-amber-50 via-white to-sky-50 border-b border-slate-100 relative">
+        <button id="btn-guest-close-x" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/90 border border-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs cursor-pointer" aria-label="Tutup">✕</button>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold mb-3">
+          <span>🎮</span><span>Mode Tamu (Belum Login)</span>
+        </div>
+        <h3 class="text-xl font-black text-slate-900 leading-tight">Masuk dengan Google Sebelum Bermain!</h3>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+          Login sekali dengan akun Google gratis agar semua pencapaianmu di <strong>KRAMOS G PROJECT</strong> tidak hilang.
+        </p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="space-y-2.5">
+          <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base shrink-0">💾</div>
+            <div>
+              <div class="text-xs sm:text-sm font-black text-slate-900">Simpan Progres &amp; Rekor Skor Otomatis</div>
+              <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-snug">Skor tertinggi dan capaian jarakmu tersimpan aman di akun Google, tetap ada meski ganti HP atau hapus cache.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base shrink-0">🏆</div>
+            <div>
+              <div class="text-xs sm:text-sm font-black text-slate-900">Masuk Leaderboard Top 10 Global</div>
+              <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-snug">Nama dan foto profilmu bisa bersaing dan tampil di papan peringkat 10 besar di setiap game.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-1">
+          <button id="btn-guest-google-login" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2.5 cursor-pointer transition-colors">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.27-2.09 3.56-5.17 3.56-8.81z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.76H1.41v3.09A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.41 14.33A7.22 7.22 0 0 1 5.03 12c0-.81.14-1.6.38-2.33V6.58H1.41a12 12 0 0 0 0 10.84l4-3.09z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.41 6.58l4 3.09A7.16 7.16 0 0 1 12 4.75z"/>
+            </svg>
+            <span>Masuk dengan Akun Google</span>
+          </button>
+          <button id="btn-guest-continue" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-colors">
+            Lanjut sebagai Tamu (Skor tidak masuk Leaderboard)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL TOP 10 LEADERBOARD MODAL ==================== -->
+  <div id="leaderboard-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-amber-50 via-white to-sky-50 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-lg shadow-sm shrink-0">🏆</div>
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-black text-slate-900 truncate">Leaderboard Top 10 Global</h3>
+            <p id="lb-game-subtitle" class="text-xs text-slate-600 font-semibold truncate">KRAMOS G PROJECT</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-lb-refresh" type="button" class="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-sm cursor-pointer" title="Segarkan Peringkat">↻</button>
+          <button id="btn-lb-close" type="button" class="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-sm cursor-pointer" aria-label="Tutup">✕</button>
+        </div>
+      </div>
+
+      <div id="lb-game-tabs" class="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center gap-2 overflow-x-auto"></div>
+
+      <div id="lb-auth-banner" class="px-5 py-3 bg-amber-50/90 border-b border-amber-200 flex items-center justify-between gap-3">
+        <div class="text-xs text-amber-900 font-semibold leading-snug" id="lb-auth-text">
+          Login dengan akun Google agar namamu dan skor tertinggimu masuk ke Top 10 Global!
+        </div>
+        <button id="btn-lb-google-login" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 cursor-pointer">
+          Masuk Google
+        </button>
+      </div>
+
+      <div id="lb-list" class="p-4 sm:p-5 space-y-2 overflow-y-auto flex-1 min-h-[220px]"></div>
+
+      <div id="lb-my-rank-bar" class="px-5 py-3 border-t border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
+        <span id="lb-my-rank-text">Skor terbaikmu akan otomatis diperbarui saat selesai bermain.</span>
+        <span class="text-[11px] font-extrabold text-amber-600 uppercase">Global Live</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ACCOUNT MODAL (GOOGLE PROFILE & LOGOUT) ==================== -->
+  <div id="account-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xl p-6 text-center space-y-4">
+      <div class="flex flex-col items-center">
+        <img id="acct-avatar" src="" alt="Avatar" class="w-16 h-16 rounded-full border-2 border-amber-400 shadow-md object-cover bg-slate-100" />
+        <h3 id="acct-name" class="mt-3 text-lg font-black text-slate-900">Pemain</h3>
+        <p id="acct-email" class="text-xs text-slate-500 font-medium"></p>
+        <span class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-extrabold">✓ Aktif di Leaderboard Global</span>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Setiap kali kamu mencetak rekor baru di game mana pun dalam koleksi <strong>KRAMOS G PROJECT</strong>, skor tertinggimu otomatis masuk ke Top 10 Global masing-masing game.
+      </p>
+      <div class="flex items-center gap-2 pt-1">
+        <button id="btn-acct-logout" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-extrabold text-xs hover:bg-rose-100 cursor-pointer">Keluar Akun</button>
+        <button id="btn-acct-close" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white font-extrabold text-xs hover:bg-slate-800 cursor-pointer">Tutup</button>
       </div>
     </div>
   </div>
@@ -730,6 +856,22 @@
             'HP / Sentuh: Tombol Kiri/Kanan, Gas, Rem, serta dock kanan (POV, Lampu, Wiper, Klakson).',
             'Keyboard: A/D atau Panah untuk belok, W Gas, S Rem, C/V ganti POV, L Lampu, X Wiper, H Klakson.'
           ]
+        },
+        {
+          id: 'cyber-runner',
+          number: '02',
+          title: 'KRAMOS G PROJECT Cyber Runner',
+          genre: 'Aksi',
+          status: 'released',
+          version: 'v1.0',
+          aspect: 'phone',
+          path: 'games/cyber-runner.html',
+          cover: 'assets/cover-cyber-runner.jpg',
+          description: 'Game aksi lari 3D di atas atap gedung cyber 3 jalur dengan 4 karakter ninja 3D, lompat & slide hindari laser, tebas drone dengan katana slow-motion, 4 power-up, dan cuaca dinamis Pagi/Sore/Malam + hujan acak tiap 250 meter.',
+          controls: [
+            'HP / Sentuh: Geser (Swipe) Kiri/Kanan/Atas/Bawah atau tombol arah + tombol ⚡ TEBAS untuk menebas drone.',
+            'Keyboard: A/D atau Panah pindah jalur, W/↑/Spasi lompat, S/↓ slide, F/Shift tebas katana.'
+          ]
         }
       ];
 
@@ -763,7 +905,7 @@
 
       function saveApprovedGames(games) {
         try {
-          const extra = games.filter((g) => g.id !== 'endless-driving');
+          const extra = games.filter((g) => g.id !== 'endless-driving' && g.id !== 'cyber-runner');
           localStorage.setItem('kramos_approved_games', JSON.stringify(extra));
         } catch (e) {}
       }
@@ -988,6 +1130,9 @@
                 <button type="button" data-play-id="${game.id}" class="magnetic-btn btn-amber flex-1 py-2.5 px-4 rounded-xl text-xs font-black cursor-pointer" data-strength="0.26">
                   <span class="mag-inner"><span>▶</span><span>Mainkan</span></span>
                 </button>
+                <button type="button" data-lb-id="${game.id}" class="magnetic-btn btn-light px-3 h-10 rounded-xl text-xs font-extrabold text-amber-700 cursor-pointer" data-strength="0.26" title="Leaderboard Top 10">
+                  <span class="mag-inner">🏆</span>
+                </button>
                 <button type="button" data-detail-id="${game.id}" class="magnetic-btn btn-light w-10 h-10 rounded-xl text-xs font-bold cursor-pointer" data-strength="0.26" aria-label="Info Game">
                   <span class="mag-inner">ℹ️</span>
                 </button>
@@ -1001,6 +1146,12 @@
           btn.addEventListener('click', () => {
             const g = state.games.find((item) => item.id === btn.dataset.playId);
             if (g) openPlayer(g);
+          });
+        });
+
+        gamesGrid.querySelectorAll('[data-lb-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openLeaderboardModal(btn.dataset.lbId);
           });
         });
 
@@ -1049,7 +1200,8 @@
         }
         if (game.path) {
           gameFrame.removeAttribute('srcdoc');
-          gameFrame.src = game.path;
+          const sep = game.path.includes('?') ? '&' : '?';
+          gameFrame.src = game.path + sep + 'v=' + Date.now();
         }
       }
 
@@ -1482,6 +1634,446 @@ Mohon ditinjau dan disetujui ya!`;
         renderGames();
         refreshInteractiveEffects();
       };
+
+        // =====================================================================
+        // FIREBASE GOOGLE AUTH & GLOBAL TOP 10 LEADERBOARD (PER GAME)
+        // =====================================================================
+        const FIREBASE_CONFIG = {
+          apiKey: "AIzaSyBNsulZGYkuQohYeIeOGmgNOjgSW4dBOZc",
+          authDomain: "kramos-g-project.firebaseapp.com",
+          projectId: "kramos-g-project",
+          storageBucket: "kramos-g-project.firebasestorage.app",
+          messagingSenderId: "670668478268",
+          appId: "1:670668478268:web:41d3bc6f2cead4b8ee3039",
+          measurementId: "G-XPR087PEBJ"
+        };
+
+        let fbAuth = null;
+        let fbDb = null;
+        let currentUser = null;
+        let activeLbGameId = 'endless-driving';
+        let authResolved = false;
+        let guestPopupDismissed = false;
+        const guestLoginModal = document.getElementById('guest-login-modal');
+
+        function openGuestLoginModal() {
+          if (currentUser || guestPopupDismissed || !guestLoginModal) return;
+          guestLoginModal.classList.remove('hidden');
+          guestLoginModal.classList.add('flex');
+        }
+
+        function closeGuestLoginModal(markDismissed) {
+          if (markDismissed) guestPopupDismissed = true;
+          if (!guestLoginModal) return;
+          guestLoginModal.classList.add('hidden');
+          guestLoginModal.classList.remove('flex');
+        }
+
+        document.getElementById('btn-guest-close-x').addEventListener('click', () => closeGuestLoginModal(true));
+        document.getElementById('btn-guest-continue').addEventListener('click', () => closeGuestLoginModal(true));
+        document.getElementById('btn-guest-google-login').addEventListener('click', async () => {
+          await triggerGoogleLogin();
+          if (currentUser) closeGuestLoginModal(true);
+        });
+
+        const btnGoogleAuth = document.getElementById('btn-google-auth');
+        const googleAuthLabel = document.getElementById('google-auth-label');
+        const lbModal = document.getElementById('leaderboard-modal');
+        const lbGameTabs = document.getElementById('lb-game-tabs');
+        const lbGameSubtitle = document.getElementById('lb-game-subtitle');
+        const lbAuthBanner = document.getElementById('lb-auth-banner');
+        const lbAuthText = document.getElementById('lb-auth-text');
+        const btnLbGoogleLogin = document.getElementById('btn-lb-google-login');
+        const lbList = document.getElementById('lb-list');
+        const lbMyRankText = document.getElementById('lb-my-rank-text');
+        const acctModal = document.getElementById('account-modal');
+
+        function initFirebase() {
+          try {
+            if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+              if (!firebase.apps.length) {
+                firebase.initializeApp(FIREBASE_CONFIG);
+              }
+              fbAuth = firebase.auth();
+              fbDb = firebase.firestore();
+              fbAuth.onAuthStateChanged((user) => {
+                authResolved = true;
+                currentUser = user || null;
+                updateAuthUI();
+                if (currentUser) {
+                  closeGuestLoginModal(false);
+                } else if (!guestPopupDismissed) {
+                  openGuestLoginModal();
+                }
+                broadcastAuthToGame();
+                if (!lbModal.classList.contains('hidden')) {
+                  loadLeaderboard(activeLbGameId);
+                }
+              });
+            }
+          } catch (err) {
+            console.warn('Firebase init skipped:', err);
+          }
+          setTimeout(() => {
+            if (!authResolved && !currentUser && !guestPopupDismissed) {
+              openGuestLoginModal();
+            }
+          }, 900);
+        }
+
+        function escapeHtmlSafe(str) {
+          return String(str || '').replace(/[&<>"']/g, (m) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+          }[m]));
+        }
+
+        function getScoreUnitForGame(gameId) {
+          if (gameId === 'endless-driving') return 'm';
+          if (gameId === 'cyber-runner') return 'pts';
+          return 'pts';
+        }
+
+        function formatGameScore(score, unit) {
+          const num = Number(score || 0).toLocaleString('id-ID');
+          return unit ? `${num} ${unit}` : num;
+        }
+
+        function updateAuthUI() {
+          if (currentUser) {
+            const shortName = (currentUser.displayName || 'Pemain').split(' ')[0];
+            const avatarHtml = currentUser.photoURL
+              ? `<img src="${escapeHtmlSafe(currentUser.photoURL)}" alt="" class="w-5 h-5 rounded-full object-cover border border-amber-400" referrerpolicy="no-referrer" />`
+              : `<span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center">${escapeHtmlSafe(shortName.charAt(0).toUpperCase())}</span>`;
+            googleAuthLabel.innerHTML = `${avatarHtml}<span class="hidden sm:inline max-w-[82px] truncate text-slate-900">${escapeHtmlSafe(shortName)}</span>`;
+            btnGoogleAuth.title = `Akun: ${currentUser.displayName || currentUser.email}`;
+            lbAuthBanner.classList.add('hidden');
+          } else {
+            googleAuthLabel.innerHTML = `
+              <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.27-2.09 3.56-5.17 3.56-8.81z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.76H1.41v3.09A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.41 14.33A7.22 7.22 0 0 1 5.03 12c0-.81.14-1.6.38-2.33V6.58H1.41a12 12 0 0 0 0 10.84l4-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.41 6.58l4 3.09A7.16 7.16 0 0 1 12 4.75z"/>
+              </svg>
+              <span class="hidden sm:inline">Masuk</span>`;
+            btnGoogleAuth.title = 'Masuk dengan Akun Google';
+            lbAuthBanner.classList.remove('hidden');
+            lbAuthText.textContent = 'Login dengan akun Google agar namamu dan skor tertinggimu masuk ke Top 10 Global!';
+          }
+        }
+
+        async function broadcastAuthToGame() {
+          let cloudBest = 0;
+          const activeId = state.activeGame ? state.activeGame.id : null;
+          if (currentUser && fbDb && activeId) {
+            try {
+              const docSnap = await fbDb.collection('leaderboards').doc(activeId).collection('scores').doc(currentUser.uid).get();
+              if (docSnap.exists) {
+                cloudBest = Number((docSnap.data() || {}).score || 0);
+              }
+            } catch (e) {}
+          }
+          try {
+            if (gameFrame && gameFrame.contentWindow) {
+              gameFrame.contentWindow.postMessage({
+                type: 'KRAMOS_AUTH_STATE',
+                gameId: activeId,
+                cloudBestScore: cloudBest,
+                user: currentUser ? {
+                  uid: currentUser.uid,
+                  displayName: currentUser.displayName || 'Pemain',
+                  photoURL: currentUser.photoURL || ''
+                } : null
+              }, '*');
+            }
+          } catch (e) {}
+        }
+
+        async function triggerGoogleLogin() {
+          if (!fbAuth) {
+            showToast('Login Google aktif penuh saat dibuka di kramosgproject.github.io');
+            return;
+          }
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          try {
+            const res = await fbAuth.signInWithPopup(provider);
+            if (res && res.user) {
+              showToast(`Selamat datang, ${res.user.displayName || 'Pemain'}!`);
+            }
+          } catch (err) {
+            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+              try {
+                await fbAuth.signInWithRedirect(provider);
+              } catch (e2) {
+                showToast('Login Google aktif penuh di domain kramosgproject.github.io');
+              }
+            } else if (err && err.code === 'auth/unauthorized-domain') {
+              showToast('Buka lewat https://kramosgproject.github.io/ untuk Login Google.');
+            } else if (err && err.code !== 'auth/popup-closed-by-user') {
+              showToast('Gagal login Google. Coba lagi sebentar.');
+            }
+          }
+        }
+
+        function openAccountModal() {
+          if (!currentUser) {
+            triggerGoogleLogin();
+            return;
+          }
+          document.getElementById('acct-avatar').src = currentUser.photoURL || DEFAULT_COVER;
+          document.getElementById('acct-name').textContent = currentUser.displayName || 'Pemain KRAMOS';
+          document.getElementById('acct-email').textContent = currentUser.email || '';
+          acctModal.classList.remove('hidden');
+          acctModal.classList.add('flex');
+        }
+
+        function closeAccountModal() {
+          acctModal.classList.add('hidden');
+          acctModal.classList.remove('flex');
+        }
+
+        btnGoogleAuth.addEventListener('click', () => {
+          if (currentUser) openAccountModal();
+          else triggerGoogleLogin();
+        });
+        btnLbGoogleLogin.addEventListener('click', triggerGoogleLogin);
+        document.getElementById('btn-acct-close').addEventListener('click', closeAccountModal);
+        document.getElementById('btn-acct-logout').addEventListener('click', async () => {
+          if (fbAuth) {
+            try { await fbAuth.signOut(); } catch (e) {}
+          }
+          closeAccountModal();
+          showToast('Berhasil keluar dari akun Google.');
+        });
+
+        function renderLeaderboardTabs() {
+          lbGameTabs.innerHTML = '';
+          state.games.forEach((g) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isActive = g.id === activeLbGameId;
+            btn.className = isActive
+              ? 'shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-black shadow-sm cursor-pointer'
+              : 'shrink-0 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer';
+            btn.textContent = `#${g.number} ${g.title.replace('KRAMOS G PROJECT ', '')}`;
+            btn.addEventListener('click', () => {
+              activeLbGameId = g.id;
+              renderLeaderboardTabs();
+              loadLeaderboard(g.id);
+            });
+            lbGameTabs.appendChild(btn);
+          });
+        }
+
+        async function loadLeaderboard(gameId) {
+          const gameObj = state.games.find((g) => g.id === gameId) || state.games[0];
+          const unit = getScoreUnitForGame(gameId);
+          lbGameSubtitle.textContent = gameObj ? `${gameObj.title} • Top 10 Global` : 'Top 10 Global';
+          lbList.innerHTML = `
+            <div class="py-10 text-center text-xs font-bold text-slate-500">
+              ⏳ Memuat Top 10 Global...
+            </div>`;
+
+          if (!fbDb) {
+            lbList.innerHTML = `
+              <div class="py-8 text-center space-y-2">
+                <div class="text-2xl">🏆</div>
+                <div class="text-sm font-black text-slate-800">Leaderboard Global Siap Aktif</div>
+                <p class="text-xs text-slate-500 max-w-xs mx-auto">Buka website di <strong>kramosgproject.github.io</strong> untuk terhubung ke database Firestore Top 10 secara langsung.</p>
+              </div>`;
+            return;
+          }
+
+          try {
+            const snap = await fbDb
+              .collection('leaderboards')
+              .doc(gameId)
+              .collection('scores')
+              .orderBy('score', 'desc')
+              .limit(10)
+              .get();
+
+            if (snap.empty) {
+              lbList.innerHTML = `
+                <div class="py-8 text-center space-y-2">
+                  <div class="text-3xl">👑</div>
+                  <div class="text-sm font-black text-slate-900">Belum Ada Skor di Game Ini</div>
+                  <p class="text-xs text-slate-500 max-w-xs mx-auto">Jadilah juara #1 Global pertama! Login Google lalu mainkan game ini sekarang.</p>
+                </div>`;
+              lbMyRankText.textContent = currentUser
+                ? `Login sebagai ${currentUser.displayName || 'Pemain'} • Belum ada skor di game ini.`
+                : 'Login Google dulu agar skormu masuk Top 10!';
+              return;
+            }
+
+            let html = '';
+            let myRankInTop10 = null;
+            let myTopScore = null;
+            let rank = 0;
+
+            snap.forEach((doc) => {
+              rank += 1;
+              const d = doc.data() || {};
+              const isMe = currentUser && doc.id === currentUser.uid;
+              if (isMe) {
+                myRankInTop10 = rank;
+                myTopScore = d.score;
+              }
+              const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+              const rankBadgeClass = rank === 1
+                ? 'bg-amber-400 text-slate-950'
+                : rank === 2
+                  ? 'bg-slate-300 text-slate-900'
+                  : rank === 3
+                    ? 'bg-orange-300 text-slate-950'
+                    : 'bg-slate-100 text-slate-600';
+              const rowClass = isMe
+                ? 'bg-amber-50 border-amber-300 ring-1 ring-amber-300/60'
+                : 'bg-white border-slate-200';
+              const displayName = escapeHtmlSafe(d.displayName || 'Pemain');
+              const avatar = d.photoURL
+                ? `<img src="${escapeHtmlSafe(d.photoURL)}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0" referrerpolicy="no-referrer" />`
+                : `<div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-black flex items-center justify-center shrink-0">${displayName.charAt(0).toUpperCase()}</div>`;
+              const scoreText = formatGameScore(d.score, d.unit || unit);
+
+              html += `
+                <div class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl border ${rowClass}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl ${rankBadgeClass} font-black text-xs flex items-center justify-center shrink-0">${medal}</span>
+                    ${avatar}
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-sm font-black text-slate-900 truncate flex items-center gap-1.5">
+                        <span class="truncate">${displayName}</span>
+                        ${isMe ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[9px] font-black uppercase">KAMU</span>' : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-xs sm:text-sm font-black text-amber-600 tabular-nums shrink-0">${scoreText}</div>
+                </div>`;
+            });
+
+            lbList.innerHTML = html;
+
+            if (currentUser) {
+              if (myRankInTop10) {
+                lbMyRankText.textContent = `Peringkatmu: #${myRankInTop10} Global (${formatGameScore(myTopScore, unit)})`;
+              } else {
+                try {
+                  const myDoc = await fbDb.collection('leaderboards').doc(gameId).collection('scores').doc(currentUser.uid).get();
+                  if (myDoc.exists) {
+                    const md = myDoc.data();
+                    lbMyRankText.textContent = `Rekor pribadimu: ${formatGameScore(md.score, md.unit || unit)} (kejar Top 10!)`;
+                  } else {
+                    lbMyRankText.textContent = `Login sebagai ${currentUser.displayName || 'Pemain'} • Belum ada skor di game ini.`;
+                  }
+                } catch (e) {
+                  lbMyRankText.textContent = `Login sebagai ${currentUser.displayName || 'Pemain'}`;
+                }
+              }
+            } else {
+              lbMyRankText.textContent = 'Login Google dulu agar namamu bisa masuk Top 10 Global.';
+            }
+          } catch (err) {
+            console.warn('Leaderboard fetch error:', err);
+            lbList.innerHTML = `
+              <div class="py-8 text-center space-y-2">
+                <div class="text-2xl">⚠️</div>
+                <div class="text-xs font-bold text-slate-700">Tidak bisa memuat papan peringkat saat ini.</div>
+                <p class="text-[11px] text-slate-500">Pastikan koneksi internet aktif dan Rules Firestore sudah dipublish.</p>
+              </div>`;
+          }
+        }
+
+        function openLeaderboardModal(gameId) {
+          activeLbGameId = gameId || (state.activeGame ? state.activeGame.id : (state.games[0] && state.games[0].id) || 'endless-driving');
+          renderLeaderboardTabs();
+          lbModal.classList.remove('hidden');
+          lbModal.classList.add('flex');
+          loadLeaderboard(activeLbGameId);
+        }
+
+        function closeLeaderboardModal() {
+          lbModal.classList.add('hidden');
+          lbModal.classList.remove('flex');
+        }
+
+        document.getElementById('btn-open-leaderboard-nav').addEventListener('click', () => openLeaderboardModal());
+        document.getElementById('btn-player-leaderboard').addEventListener('click', () => {
+          openLeaderboardModal(state.activeGame ? state.activeGame.id : 'endless-driving');
+        });
+        document.getElementById('btn-lb-close').addEventListener('click', closeLeaderboardModal);
+        document.getElementById('btn-lb-refresh').addEventListener('click', () => loadLeaderboard(activeLbGameId));
+
+        async function savePlayerScore(gameId, scoreVal, unit) {
+          const cleanScore = Math.max(0, Math.floor(Number(scoreVal) || 0));
+          if (!currentUser || !fbDb) {
+            try {
+              gameFrame.contentWindow.postMessage({
+                type: 'KRAMOS_SCORE_SAVED',
+                gameId,
+                saved: false,
+                reason: 'not_logged_in'
+              }, '*');
+            } catch (e) {}
+            return;
+          }
+          try {
+            const ref = fbDb.collection('leaderboards').doc(gameId).collection('scores').doc(currentUser.uid);
+            const existing = await ref.get();
+            const prevScore = existing.exists ? Number((existing.data() || {}).score || 0) : 0;
+            const isNewBest = cleanScore > prevScore;
+
+            if (isNewBest || !existing.exists) {
+              await ref.set({
+                uid: currentUser.uid,
+                displayName: currentUser.displayName || 'Pemain',
+                photoURL: currentUser.photoURL || '',
+                score: Math.max(cleanScore, prevScore),
+                unit: unit || getScoreUnitForGame(gameId),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
+            }
+
+            const finalBest = Math.max(cleanScore, prevScore);
+            if (isNewBest && cleanScore > 0) {
+              showToast(`🏆 Rekor baru ${formatGameScore(cleanScore, unit)} masuk Leaderboard Global!`);
+            }
+            try {
+              gameFrame.contentWindow.postMessage({
+                type: 'KRAMOS_SCORE_SAVED',
+                gameId,
+                saved: true,
+                isNewBest,
+                score: cleanScore,
+                bestScore: finalBest,
+                displayName: currentUser.displayName || 'Pemain'
+              }, '*');
+            } catch (e) {}
+          } catch (err) {
+            console.warn('Save score failed:', err);
+          }
+        }
+
+        window.addEventListener('message', (ev) => {
+          const d = ev.data;
+          if (!d || typeof d !== 'object') return;
+          if (d.type === 'KRAMOS_GAME_READY') {
+            broadcastAuthToGame();
+          } else if (d.type === 'KRAMOS_OPEN_LEADERBOARD') {
+            openLeaderboardModal(d.gameId);
+          } else if (d.type === 'KRAMOS_REQUEST_LOGIN') {
+            triggerGoogleLogin();
+          } else if (d.type === 'KRAMOS_SUBMIT_SCORE' && d.gameId) {
+            savePlayerScore(d.gameId, d.score, d.unit);
+          }
+        });
+
+        gameFrame.addEventListener('load', () => {
+          broadcastAuthToGame();
+        });
+
+        initFirebase();
     })();
   </script>
 </body>

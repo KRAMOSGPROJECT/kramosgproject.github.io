@@ -23,5 +23,21 @@ window.KRAMOS_GAMES = [
       'HP / Sentuh: Tombol Kiri/Kanan, Gas, Rem, serta dock kanan (POV, Lampu, Wiper, Klakson).',
       'Keyboard: A/D atau Panah untuk belok, W Gas, S Rem, C/V ganti POV, L Lampu, X Wiper, H Klakson.'
     ]
+  },
+  {
+    id: 'cyber-runner',
+    number: '02',
+    title: 'KRAMOS G PROJECT Cyber Runner',
+    genre: 'Aksi',
+    status: 'released',
+    version: 'v1.0',
+    aspect: 'phone',
+    path: 'games/cyber-runner.html',
+    cover: 'assets/cover-cyber-runner.jpg',
+    description: 'Game aksi lari 3D di atas atap gedung cyber 3 jalur dengan 4 karakter ninja 3D, lompat & slide hindari laser, tebas drone dengan katana slow-motion, 4 power-up, dan cuaca dinamis Pagi/Sore/Malam + hujan acak tiap 250 meter.',
+    controls: [
+      'HP / Sentuh: Geser (Swipe) Kiri/Kanan/Atas/Bawah atau tombol arah + tombol ⚡ TEBAS untuk menebas drone.',
+      'Keyboard: A/D atau Panah pindah jalur, W/↑/Spasi lompat, S/↓ slide, F/Shift tebas katana.'
+    ]
   }
 ];
