@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KRAMOS G PROJECT GAMES COLLECTION</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #f8fafc;
+      --bg-card: rgba(255, 255, 255, 0.90);
+      --border-soft: rgba(15, 23, 42, 0.09);
+      --accent-amber: #f59e0b;
+      --accent-sky: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: #0f172a;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 6%, rgba(56, 189, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.12), transparent 36%),
+        linear-gradient(180deg, #f8fafc 0%, #f1f5f9 60%, #e2e8f0 100%);
+      overflow-x: hidden;
+    }
+
+    #bg-particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .grid-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 82% 62% at 50% 15%, black 35%, transparent 100%);
+    }
+
+    /* Magnetic Button Physics */
+    .magnetic-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .magnetic-btn.is-magnet-active {
+      transition: transform 0.08s linear, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .magnetic-btn .mag-inner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .magnetic-btn.is-magnet-active .mag-inner {
+      transition: transform 0.08s linear;
+    }
+
+    /* Primary Button: Crisp Navy-Amber or Warm Amber */
+    .btn-primary {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.24) 50%, transparent 75%);
+      transform: translateX(-120%);
+      transition: transform 0.65s ease;
+      pointer-events: none;
+    }
+
+    .btn-primary:hover::after {
+      transform: translateX(120%);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 14px 30px -6px rgba(15, 23, 42, 0.55);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 24px -8px rgba(234, 88, 12, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .btn-amber::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.32) 50%, transparent 75%);
+      transform: translateX(-120%);
+      transition: transform 0.65s ease;
+      pointer-events: none;
+    }
+
+    .btn-amber:hover::after {
+      transform: translateX(120%);
+    }
+
+    .btn-amber:hover {
+      box-shadow: 0 14px 30px -6px rgba(234, 88, 12, 0.6);
+    }
+
+    .btn-light {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    .btn-light:hover {
+      background: #ffffff;
+      border-color: rgba(2, 132, 199, 0.4);
+      box-shadow: 0 10px 22px -10px rgba(2, 132, 199, 0.25);
+    }
+
+    /* 3D Tilt Spotlight Cards (Light Mode) */
+    .tilt-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px -16px rgba(15, 23, 42, 0.16);
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.3s ease;
+      will-change: transform;
+    }
+
+    .tilt-card:hover {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 22px 42px -16px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(245, 158, 11, 0.18);
+    }
+
+    .tilt-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.15), transparent 65%);
+      z-index: 1;
+    }
+
+    .tilt-card:hover::before {
+      opacity: 1;
+    }
+
+    .filter-pill {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      color: #334155;
+    }
+
+    .filter-pill:hover {
+      border-color: rgba(15, 23, 42, 0.28);
+      color: #0f172a;
+    }
+
+    .filter-pill.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.5);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .hero-float {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    .pulse-dot {
+      animation: pulseSoft 2.2s ease-in-out infinite;
+    }
+
+    /* Player Frame Sizing Modes */
+    #player-stage.mode-phone {
+      max-width: 430px;
+      height: min(82vh, 840px);
+      border-radius: 26px;
+      border: 2px solid rgba(15, 23, 42, 0.18);
+      box-shadow: 0 28px 70px rgba(15, 23, 42, 0.35);
+    }
+
+    #player-stage.mode-wide {
+      max-width: 100%;
+      width: 100%;
+      height: calc(100vh - 64px);
+      border-radius: 0;
+      border: none;
+    }
+
+    #portal-toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+  <canvas id="bg-particles"></canvas>
+  <div class="grid-backdrop"></div>
+
+  <!-- ==================== TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/90 bg-white/80 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <a href="#beranda" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shadow-md group-hover:bg-amber-500 group-hover:border-amber-500 transition-colors">
+          <svg viewBox="0 0 28 28" class="w-5 h-5" fill="none">
+            <rect x="3" y="8" width="22" height="12" rx="6" stroke="#ffffff" stroke-width="2.2"/>
+            <path d="M9 11.5v5M6.5 14h5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="18.2" cy="12.7" r="1.35" fill="#38bdf8"/>
+            <circle cx="20.7" cy="15.3" r="1.35" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-black tracking-tight text-sm sm:text-base text-slate-900">KRAMOS G PROJECT</div>
+          <div class="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase">Games Collection</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
+        <a href="#beranda" class="magnetic-btn px-3.5 py-2 rounded-xl hover:text-slate-900 hover:bg-slate-100" data-strength="0.22">
+          <span class="mag-inner">Beranda</span>
+        </a>
+        <a href="#koleksi" class="magnetic-btn px-3.5 py-2 rounded-xl hover:text-slate-900 hover:bg-slate-100" data-strength="0.22">
+          <span class="mag-inner">Koleksi Game</span>
+        </a>
+        <a href="#panduan" class="magnetic-btn px-3.5 py-2 rounded-xl hover:text-slate-900 hover:bg-slate-100" data-strength="0.22">
+          <span class="mag-inner">Persetujuan</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-sound-toggle" type="button" class="magnetic-btn btn-light w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-sm cursor-pointer" data-strength="0.26" aria-label="Suara UI" title="Suara UI">
+          <span class="mag-inner" id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-open-owner" type="button" class="magnetic-btn btn-light relative px-2.5 sm:px-3.5 h-9 sm:h-10 rounded-xl font-bold text-xs cursor-pointer" data-strength="0.26" title="Panel Persetujuan Pemilik">
+          <span class="mag-inner"><span>🔒</span><span class="hidden sm:inline">Pemilik</span></span>
+          <span id="owner-pending-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
+        </button>
+        <button id="btn-open-submit-modal" type="button" class="magnetic-btn btn-amber px-3 sm:px-4 h-9 sm:h-10 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer" data-strength="0.28">
+          <span class="mag-inner"><span>＋</span><span class="hidden sm:inline">Ajukan Game</span><span class="sm:hidden">Ajukan</span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+    <!-- ==================== HERO SPOTLIGHT ==================== -->
+    <section id="beranda" class="max-w-6xl mx-auto px-4 sm:px-6 pt-9 pb-11 sm:pt-14 sm:pb-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <!-- Hero Left -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200 text-xs font-bold text-slate-700 shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+            <span>Portal Game Resmi • Aman & Terkurasi Pemilik</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.08]">
+            KRAMOS G PROJECT
+            <span class="block text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-orange-500 to-sky-600 mt-1">
+              GAMES COLLECTION
+            </span>
+          </h1>
+
+          <p class="text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl">
+            Kumpulan game web buatan <strong class="text-slate-900">KRAMOS G PROJECT</strong> yang bisa langsung dimainkan di HP maupun komputer. Temanmu juga bisa mengajukan game baru, dan hanya tayang setelah disetujui langsung oleh pemilik website.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="btn-hero-play" type="button" class="magnetic-btn btn-amber px-6 py-3.5 rounded-2xl font-black text-sm sm:text-base cursor-pointer" data-strength="0.32">
+              <span class="mag-inner"><span>▶</span><span>Mainkan Game #01</span></span>
+            </button>
+            <button id="btn-hero-detail" type="button" class="magnetic-btn btn-light px-5 py-3.5 rounded-2xl font-bold text-sm sm:text-base cursor-pointer" data-strength="0.28">
+              <span class="mag-inner"><span>📋</span><span>Info & Kontrol</span></span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 pt-2 max-w-md">
+            <div class="rounded-2xl bg-white/85 border border-slate-200/90 px-3.5 py-2.5 shadow-sm">
+              <div id="stat-total-playable" class="text-lg sm:text-xl font-black text-slate-900">1</div>
+              <div class="text-[11px] text-slate-500 font-semibold">Game Tayang</div>
+            </div>
+            <div class="rounded-2xl bg-white/85 border border-slate-200/90 px-3.5 py-2.5 shadow-sm">
+              <div class="text-lg sm:text-xl font-black text-sky-600">4 Genre</div>
+              <div class="text-[11px] text-slate-500 font-semibold">Pilihan Seru</div>
+            </div>
+            <div class="rounded-2xl bg-white/85 border border-slate-200/90 px-3.5 py-2.5 shadow-sm">
+              <div class="text-lg sm:text-xl font-black text-emerald-600">Terkurasi</div>
+              <div class="text-[11px] text-slate-500 font-semibold">Izin Pemilik</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Right: Featured Game #1 Showcase -->
+        <div class="lg:col-span-6">
+          <div class="tilt-card hero-float rounded-3xl overflow-hidden p-3 sm:p-4">
+            <div class="relative rounded-2xl overflow-hidden aspect-video bg-slate-900">
+              <img
+                id="hero-featured-img"
+                src="assets/cover-endless-driving.jpg"
+                alt="KRAMOS G PROJECT Endless Driving"
+                class="w-full h-full object-cover"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent"></div>
+
+              <div class="absolute top-3 left-3 flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-black uppercase tracking-wider shadow">
+                  Game Unggulan #01
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-white/90 text-slate-900 text-[11px] font-bold shadow-sm">
+                  Balapan 3D
+                </span>
+              </div>
+
+              <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3">
+                <div>
+                  <h2 class="text-lg sm:text-xl font-black text-white leading-tight">KRAMOS G PROJECT Endless Driving</h2>
+                  <p class="text-xs text-slate-200 mt-0.5">4 Map Indonesia • POV Kokpit Setir Kanan • Mode Hujan & Klakson</p>
+                </div>
+                <button id="btn-hero-card-play" type="button" class="magnetic-btn btn-amber w-11 h-11 rounded-2xl shrink-0 font-black text-base cursor-pointer" data-strength="0.35" aria-label="Mainkan Endless Driving">
+                  <span class="mag-inner">▶</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== KOLEKSI GAME ==================== -->
+    <section id="koleksi" class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-sky-600">Katalog Permainan</div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Koleksi Game</h2>
+        </div>
+
+        <!-- Search + Exact 4 Categories -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative">
+            <input
+              id="input-search"
+              type="text"
+              placeholder="Cari nama game..."
+              class="w-full sm:w-52 pl-9 pr-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 shadow-sm transition-colors"
+            />
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-bar">
+            <button type="button" data-filter="all" class="magnetic-btn filter-pill active px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer" data-strength="0.22"><span class="mag-inner">Semua</span></button>
+            <button type="button" data-filter="Balapan" class="magnetic-btn filter-pill px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer" data-strength="0.22"><span class="mag-inner">Balapan</span></button>
+            <button type="button" data-filter="Aksi" class="magnetic-btn filter-pill px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer" data-strength="0.22"><span class="mag-inner">Aksi</span></button>
+            <button type="button" data-filter="Pengetahuan" class="magnetic-btn filter-pill px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer" data-strength="0.22"><span class="mag-inner">Pengetahuan</span></button>
+            <button type="button" data-filter="Game Dua Player" class="magnetic-btn filter-pill px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer" data-strength="0.22"><span class="mag-inner">Game Dua Player</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Game Cards Grid -->
+      <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Empty Category / Search State -->
+      <div id="games-empty" class="hidden text-center py-14 rounded-3xl border border-slate-200 bg-white/80 shadow-sm">
+        <div class="text-3xl mb-2">🎮</div>
+        <div class="text-base font-extrabold text-slate-900">Belum ada game di kategori ini</div>
+        <p class="text-xs text-slate-500 mt-1">Punya ide atau file game untuk kategori ini? Ajukan ke pemilik website!</p>
+        <div class="flex items-center justify-center gap-2 mt-4">
+          <button id="btn-empty-submit" type="button" class="magnetic-btn btn-amber px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer" data-strength="0.25">
+            <span class="mag-inner">＋ Ajukan Game</span>
+          </button>
+          <button id="btn-reset-filter" type="button" class="magnetic-btn btn-light px-4 py-2 rounded-xl text-xs font-bold cursor-pointer" data-strength="0.25">
+            <span class="mag-inner">Lihat Semua</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ALUR PERSETUJUAN PEMILIK ==================== -->
+    <section id="panduan" class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <div class="rounded-3xl border border-slate-200/90 bg-white/85 backdrop-blur-xl p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-600">Sistem Kurasi & Keamanan</div>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">Alur Pengajuan & Persetujuan Pemilik</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-guide-owner" type="button" class="magnetic-btn btn-light px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shrink-0" data-strength="0.26">
+              <span class="mag-inner"><span>🔒</span><span>Panel Pemilik</span></span>
+            </button>
+            <button id="btn-guide-open-submit" type="button" class="magnetic-btn btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer shrink-0" data-strength="0.28">
+              <span class="mag-inner"><span>＋</span><span>Ajukan Game</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 font-black text-sm flex items-center justify-center mb-3">1</div>
+            <h3 class="font-bold text-slate-900 text-sm">Teman Mengajukan Game</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Pengunjung klik <strong class="text-slate-900">Ajukan Game</strong>, isi detail game, lalu kirim permintaan persetujuan ke pemilik. Game <strong>tidak langsung tayang</strong> ke publik.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+            <div class="w-8 h-8 rounded-xl bg-sky-100 border border-sky-300 text-sky-700 font-black text-sm flex items-center justify-center mb-3">2</div>
+            <h3 class="font-bold text-slate-900 text-sm">Pemilik Cek & Setujui (PIN)</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Pemilik membuka <strong class="text-slate-900">🔒 Panel Pemilik</strong> dengan PIN khusus (default <code class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-bold">2026</code>) untuk meninjau, menyetujui, atau menolak pengajuan.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+            <div class="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-700 font-black text-sm flex items-center justify-center mb-3">3</div>
+            <h3 class="font-bold text-slate-900 text-sm">Rilis Resmi ke Semua Pengunjung</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Setelah disetujui, salin kode otomatis dari Panel Pemilik ke <code class="text-sky-700 font-semibold">games-config.js</code> lalu unggah ulang ke Netlify / GitHub Pages.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="relative z-10 border-t border-slate-200 bg-white/70 mt-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="font-semibold">
+        © 2026 <span class="text-slate-900 font-extrabold">KRAMOS G PROJECT GAMES COLLECTION</span>. Pemilik: <span class="text-amber-600 font-bold">KRAMOS G PROJECT</span>.
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="#beranda" class="hover:text-slate-900 transition-colors font-semibold">Atas ↑</a>
+        <a href="#koleksi" class="hover:text-slate-900 transition-colors font-semibold">Koleksi</a>
+        <a href="#panduan" class="hover:text-slate-900 transition-colors font-semibold">Persetujuan</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== GAME PLAYER OVERLAY ==================== -->
+  <div id="player-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-100/95 backdrop-blur-xl">
+    <div class="h-16 px-3 sm:px-5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-white/95 shadow-sm">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-player-close" type="button" class="magnetic-btn btn-light px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer shrink-0" data-strength="0.25">
+          <span class="mag-inner"><span>←</span><span>Koleksi</span></span>
+        </button>
+        <div class="min-w-0">
+          <div id="player-title" class="text-sm sm:text-base font-black text-slate-900 truncate">KRAMOS G PROJECT Endless Driving</div>
+          <div id="player-subtitle" class="text-[11px] text-amber-600 font-semibold truncate">Sedang Bermain • KRAMOS G PROJECT</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-player-mode" type="button" class="magnetic-btn btn-light px-3 py-2 rounded-xl text-xs font-bold cursor-pointer hidden sm:inline-flex" data-strength="0.24" title="Ganti Rasio Layar">
+          <span class="mag-inner" id="player-mode-label">📱 Mode HP</span>
+        </button>
+        <button id="btn-player-reload" type="button" class="magnetic-btn btn-light w-9 h-9 rounded-xl text-sm cursor-pointer" data-strength="0.25" aria-label="Muat Ulang Game" title="Muat Ulang">
+          <span class="mag-inner">↻</span>
+        </button>
+        <button id="btn-player-fullscreen" type="button" class="magnetic-btn btn-primary px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer" data-strength="0.25" aria-label="Layar Penuh">
+          <span class="mag-inner">⛶ <span class="hidden sm:inline">Layar Penuh</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center p-0 sm:p-4 overflow-hidden">
+      <div id="player-stage" class="mode-phone w-full overflow-hidden bg-black relative transition-all duration-300">
+        <iframe id="game-frame" title="Game Player" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME DETAIL MODAL ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xl">
+      <div class="relative aspect-video bg-slate-900">
+        <img id="detail-img" src="" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-transparent to-transparent"></div>
+        <button id="btn-detail-close" type="button" class="magnetic-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-slate-900 font-bold shadow cursor-pointer" data-strength="0.25" aria-label="Tutup">
+          <span class="mag-inner">✕</span>
+        </button>
+      </div>
+      <div class="p-5 sm:p-6 space-y-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="detail-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-bold">Balapan</span>
+            <span id="detail-version" class="text-xs text-slate-500 font-semibold">v1.0 • Rilis</span>
+          </div>
+          <h3 id="detail-title" class="text-xl font-black text-slate-900"></h3>
+          <p id="detail-desc" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+        </div>
+
+        <div id="detail-controls-box" class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700 space-y-1"></div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="btn-detail-play" type="button" class="magnetic-btn btn-amber flex-1 py-3 rounded-xl font-black text-sm cursor-pointer" data-strength="0.28">
+            <span class="mag-inner"><span>▶</span><span>Mainkan Sekarang</span></span>
+          </button>
+          <button id="btn-detail-cancel" type="button" class="magnetic-btn btn-light px-4 py-3 rounded-xl font-bold text-sm cursor-pointer" data-strength="0.25">
+            <span class="mag-inner">Tutup</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AJUKAN GAME MODAL (PERLU PERSETUJUAN PEMILIK) ==================== -->
+  <div id="submit-game-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+            🛡️ Butuh Persetujuan Pemilik
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-slate-900">Ajukan Game Baru</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Game yang diajukan akan masuk ke antrean persetujuan pemilik <strong class="text-slate-800">KRAMOS G PROJECT</strong> sebelum tampil di katalog.</p>
+        </div>
+        <button id="btn-submit-close" type="button" class="magnetic-btn w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer shrink-0" data-strength="0.25" aria-label="Tutup">
+          <span class="mag-inner">✕</span>
+        </button>
+      </div>
+
+      <form id="form-submit-game" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="sub-author">Nama Pengirim</label>
+            <input id="sub-author" type="text" required placeholder="Nama kamu / pembuat game" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="sub-genre">Kategori Game</label>
+            <select id="sub-genre" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white">
+              <option value="Balapan">Balapan</option>
+              <option value="Aksi">Aksi</option>
+              <option value="Pengetahuan">Pengetahuan</option>
+              <option value="Game Dua Player">Game Dua Player</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="sub-title">Nama Game</label>
+          <input id="sub-title" type="text" required placeholder="Contoh: Kuis Cerdas Nusantara / Duel 2P" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="sub-desc">Deskripsi Singkat</label>
+          <textarea id="sub-desc" rows="2" required placeholder="Jelaskan cara main dan keseruan game yang kamu ajukan..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="sub-link">Link Game / Nama File HTML (Opsional)</label>
+          <input id="sub-link" type="text" placeholder="Contoh: games/kuis-seru.html atau link Google Drive" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-sky-700 focus:outline-none focus:border-amber-500 focus:bg-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="sub-file">Lampirkan File HTML Game (Opsional — agar pemilik bisa langsung uji coba)</label>
+          <input id="sub-file" type="file" accept=".html,.htm" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:bg-slate-900 file:text-white file:font-bold hover:file:bg-slate-800 cursor-pointer" />
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50/90 border border-amber-200 cursor-pointer">
+          <input id="sub-consent" type="checkbox" required class="mt-0.5 accent-amber-600 w-4 h-4 shrink-0" />
+          <span class="text-xs text-slate-700 leading-relaxed">
+            Saya mengerti bahwa game ini <strong>tidak otomatis tampil di website</strong> sebelum ditinjau dan disetujui oleh pemilik <strong>KRAMOS G PROJECT</strong>.
+          </span>
+        </label>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+          <button type="submit" class="magnetic-btn btn-amber flex-1 py-3 rounded-xl font-black text-sm cursor-pointer" data-strength="0.28">
+            <span class="mag-inner"><span>📩</span><span>Minta Persetujuan Pemilik</span></span>
+          </button>
+          <button id="btn-submit-cancel" type="button" class="magnetic-btn btn-light px-4 py-3 rounded-xl font-bold text-sm cursor-pointer" data-strength="0.25">
+            <span class="mag-inner">Batal</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Post-submit confirmation box (shown after submitting request) -->
+      <div id="submit-success-box" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-3">
+        <div class="flex items-center gap-2 text-emerald-800 font-black text-sm">
+          <span>✅</span><span>Permintaan Persetujuan Terkirim ke Antrean!</span>
+        </div>
+        <p class="text-xs text-emerald-900/80 leading-relaxed">
+          Pengajuanmu sudah masuk ke <strong>Panel Pemilik</strong>. Kirim juga pesan pengajuan ini ke pemilik KRAMOS G PROJECT (via WhatsApp / Salin Pesan) agar segera disetujui.
+        </p>
+        <pre id="submit-wa-preview" class="text-[11px] bg-white border border-emerald-200 rounded-xl p-2.5 text-slate-700 whitespace-pre-wrap font-mono m-0"></pre>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-copy-request-msg" type="button" class="magnetic-btn btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer" data-strength="0.25">
+            <span class="mag-inner">📋 Salin Pesan ke Pemilik</span>
+          </button>
+          <button id="btn-submit-another" type="button" class="magnetic-btn btn-light px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer" data-strength="0.24">
+            <span class="mag-inner">Ajukan Lagi</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL PEMILIK (PIN ADMIN + PERSETUJUAN) ==================== -->
+  <div id="owner-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg sm:text-xl font-black text-slate-900">🔒 Panel Pemilik Website</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Khusus pemilik <strong class="text-slate-800">KRAMOS G PROJECT</strong> untuk menyetujui atau menolak game.</p>
+        </div>
+        <button id="btn-owner-close" type="button" class="magnetic-btn w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer" data-strength="0.25" aria-label="Tutup">
+          <span class="mag-inner">✕</span>
+        </button>
+      </div>
+
+      <!-- PIN Gate -->
+      <form id="form-owner-pin" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+        <label class="block text-xs font-bold text-slate-700" for="owner-pin-input">
+          Masukkan PIN Pemilik <span class="text-slate-400 font-normal">(PIN default: 2026 — bisa diganti di games-config.js)</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <input id="owner-pin-input" type="password" inputmode="numeric" placeholder="••••" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold tracking-widest text-slate-900 focus:outline-none focus:border-amber-500" />
+          <button type="submit" class="magnetic-btn btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer" data-strength="0.26">
+            <span class="mag-inner">Masuk</span>
+          </button>
+        </div>
+        <div id="owner-pin-error" class="hidden text-xs font-bold text-rose-600">PIN salah. Coba lagi!</div>
+      </form>
+
+      <!-- Unlocked Owner Dashboard -->
+      <div id="owner-panel-body" class="hidden space-y-4">
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="text-xs font-bold text-emerald-800">✅ Mode Pemilik Aktif — Kamu punya kontrol penuh.</div>
+          <button id="btn-owner-logout" type="button" class="text-xs font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer">Kunci 🔒</button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-sm font-black text-slate-900">Antrean Menunggu Persetujuan (<span id="pending-count-text">0</span>)</h4>
+          </div>
+          <div id="pending-list" class="space-y-2.5"></div>
+        </div>
+
+        <div id="owner-snippet-wrap" class="hidden rounded-2xl bg-slate-900 text-slate-100 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Kode Resmi untuk games-config.js</span>
+            <button id="btn-owner-copy-snippet" type="button" class="magnetic-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300 cursor-pointer" data-strength="0.22">
+              <span class="mag-inner">📋 Salin Kode</span>
+            </button>
+          </div>
+          <pre id="owner-snippet-code" class="text-[11px] text-amber-200 overflow-x-auto leading-relaxed font-mono m-0"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="portal-toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl opacity-0 pointer-events-none translate-y-2">
+    Notifikasi
+  </div>
+
+  <!-- External config hook for standalone ZIP -->
+  <script src="games-config.js"></script>
+
+  <script>
+    (() => {
+      const EMBEDDED_GAMES = {};
+      const DEFAULT_COVER = "assets/cover-endless-driving.jpg";
+
+      const OWNER_CONFIG = Object.assign(
+        { ownerName: 'KRAMOS G PROJECT', pin: '2026' },
+        window.KRAMOS_OWNER || {}
+      );
+
+      const DEFAULT_GAMES = [
+        {
+          id: 'endless-driving',
+          number: '01',
+          title: 'KRAMOS G PROJECT Endless Driving',
+          genre: 'Balapan',
+          status: 'released',
+          version: 'v1.0 Final',
+          aspect: 'phone',
+          path: 'games/endless-driving.html',
+          cover: DEFAULT_COVER,
+          description: 'Game balap mobil 3D bernuansa jalanan Indonesia dengan 3 mobil aerodinamis (Sedan, SUV, MPV), 4 map (Perkotaan, Pedesaan, Sawah, Gunung), POV kokpit setir kanan, cuaca Pagi/Sore/Malam + hujan interaktif, dan klakson unik tiap mobil.',
+          controls: [
+            'HP / Sentuh: Tombol Kiri/Kanan, Gas, Rem, serta dock kanan (POV, Lampu, Wiper, Klakson).',
+            'Keyboard: A/D atau Panah untuk belok, W Gas, S Rem, C/V ganti POV, L Lampu, X Wiper, H Klakson.'
+          ]
+        }
+      ];
+
+      function loadApprovedGames() {
+        const base = Array.isArray(window.KRAMOS_GAMES) && window.KRAMOS_GAMES.length
+          ? window.KRAMOS_GAMES.filter((g) => g.status === 'released')
+          : DEFAULT_GAMES.slice();
+        try {
+          const approved = JSON.parse(localStorage.getItem('kramos_approved_games') || '[]');
+          if (Array.isArray(approved)) {
+            approved.forEach((g) => {
+              if (!base.some((b) => b.id === g.id)) base.push(g);
+            });
+          }
+        } catch (e) {}
+        return base;
+      }
+
+      function loadPendingGames() {
+        try {
+          const list = JSON.parse(localStorage.getItem('kramos_pending_games') || '[]');
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function savePendingGames(list) {
+        try { localStorage.setItem('kramos_pending_games', JSON.stringify(list)); } catch (e) {}
+      }
+
+      function saveApprovedGames(games) {
+        try {
+          const extra = games.filter((g) => g.id !== 'endless-driving');
+          localStorage.setItem('kramos_approved_games', JSON.stringify(extra));
+        } catch (e) {}
+      }
+
+      const state = {
+        games: loadApprovedGames(),
+        pending: loadPendingGames(),
+        filter: 'all',
+        search: '',
+        soundOn: true,
+        ownerUnlocked: false,
+        activeGame: null,
+        playerMode: 'phone',
+        uploadedHtmlMap: {},
+        lastRequestMsg: ''
+      };
+
+      // ==================== WEB AUDIO MICRO-SFX ====================
+      const PortalAudio = {
+        ctx: null,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playPop(freq = 560, dur = 0.055, vol = 0.06) {
+          if (!state.soundOn) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.32, now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        },
+        playLaunch() {
+          if (!state.soundOn) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [400, 540, 760].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.045);
+            gain.gain.setValueAtTime(0.075, now + idx * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + idx * 0.045 + 0.16);
+          });
+        }
+      };
+
+      // ==================== TOAST & CLIPBOARD ====================
+      const toastEl = document.getElementById('portal-toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(successMsg); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      // ==================== MAGNETIC BUTTONS & 3D TILT CARDS ====================
+      function bindMagneticElement(el) {
+        if (el.dataset.magBound) return;
+        el.dataset.magBound = '1';
+        const strength = parseFloat(el.dataset.strength || '0.28');
+        const inner = el.querySelector('.mag-inner');
+
+        el.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const rect = el.getBoundingClientRect();
+          const dx = e.clientX - (rect.left + rect.width / 2);
+          const dy = e.clientY - (rect.top + rect.height / 2);
+          el.classList.add('is-magnet-active');
+          el.style.transform = `translate3d(${(dx * strength).toFixed(2)}px, ${(dy * strength).toFixed(2)}px, 0)`;
+          if (inner) {
+            inner.style.transform = `translate3d(${(dx * strength * 0.35).toFixed(2)}px, ${(dy * strength * 0.35).toFixed(2)}px, 0)`;
+          }
+        });
+
+        el.addEventListener('pointerleave', () => {
+          el.classList.remove('is-magnet-active');
+          el.style.transform = 'translate3d(0, 0, 0)';
+          if (inner) inner.style.transform = 'translate3d(0, 0, 0)';
+        });
+
+        el.addEventListener('pointerdown', () => {
+          PortalAudio.playPop(540, 0.05, 0.055);
+        });
+      }
+
+      function bindTiltCard(card) {
+        if (card.dataset.tiltBound) return;
+        card.dataset.tiltBound = '1';
+        card.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const rect = card.getBoundingClientRect();
+          const px = (e.clientX - rect.left) / rect.width;
+          const py = (e.clientY - rect.top) / rect.height;
+          const rotY = (px - 0.5) * 9;
+          const rotX = (0.5 - py) * 7;
+          card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+          card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+          card.style.transform = `perspective(900px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+        });
+        card.addEventListener('pointerleave', () => {
+          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+        });
+      }
+
+      function refreshInteractiveEffects() {
+        document.querySelectorAll('.magnetic-btn').forEach(bindMagneticElement);
+        document.querySelectorAll('.tilt-card').forEach(bindTiltCard);
+      }
+
+      // ==================== RENDER GAMES GRID & BADGES ====================
+      const gamesGrid = document.getElementById('games-grid');
+      const gamesEmpty = document.getElementById('games-empty');
+      const statTotalPlayable = document.getElementById('stat-total-playable');
+      const ownerPendingBadge = document.getElementById('owner-pending-badge');
+
+      function updatePendingBadge() {
+        const count = state.pending.length;
+        ownerPendingBadge.textContent = String(count);
+        ownerPendingBadge.classList.toggle('hidden', count === 0);
+        const countTxt = document.getElementById('pending-count-text');
+        if (countTxt) countTxt.textContent = String(count);
+      }
+
+      function renderGames() {
+        statTotalPlayable.textContent = String(state.games.length);
+        updatePendingBadge();
+
+        const q = state.search.trim().toLowerCase();
+        const filtered = state.games.filter((g) => {
+          const matchFilter = state.filter === 'all' || g.genre === state.filter;
+          const matchSearch =
+            !q ||
+            g.title.toLowerCase().includes(q) ||
+            g.genre.toLowerCase().includes(q) ||
+            g.description.toLowerCase().includes(q);
+          return matchFilter && matchSearch;
+        });
+
+        gamesGrid.innerHTML = '';
+        if (filtered.length === 0) {
+          gamesEmpty.classList.remove('hidden');
+          refreshInteractiveEffects();
+          return;
+        }
+        gamesEmpty.classList.add('hidden');
+
+        filtered.forEach((game) => {
+          const card = document.createElement('article');
+          card.className = 'tilt-card rounded-3xl overflow-hidden flex flex-col';
+
+          const coverHtml = game.cover
+            ? `<img src="${game.cover}" alt="${game.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />`
+            : `<div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 via-white to-sky-50 text-slate-600">
+                 <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-xl mb-2 shadow">🎮</div>
+                 <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">${game.genre}</span>
+               </div>`;
+
+          card.innerHTML = `
+            <div class="group relative aspect-video bg-slate-900 overflow-hidden">
+              ${coverHtml}
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent"></div>
+              <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider shadow">#${game.number}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-white/95 text-slate-900 text-[10px] font-extrabold shadow-sm">${game.genre}</span>
+              </div>
+              <div class="absolute bottom-2.5 right-3">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-extrabold shadow-sm">${game.version}</span>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4 relative z-10">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-slate-900 leading-snug">${game.title}</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-3">${game.description}</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" data-play-id="${game.id}" class="magnetic-btn btn-amber flex-1 py-2.5 px-4 rounded-xl text-xs font-black cursor-pointer" data-strength="0.26">
+                  <span class="mag-inner"><span>▶</span><span>Mainkan</span></span>
+                </button>
+                <button type="button" data-detail-id="${game.id}" class="magnetic-btn btn-light w-10 h-10 rounded-xl text-xs font-bold cursor-pointer" data-strength="0.26" aria-label="Info Game">
+                  <span class="mag-inner">ℹ️</span>
+                </button>
+              </div>
+            </div>
+          `;
+          gamesGrid.appendChild(card);
+        });
+
+        gamesGrid.querySelectorAll('[data-play-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const g = state.games.find((item) => item.id === btn.dataset.playId);
+            if (g) openPlayer(g);
+          });
+        });
+
+        gamesGrid.querySelectorAll('[data-detail-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const g = state.games.find((item) => item.id === btn.dataset.detailId);
+            if (g) openDetailModal(g);
+          });
+        });
+
+        refreshInteractiveEffects();
+      }
+
+      // ==================== GAME PLAYER OVERLAY ====================
+      const playerModal = document.getElementById('player-modal');
+      const playerStage = document.getElementById('player-stage');
+      const gameFrame = document.getElementById('game-frame');
+      const playerTitle = document.getElementById('player-title');
+      const playerSubtitle = document.getElementById('player-subtitle');
+      const playerModeLabel = document.getElementById('player-mode-label');
+
+      function decodeBase64Utf8(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function applyPlayerMode() {
+        const isWide = state.playerMode === 'wide' || window.innerWidth < 640;
+        playerStage.classList.toggle('mode-wide', isWide);
+        playerStage.classList.toggle('mode-phone', !isWide);
+        playerModeLabel.textContent = state.playerMode === 'phone' ? '📱 Mode HP' : '🖥️ Layar Lebar';
+      }
+
+      function loadGameIntoFrame(game) {
+        if (state.uploadedHtmlMap[game.id]) {
+          gameFrame.removeAttribute('src');
+          gameFrame.srcdoc = state.uploadedHtmlMap[game.id];
+          return;
+        }
+        if (EMBEDDED_GAMES[game.id]) {
+          gameFrame.removeAttribute('src');
+          gameFrame.srcdoc = decodeBase64Utf8(EMBEDDED_GAMES[game.id]);
+          return;
+        }
+        if (game.path) {
+          gameFrame.removeAttribute('srcdoc');
+          gameFrame.src = game.path;
+        }
+      }
+
+      function openPlayer(game) {
+        PortalAudio.playLaunch();
+        state.activeGame = game;
+        state.playerMode = game.aspect === 'wide' ? 'wide' : 'phone';
+        playerTitle.textContent = game.title;
+        playerSubtitle.textContent = `${game.genre} • ${game.version} • KRAMOS G PROJECT`;
+        applyPlayerMode();
+        playerModal.classList.remove('hidden');
+        playerModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        loadGameIntoFrame(game);
+      }
+
+      function closePlayer() {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        playerModal.classList.add('hidden');
+        playerModal.classList.remove('flex');
+        gameFrame.removeAttribute('srcdoc');
+        gameFrame.src = 'about:blank';
+        document.body.style.overflow = '';
+        state.activeGame = null;
+      }
+
+      document.getElementById('btn-player-close').addEventListener('click', closePlayer);
+      document.getElementById('btn-player-reload').addEventListener('click', () => {
+        if (state.activeGame) {
+          loadGameIntoFrame(state.activeGame);
+          showToast('Memuat ulang game...');
+        }
+      });
+      document.getElementById('btn-player-mode').addEventListener('click', () => {
+        state.playerMode = state.playerMode === 'phone' ? 'wide' : 'phone';
+        applyPlayerMode();
+      });
+      document.getElementById('btn-player-fullscreen').addEventListener('click', () => {
+        const target = playerStage;
+        if (!document.fullscreenElement && target.requestFullscreen) {
+          target.requestFullscreen().catch(() => {
+            state.playerMode = 'wide';
+            applyPlayerMode();
+            showToast('Mode layar lebar diaktifkan');
+          });
+        } else if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else {
+          state.playerMode = state.playerMode === 'wide' ? 'phone' : 'wide';
+          applyPlayerMode();
+        }
+      });
+
+      // ==================== DETAIL MODAL ====================
+      const detailModal = document.getElementById('detail-modal');
+      let currentDetailGame = null;
+
+      function openDetailModal(game) {
+        currentDetailGame = game;
+        document.getElementById('detail-img').src = game.cover || DEFAULT_COVER;
+        document.getElementById('detail-badge').textContent = game.genre;
+        document.getElementById('detail-version').textContent = game.version;
+        document.getElementById('detail-title').textContent = game.title;
+        document.getElementById('detail-desc').textContent = game.description;
+        const ctrlBox = document.getElementById('detail-controls-box');
+        ctrlBox.innerHTML = (game.controls && game.controls.length)
+          ? `<div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">Kontrol Permainan</div>` +
+            game.controls.map((c) => `<div>• ${c}</div>`).join('')
+          : `<div>• Siap dimainkan di browser HP maupun komputer.</div>`;
+        detailModal.classList.remove('hidden');
+        detailModal.classList.add('flex');
+      }
+
+      function closeDetailModal() {
+        detailModal.classList.add('hidden');
+        detailModal.classList.remove('flex');
+      }
+
+      document.getElementById('btn-detail-close').addEventListener('click', closeDetailModal);
+      document.getElementById('btn-detail-cancel').addEventListener('click', closeDetailModal);
+      document.getElementById('btn-detail-play').addEventListener('click', () => {
+        const g = currentDetailGame;
+        closeDetailModal();
+        if (g) openPlayer(g);
+      });
+
+      // ==================== AJUKAN GAME MODAL (REQUIRES OWNER APPROVAL) ====================
+      const submitModal = document.getElementById('submit-game-modal');
+      const formSubmit = document.getElementById('form-submit-game');
+      const submitSuccessBox = document.getElementById('submit-success-box');
+      const submitWaPreview = document.getElementById('submit-wa-preview');
+
+      function openSubmitModal() {
+        formSubmit.classList.remove('hidden');
+        submitSuccessBox.classList.add('hidden');
+        submitModal.classList.remove('hidden');
+        submitModal.classList.add('flex');
+      }
+
+      function closeSubmitModal() {
+        submitModal.classList.add('hidden');
+        submitModal.classList.remove('flex');
+      }
+
+      document.getElementById('btn-open-submit-modal').addEventListener('click', openSubmitModal);
+      document.getElementById('btn-guide-open-submit').addEventListener('click', openSubmitModal);
+      document.getElementById('btn-empty-submit').addEventListener('click', openSubmitModal);
+      document.getElementById('btn-submit-close').addEventListener('click', closeSubmitModal);
+      document.getElementById('btn-submit-cancel').addEventListener('click', closeSubmitModal);
+
+      formSubmit.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const author = document.getElementById('sub-author').value.trim();
+        const genre = document.getElementById('sub-genre').value;
+        const title = document.getElementById('sub-title').value.trim();
+        const desc = document.getElementById('sub-desc').value.trim();
+        const link = document.getElementById('sub-link').value.trim();
+        if (!author || !title || !desc) return;
+
+        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString().slice(-3);
+        const pendingItem = {
+          id: slug,
+          author,
+          title,
+          genre,
+          description: desc,
+          path: link || `games/${slug}.html`,
+          submittedAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+        };
+
+        const finishSubmit = () => {
+          state.pending.unshift(pendingItem);
+          savePendingGames(state.pending);
+          updatePendingBadge();
+          const reqMsg =
+`Halo Pemilik ${OWNER_CONFIG.ownerName}, saya ingin mengajukan game baru ke KRAMOS G PROJECT GAMES COLLECTION:
+- Pengirim: ${author}
+- Nama Game: ${title}
+- Kategori: ${genre}
+- Deskripsi: ${desc}
+- File/Link: ${pendingItem.path}
+Mohon ditinjau dan disetujui ya!`;
+          state.lastRequestMsg = reqMsg;
+          submitWaPreview.textContent = reqMsg;
+          formSubmit.classList.add('hidden');
+          submitSuccessBox.classList.remove('hidden');
+          formSubmit.reset();
+          showToast('Pengajuan masuk antrean persetujuan pemilik!');
+        };
+
+        const fileInput = document.getElementById('sub-file');
+        const file = fileInput.files && fileInput.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.uploadedHtmlMap[slug] = String(reader.result || '');
+            finishSubmit();
+          };
+          reader.readAsText(file);
+        } else {
+          finishSubmit();
+        }
+      });
+
+      document.getElementById('btn-copy-request-msg').addEventListener('click', () => {
+        copyText(state.lastRequestMsg, 'Pesan pengajuan disalin! Tinggal kirim ke pemilik.');
+      });
+
+      document.getElementById('btn-submit-another').addEventListener('click', () => {
+        formSubmit.classList.remove('hidden');
+        submitSuccessBox.classList.add('hidden');
+      });
+
+      // ==================== PANEL PEMILIK (PIN ADMIN + APPROVE/REJECT) ====================
+      const ownerModal = document.getElementById('owner-modal');
+      const formOwnerPin = document.getElementById('form-owner-pin');
+      const ownerPinInput = document.getElementById('owner-pin-input');
+      const ownerPinError = document.getElementById('owner-pin-error');
+      const ownerPanelBody = document.getElementById('owner-panel-body');
+      const pendingListEl = document.getElementById('pending-list');
+      const ownerSnippetWrap = document.getElementById('owner-snippet-wrap');
+      const ownerSnippetCode = document.getElementById('owner-snippet-code');
+
+      function openOwnerModal() {
+        ownerModal.classList.remove('hidden');
+        ownerModal.classList.add('flex');
+        ownerPinError.classList.add('hidden');
+        if (state.ownerUnlocked) {
+          formOwnerPin.classList.add('hidden');
+          ownerPanelBody.classList.remove('hidden');
+          renderPendingList();
+        } else {
+          formOwnerPin.classList.remove('hidden');
+          ownerPanelBody.classList.add('hidden');
+          ownerPinInput.value = '';
+          setTimeout(() => ownerPinInput.focus(), 60);
+        }
+      }
+
+      function closeOwnerModal() {
+        ownerModal.classList.add('hidden');
+        ownerModal.classList.remove('flex');
+      }
+
+      function buildApprovedSnippet(game) {
+        return `{
+  id: '${game.id}',
+  number: '${game.number}',
+  title: '${game.title.replace(/'/g, "\\'")}',
+  genre: '${game.genre}',
+  status: 'released',
+  version: 'v1.0',
+  aspect: 'phone',
+  path: '${game.path.replace(/'/g, "\\'")}',
+  cover: '',
+  description: '${game.description.replace(/'/g, "\\'")}',
+  controls: ['Mainkan langsung di browser HP & PC.']
+},`;
+      }
+
+      function renderPendingList() {
+        updatePendingBadge();
+        pendingListEl.innerHTML = '';
+        if (state.pending.length === 0) {
+          pendingListEl.innerHTML = `
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 text-center text-xs text-slate-500">
+              Belum ada pengajuan game yang menunggu persetujuan.
+            </div>
+          `;
+          return;
+        }
+
+        state.pending.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">${item.genre}</span>
+                  <span class="text-[11px] text-slate-500">Oleh <strong>${item.author}</strong> • ${item.submittedAt}</span>
+                </div>
+                <div class="text-sm font-black text-slate-900 mt-1">${item.title}</div>
+                <p class="text-xs text-slate-600 mt-0.5">${item.description}</p>
+                <div class="text-[11px] text-sky-700 font-mono mt-1">${item.path}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" data-approve-id="${item.id}" class="magnetic-btn bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer" data-strength="0.22">
+                <span class="mag-inner">✓ Setujui & Tayangkan</span>
+              </button>
+              <button type="button" data-reject-id="${item.id}" class="magnetic-btn bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer" data-strength="0.22">
+                <span class="mag-inner">✕ Tolak</span>
+              </button>
+            </div>
+          `;
+          pendingListEl.appendChild(row);
+        });
+
+        pendingListEl.querySelectorAll('[data-approve-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = state.pending.findIndex((p) => p.id === btn.dataset.approveId);
+            if (idx < 0) return;
+            const item = state.pending.splice(idx, 1)[0];
+            const nextNum = String(state.games.length + 1).padStart(2, '0');
+            const approvedGame = {
+              id: item.id,
+              number: nextNum,
+              title: item.title,
+              genre: item.genre,
+              status: 'released',
+              version: 'v1.0',
+              aspect: 'phone',
+              path: item.path,
+              cover: '',
+              description: item.description,
+              controls: [`Diajukan oleh ${item.author} • Disetujui pemilik KRAMOS G PROJECT.`]
+            };
+            state.games.push(approvedGame);
+            savePendingGames(state.pending);
+            saveApprovedGames(state.games);
+            ownerSnippetCode.textContent = buildApprovedSnippet(approvedGame);
+            ownerSnippetWrap.classList.remove('hidden');
+            renderPendingList();
+            renderGames();
+            showToast(`"${approvedGame.title}" disetujui & tayang di koleksi!`);
+          });
+        });
+
+        pendingListEl.querySelectorAll('[data-reject-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = state.pending.findIndex((p) => p.id === btn.dataset.rejectId);
+            if (idx < 0) return;
+            const removed = state.pending.splice(idx, 1)[0];
+            savePendingGames(state.pending);
+            renderPendingList();
+            showToast(`Pengajuan "${removed.title}" ditolak.`);
+          });
+        });
+
+        refreshInteractiveEffects();
+      }
+
+      document.getElementById('btn-open-owner').addEventListener('click', openOwnerModal);
+      document.getElementById('btn-guide-owner').addEventListener('click', openOwnerModal);
+      document.getElementById('btn-owner-close').addEventListener('click', closeOwnerModal);
+
+      formOwnerPin.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (ownerPinInput.value.trim() === String(OWNER_CONFIG.pin)) {
+          state.ownerUnlocked = true;
+          ownerPinError.classList.add('hidden');
+          formOwnerPin.classList.add('hidden');
+          ownerPanelBody.classList.remove('hidden');
+          renderPendingList();
+          showToast('Selamat datang, Pemilik KRAMOS G PROJECT!');
+        } else {
+          ownerPinError.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-owner-logout').addEventListener('click', () => {
+        state.ownerUnlocked = false;
+        ownerSnippetWrap.classList.add('hidden');
+        openOwnerModal();
+        showToast('Panel Pemilik dikunci.');
+      });
+
+      document.getElementById('btn-owner-copy-snippet').addEventListener('click', () => {
+        copyText(ownerSnippetCode.textContent, 'Kode games-config.js disalin!');
+      });
+
+      // ==================== HERO, FILTERS & SOUND ====================
+      const firstGame = () => state.games.find((g) => g.id === 'endless-driving') || state.games[0];
+      document.getElementById('btn-hero-play').addEventListener('click', () => openPlayer(firstGame()));
+      document.getElementById('btn-hero-card-play').addEventListener('click', () => openPlayer(firstGame()));
+      document.getElementById('btn-hero-detail').addEventListener('click', () => openDetailModal(firstGame()));
+
+      document.getElementById('input-search').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderGames();
+      });
+
+      document.querySelectorAll('#filter-bar [data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('#filter-bar [data-filter]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          renderGames();
+        });
+      });
+
+      document.getElementById('btn-reset-filter').addEventListener('click', () => {
+        state.filter = 'all';
+        state.search = '';
+        document.getElementById('input-search').value = '';
+        document.querySelectorAll('#filter-bar [data-filter]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.filter === 'all');
+        });
+        renderGames();
+      });
+
+      document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        document.getElementById('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
+        if (state.soundOn) PortalAudio.playPop(640, 0.06, 0.07);
+        showToast(state.soundOn ? 'Suara UI aktif' : 'Suara UI dimatikan');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!detailModal.classList.contains('hidden')) closeDetailModal();
+          else if (!submitModal.classList.contains('hidden')) closeSubmitModal();
+          else if (!ownerModal.classList.contains('hidden')) closeOwnerModal();
+        }
+      });
+
+      // ==================== SUBTLE LIGHT-MODE FLOATING PARTICLES ====================
+      const bgCanvas = document.getElementById('bg-particles');
+      const bgCtx = bgCanvas.getContext('2d');
+      let bgW = 0, bgH = 0, bgAnimId = null;
+      const dots = [];
+
+      function initParticles() {
+        bgW = bgCanvas.width = window.innerWidth;
+        bgH = bgCanvas.height = window.innerHeight;
+        dots.length = 0;
+        const count = Math.min(44, Math.max(20, Math.floor((bgW * bgH) / 30000)));
+        for (let i = 0; i < count; i++) {
+          dots.push({
+            x: Math.random() * bgW,
+            y: Math.random() * bgH,
+            r: 1.2 + Math.random() * 2.1,
+            vx: (Math.random() - 0.5) * 0.25,
+            vy: -0.14 - Math.random() * 0.24,
+            color: i % 3 === 0 ? 'rgba(245, 158, 11, 0.42)' : 'rgba(2, 132, 199, 0.30)'
+          });
+        }
+      }
+
+      function drawParticles() {
+        bgAnimId = requestAnimationFrame(drawParticles);
+        bgCtx.clearRect(0, 0, bgW, bgH);
+        for (let i = 0; i < dots.length; i++) {
+          const d = dots[i];
+          d.x += d.vx;
+          d.y += d.vy;
+          if (d.y < -10) { d.y = bgH + 10; d.x = Math.random() * bgW; }
+          if (d.x < -10) d.x = bgW + 10;
+          if (d.x > bgW + 10) d.x = -10;
+          bgCtx.beginPath();
+          bgCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          bgCtx.fillStyle = d.color;
+          bgCtx.fill();
+        }
+      }
+
+      window.addEventListener('resize', () => {
+        initParticles();
+        if (state.activeGame) applyPlayerMode();
+      });
+
+      window.onload = () => {
+        if (bgAnimId) cancelAnimationFrame(bgAnimId);
+        initParticles();
+        drawParticles();
+        renderGames();
+        refreshInteractiveEffects();
+      };
+    })();
+  </script>
+</body>
+</html>
