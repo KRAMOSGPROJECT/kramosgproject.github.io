@@ -97,11 +97,11 @@ window.KRAMOS_GAMES = [
     title: 'AMBA ADVENTURE KRAMOS G PROJECT',
     genre: 'Aksi',
     status: 'released',
-    version: 'v1.1',
+    version: 'v2.0',
     aspect: 'landscape',
     path: 'games/amba-adventure.html',
     cover: 'assets/cover-amba-adventure.jpg',
-    description: 'Game aksi escape 3D horizontal di rumah terbengkalai berperabot lengkap. Pilih mode Mudah, Normal (kunci pindah tiap 10 detik), atau Hard (gelap + senter, hantu tersembunyi di map). Hindari 5 hantu kotak 3D bersuara jarak nyata dengan musik petualangan & kejar-kejaran horor!',
+    description: 'Game aksi escape 3D horizontal dengan 15 level & 15 tema map berbeda (progres level bersama di semua mode Mudah/Normal/Hard), pintu ruangan interaktif beranimasi + sound effect, 5 hantu kotak 3D bersuara jarak nyata, serta senter ekstra terang di mode Hard!',
     controls: [
       'HP / Sentuh: Joystick kiri untuk jalan, geser layar kanan untuk kamera, tombol ⚡ LARI untuk sprint. Kunci otomatis terambil saat dekat.',
       'Keyboard: WASD / Panah untuk jalan, Shift untuk lari, geser mouse untuk menoleh kamera.'

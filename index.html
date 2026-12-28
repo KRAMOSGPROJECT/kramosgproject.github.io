@@ -243,6 +243,156 @@
     #portal-toast {
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
+
+    /* ==================== THEME MODES: GELAP & NEON FUTURISTIK ==================== */
+    html[data-theme="dark"] {
+      background-color: #0b1120 !important;
+      color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] body {
+      background:
+        radial-gradient(circle at 15% 8%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 86% 14%, rgba(245, 158, 11, 0.12), transparent 36%),
+        linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #111827 100%) !important;
+      color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] .grid-backdrop {
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    }
+    html[data-theme="dark"] header {
+      background: rgba(11, 17, 32, 0.86) !important;
+      border-bottom-color: rgba(148, 163, 184, 0.18) !important;
+    }
+    html[data-theme="dark"] .bg-white,
+    html[data-theme="dark"] .bg-white\/90,
+    html[data-theme="dark"] .bg-white\/85,
+    html[data-theme="dark"] .bg-white\/80,
+    html[data-theme="dark"] .bg-slate-50,
+    html[data-theme="dark"] .bg-slate-100,
+    html[data-theme="dark"] .game-card,
+    html[data-theme="dark"] .glass-card {
+      background-color: rgba(20, 29, 49, 0.92) !important;
+      border-color: rgba(148, 163, 184, 0.22) !important;
+      color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] .btn-light {
+      background: rgba(30, 41, 59, 0.92) !important;
+      border-color: rgba(148, 163, 184, 0.26) !important;
+      color: #f8fafc !important;
+    }
+    html[data-theme="dark"] .btn-light:hover {
+      background: rgba(51, 65, 85, 0.95) !important;
+    }
+    html[data-theme="dark"] .text-slate-900,
+    html[data-theme="dark"] .text-slate-800 { color: #f8fafc !important; }
+    html[data-theme="dark"] .text-slate-700,
+    html[data-theme="dark"] .text-slate-600 { color: #cbd5e1 !important; }
+    html[data-theme="dark"] .text-slate-500 { color: #94a3b8 !important; }
+    html[data-theme="dark"] .border-slate-200,
+    html[data-theme="dark"] .border-slate-200\/80,
+    html[data-theme="dark"] .border-slate-300 { border-color: rgba(148, 163, 184, 0.22) !important; }
+    html[data-theme="dark"] input,
+    html[data-theme="dark"] select,
+    html[data-theme="dark"] textarea {
+      background-color: #0f172a !important;
+      border-color: rgba(148, 163, 184, 0.30) !important;
+      color: #f8fafc !important;
+    }
+    html[data-theme="dark"] #btn-theme-toggle {
+      background: rgba(30, 41, 59, 0.96) !important;
+      border-color: rgba(251, 191, 36, 0.55) !important;
+      color: #fde68a !important;
+    }
+
+    /* NEON FUTURISTIK */
+    html[data-theme="neon"] {
+      background-color: #060516 !important;
+      color: #eef2ff !important;
+    }
+    html[data-theme="neon"] body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.24), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(232, 121, 249, 0.24), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.16), transparent 45%),
+        linear-gradient(180deg, #060516 0%, #0d0826 55%, #070618 100%) !important;
+      color: #eef2ff !important;
+    }
+    html[data-theme="neon"] .grid-backdrop {
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232, 121, 249, 0.12) 1px, transparent 1px);
+      background-size: 38px 38px;
+    }
+    html[data-theme="neon"] header {
+      background: rgba(9, 7, 29, 0.86) !important;
+      border-bottom: 1px solid rgba(34, 211, 238, 0.42) !important;
+      box-shadow: 0 4px 26px rgba(34, 211, 238, 0.18) !important;
+    }
+    html[data-theme="neon"] .bg-white,
+    html[data-theme="neon"] .bg-white\/90,
+    html[data-theme="neon"] .bg-white\/85,
+    html[data-theme="neon"] .bg-white\/80,
+    html[data-theme="neon"] .bg-slate-50,
+    html[data-theme="neon"] .bg-slate-100,
+    html[data-theme="neon"] .game-card,
+    html[data-theme="neon"] .glass-card {
+      background: rgba(15, 11, 40, 0.88) !important;
+      border-color: rgba(34, 211, 238, 0.42) !important;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.12), inset 0 0 12px rgba(232, 121, 249, 0.06) !important;
+      color: #eef2ff !important;
+    }
+    html[data-theme="neon"] .game-card:hover {
+      border-color: rgba(232, 121, 249, 0.85) !important;
+      box-shadow: 0 0 28px rgba(232, 121, 249, 0.30), 0 0 12px rgba(34, 211, 238, 0.25) !important;
+    }
+    html[data-theme="neon"] .btn-light {
+      background: rgba(22, 16, 56, 0.90) !important;
+      border: 1px solid rgba(34, 211, 238, 0.48) !important;
+      color: #a5f3fc !important;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.18) !important;
+    }
+    html[data-theme="neon"] .btn-light:hover {
+      border-color: #e879f9 !important;
+      color: #f5d0fe !important;
+      box-shadow: 0 0 16px rgba(232, 121, 249, 0.35) !important;
+    }
+    html[data-theme="neon"] .btn-amber {
+      background: linear-gradient(135deg, #22d3ee 0%, #c026d3 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.40), 0 0 14px rgba(192, 38, 211, 0.35) !important;
+    }
+    html[data-theme="neon"] .btn-primary {
+      background: linear-gradient(135deg, #06b6d4 0%, #9333ea 100%) !important;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.38) !important;
+    }
+    html[data-theme="neon"] .text-slate-900,
+    html[data-theme="neon"] .text-slate-800 {
+      color: #f0f9ff !important;
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
+    }
+    html[data-theme="neon"] .text-slate-700,
+    html[data-theme="neon"] .text-slate-600 { color: #bae6fd !important; }
+    html[data-theme="neon"] .text-slate-500 { color: #a5b4fc !important; }
+    html[data-theme="neon"] .text-amber-600,
+    html[data-theme="neon"] .text-amber-500 { color: #f0abfc !important; }
+    html[data-theme="neon"] .border-slate-200,
+    html[data-theme="neon"] .border-slate-200\/80,
+    html[data-theme="neon"] .border-slate-300 { border-color: rgba(34, 211, 238, 0.32) !important; }
+    html[data-theme="neon"] input,
+    html[data-theme="neon"] select,
+    html[data-theme="neon"] textarea {
+      background-color: #0b0824 !important;
+      border-color: rgba(34, 211, 238, 0.45) !important;
+      color: #eef2ff !important;
+    }
+    html[data-theme="neon"] #btn-theme-toggle {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(217, 70, 239, 0.28)) !important;
+      border-color: #22d3ee !important;
+      color: #67e8f9 !important;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.45) !important;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-200 selection:text-slate-900">
@@ -293,6 +443,9 @@
             </svg>
             <span class="hidden sm:inline">Masuk</span>
           </span>
+        </button>
+        <button id="btn-theme-toggle" type="button" class="magnetic-btn btn-light px-2.5 h-9 sm:h-10 rounded-xl font-bold text-xs cursor-pointer" data-strength="0.26" aria-label="Ganti Tema" title="Ganti Tema (Terang / Gelap / Neon)">
+          <span class="mag-inner"><span id="theme-icon">☀️</span><span id="theme-label" class="hidden xl:inline">Terang</span></span>
         </button>
         <button id="btn-sound-toggle" type="button" class="magnetic-btn btn-light w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-sm cursor-pointer" data-strength="0.26" aria-label="Suara UI" title="Suara UI">
           <span class="mag-inner" id="sound-icon">🔊</span>
@@ -1011,11 +1164,11 @@
           title: 'AMBA ADVENTURE KRAMOS G PROJECT',
           genre: 'Aksi',
           status: 'released',
-          version: 'v1.1',
+          version: 'v2.0',
           aspect: 'landscape',
           path: 'games/amba-adventure.html',
           cover: 'assets/cover-amba-adventure.jpg',
-          description: 'Game aksi escape 3D horizontal di rumah terbengkalai berperabot lengkap. Pilih mode Mudah, Normal (kunci pindah tiap 10 detik), atau Hard (gelap + senter, hantu tersembunyi di map). Hindari 5 hantu kotak 3D bersuara jarak nyata dengan musik petualangan & kejar-kejaran horor!',
+          description: 'Game aksi escape 3D horizontal dengan 15 level & 15 tema map berbeda (progres level bersama di semua mode Mudah/Normal/Hard), pintu ruangan interaktif beranimasi + sound effect, 5 hantu kotak 3D bersuara jarak nyata, serta senter ekstra terang di mode Hard!',
           controls: [
             'HP / Sentuh: Joystick kiri untuk jalan, geser layar kanan untuk kamera, tombol ⚡ LARI untuk sprint. Kunci otomatis terambil saat dekat.',
             'Keyboard: WASD / Panah untuk jalan, Shift untuk lari, geser mouse untuk menoleh kamera.'
@@ -2228,6 +2381,43 @@ Mohon ditinjau dan disetujui ya!`;
         });
 
         initFirebase();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const THEMES = [
+        { id: 'light', icon: '☀️', label: 'Terang' },
+        { id: 'dark',  icon: '🌙', label: 'Gelap' },
+        { id: 'neon',  icon: '⚡', label: 'Neon' },
+      ];
+      let curIdx = 0;
+      try {
+        const saved = localStorage.getItem('kramos_portal_theme');
+        const found = THEMES.findIndex((t) => t.id === saved);
+        if (found >= 0) curIdx = found;
+      } catch (e) {}
+
+      function applyPortalTheme(idx) {
+        curIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+        const t = THEMES[curIdx];
+        document.documentElement.setAttribute('data-theme', t.id);
+        const iconEl = document.getElementById('theme-icon');
+        const labelEl = document.getElementById('theme-label');
+        const btnEl = document.getElementById('btn-theme-toggle');
+        if (iconEl) iconEl.textContent = t.icon;
+        if (labelEl) labelEl.textContent = t.label;
+        if (btnEl) btnEl.title = `Tema: ${t.label} (klik untuk ganti)`;
+        try { localStorage.setItem('kramos_portal_theme', t.id); } catch (e) {}
+      }
+
+      applyPortalTheme(curIdx);
+      const btn = document.getElementById('btn-theme-toggle');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          applyPortalTheme(curIdx + 1);
+        });
+      }
     })();
   </script>
 </body>
