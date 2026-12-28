@@ -1,0 +1,3725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06080f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>KRAMOSGPROJECT Endless Driving</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05070d;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #color-grade-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: background 0.45s ease;
+    }
+
+    .grade-pagi {
+      background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0) 62%, rgba(6, 12, 24, 0.24) 100%);
+    }
+
+    .grade-sore {
+      background: radial-gradient(circle at 50% 45%, rgba(255, 140, 40, 0.04) 55%, rgba(18, 8, 6, 0.34) 100%);
+    }
+
+    .grade-malam {
+      background: radial-gradient(circle at 50% 42%, rgba(255, 170, 60, 0.05) 48%, rgba(2, 5, 14, 0.46) 100%);
+    }
+
+    /* Fast GPU-friendly translucent panels (no heavy live backdrop-filter blur over WebGL!) */
+    .glass-panel {
+      background: rgba(9, 14, 26, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-pill {
+      background: rgba(9, 14, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .glass-card.selected {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover { background: rgba(30, 41, 59, 0.92); }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .touch-btn {
+      background: rgba(9, 14, 26, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
+      transition: background 0.08s ease, transform 0.08s ease, border-color 0.08s ease;
+    }
+
+    .touch-btn.active,
+    .touch-btn:active {
+      background: rgba(245, 158, 11, 0.48);
+      border-color: #fbbf24;
+      transform: scale(0.93);
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.32; }
+    }
+
+    .fuel-warning { animation: pulseWarn 0.6s infinite; }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .ui-interactive { pointer-events: auto; }
+
+    .toggle-track {
+      width: 50px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      position: relative;
+      transition: background 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-track.on { background: #f59e0b; }
+    .toggle-track.on-sky { background: #0ea5e9; }
+
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .toggle-track.on .toggle-thumb,
+    .toggle-track.on-sky .toggle-thumb {
+      transform: translateX(24px);
+    }
+
+    /* Right-Hand Drive (Indonesia) Cockpit Overlay for POV 2 */
+    #cockpit-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+    }
+
+    #cockpit-overlay.active {
+      display: block;
+    }
+
+    @keyframes wiperSweep {
+      0%, 100% { transform: rotate(-55deg); }
+      50% { transform: rotate(32deg); }
+    }
+
+    .wiper-anim {
+      transform-origin: 50% 100%;
+      animation: wiperSweep 1.15s ease-in-out infinite;
+    }
+
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+
+    .eq-bar {
+      transform-origin: bottom center;
+      transform-box: fill-box;
+      animation: eqBar 0.75s ease-in-out infinite;
+    }
+
+    .side-ctrl-btn {
+      background: rgba(9, 14, 26, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+    }
+
+    .side-ctrl-btn:active {
+      transform: scale(0.93);
+    }
+
+    .side-ctrl-btn.is-on-amber {
+      background: rgba(245, 158, 11, 0.34);
+      border-color: #fbbf24;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.42);
+    }
+
+    .side-ctrl-btn.is-on-sky {
+      background: rgba(14, 165, 233, 0.34);
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.42);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+    <div id="color-grade-overlay" class="grade-malam"></div>
+  </div>
+
+  <!-- ==================== RIGHT-HAND DRIVE COCKPIT OVERLAY (POV 2 - INDONESIA) ==================== -->
+  <div id="cockpit-overlay">
+    <!-- Realistic Windshield Raindrops Canvas (Sticks to Glass, Wiped by Moving Blades!) -->
+    <canvas id="windshield-rain-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+    <!-- JS-Synchronized Windshield Wipers (Physically Clears Raindrops on Sweep!) -->
+    <div id="cockpit-wipers" class="hidden absolute bottom-[26%] left-0 right-0 h-52 pointer-events-none overflow-hidden">
+      <div id="wiper-blade-l" style="transform-origin: 50% 100%; transform: rotate(-62deg);" class="absolute bottom-0 left-[22%] w-1.5 h-44 bg-slate-950/95 border-r border-slate-600/60 rounded-full shadow-lg"></div>
+      <div id="wiper-blade-r" style="transform-origin: 50% 100%; transform: rotate(-62deg);" class="absolute bottom-0 left-[68%] w-1.5 h-44 bg-slate-950/95 border-r border-slate-600/60 rounded-full shadow-lg"></div>
+    </div>
+
+    <!-- Top Roof Lining & Rearview Mirror -->
+    <div class="absolute top-0 inset-x-0 h-9 bg-gradient-to-b from-slate-950 via-slate-950/90 to-transparent"></div>
+    <div class="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-8 rounded-xl bg-slate-900/90 border-2 border-slate-700 shadow-lg flex items-center justify-center">
+      <div class="w-24 h-5 rounded-md bg-gradient-to-b from-slate-700/60 to-slate-900/90"></div>
+    </div>
+
+    <!-- Left & Right A-Pillars -->
+    <div class="absolute inset-y-0 left-0 w-5 sm:w-8 bg-gradient-to-r from-slate-950 to-slate-900/70 -skew-x-3 origin-top"></div>
+    <div class="absolute inset-y-0 right-0 w-5 sm:w-8 bg-gradient-to-l from-slate-950 to-slate-900/70 skew-x-3 origin-top"></div>
+
+    <!-- Dynamic Car-Specific Dashboard & Right-Hand Steering Wheel (Setir Kanan Indonesia!) -->
+    <div class="absolute bottom-0 inset-x-0 h-[36%] flex flex-col justify-end">
+      <!-- 1) SEDAN SPORT DASHBOARD: Floating Widescreen Sport Head Unit TV + Carbon Cluster -->
+      <svg id="dash-svg-sedan" viewBox="0 0 420 220" preserveAspectRatio="none" class="w-full h-full">
+        <path d="M0,92 L95,60 L205,64 L298,38 L398,64 L420,82 L420,220 L0,220 Z" fill="#090c14" stroke="#f59e0b" stroke-width="2"/>
+        <path d="M12,106 L92,76 L205,78 L398,78" fill="none" stroke="#ef4444" stroke-width="2" opacity="0.8"/>
+        <!-- Center Head Unit (Floating Sport TV / Android Auto) -->
+        <rect x="46" y="64" width="144" height="74" rx="8" fill="#050a14" stroke="#475569" stroke-width="3"/>
+        <rect x="51" y="69" width="134" height="64" rx="5" fill="#0c1426" stroke="#f59e0b" stroke-width="1"/>
+        <!-- Head Unit Top Status Bar -->
+        <rect x="51" y="69" width="134" height="12" rx="3" fill="#172033"/>
+        <text x="58" y="77.5" fill="#94a3b8" font-size="5.5" font-weight="700" font-family="Inter, sans-serif">GPS • 5G • BT</text>
+        <text x="178" y="77.5" text-anchor="end" fill="#fbbf24" font-size="5.5" font-weight="800" font-family="Inter, sans-serif">SPORT TV</text>
+        <!-- Left Half: Mini Navigation Radar -->
+        <rect x="55" y="84" width="56" height="34" rx="3" fill="#061826" stroke="#38bdf8" stroke-width="0.8"/>
+        <path d="M72,118 L80,84 M94,118 L86,84" stroke="#38bdf8" stroke-width="1.2" opacity="0.7"/>
+        <line x1="83" y1="86" x2="83" y2="116" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="3,2"/>
+        <polygon points="83,96 79,104 87,104" fill="#fbbf24"/>
+        <!-- Right Half: Music TV Equalizer & Media Player -->
+        <rect x="115" y="84" width="66" height="34" rx="3" fill="#1a1026" stroke="#f59e0b" stroke-width="0.8"/>
+        <rect class="eq-bar" style="animation-delay:0s" x="122" y="96" width="5" height="16" rx="1" fill="#f59e0b"/>
+        <rect class="eq-bar" style="animation-delay:0.15s" x="130" y="91" width="5" height="21" rx="1" fill="#fb7185"/>
+        <rect class="eq-bar" style="animation-delay:0.3s" x="138" y="98" width="5" height="14" rx="1" fill="#38bdf8"/>
+        <rect class="eq-bar" style="animation-delay:0.1s" x="146" y="93" width="5" height="19" rx="1" fill="#f59e0b"/>
+        <rect class="eq-bar" style="animation-delay:0.25s" x="154" y="97" width="5" height="15" rx="1" fill="#a855f7"/>
+        <rect class="eq-bar" style="animation-delay:0.4s" x="162" y="92" width="5" height="20" rx="1" fill="#22c55e"/>
+        <text x="148" y="90" text-anchor="middle" fill="#e2e8f0" font-size="4.8" font-weight="700" font-family="Inter, sans-serif">LIVE FM AUDIO</text>
+        <!-- Head Unit Bottom Map Strip -->
+        <text id="dash-mode-sedan" x="118" y="128" text-anchor="middle" fill="#cbd5e1" font-size="5.6" font-weight="700" font-family="Inter, sans-serif">PERKOTAAN • 2 ARAH</text>
+
+        <!-- Raised Sport Digital Cluster (Unobstructed above wheel hub) -->
+        <polygon points="222,74 298,46 376,74 368,118 230,118" fill="#030712" stroke="#f59e0b" stroke-width="2"/>
+        <!-- RPM Shift Bar -->
+        <rect x="248" y="64" width="16" height="4" rx="1.5" fill="#22c55e"/>
+        <rect x="268" y="60" width="18" height="4" rx="1.5" fill="#eab308"/>
+        <rect x="290" y="58" width="18" height="4" rx="1.5" fill="#f97316"/>
+        <rect x="312" y="60" width="18" height="4" rx="1.5" fill="#ef4444"/>
+        <rect x="334" y="64" width="16" height="4" rx="1.5" fill="#dc2626"/>
+        <text id="dash-speed-sedan" x="299" y="96" text-anchor="middle" fill="#fbbf24" font-size="24" font-weight="900" font-family="Inter, sans-serif">0</text>
+        <text x="299" y="109" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-weight="700" font-family="Inter, sans-serif">KM/JAM</text>
+        <!-- Manual Light & Wiper Cluster Indicators -->
+        <circle id="ind-light-sedan" cx="246" cy="104" r="4" fill="#334155"/>
+        <circle id="ind-wiper-sedan" cx="352" cy="104" r="4" fill="#334155"/>
+      </svg>
+
+      <!-- 2) SUV RUGGED DASHBOARD: Passenger Grab Bar + Framed Off-Road Head Unit TV -->
+      <svg id="dash-svg-suv" viewBox="0 0 420 220" preserveAspectRatio="none" class="w-full h-full hidden">
+        <path d="M0,76 L195,70 L215,44 L388,44 L420,72 L420,220 L0,220 Z" fill="#101715" stroke="#10b981" stroke-width="2.2"/>
+        <!-- Rugged Passenger Grab Handle on Left -->
+        <rect x="16" y="88" width="54" height="12" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+        <!-- Rugged Center Head Unit (Tactical Multimedia TV) -->
+        <rect x="80" y="66" width="132" height="72" rx="6" fill="#07110e" stroke="#334155" stroke-width="3"/>
+        <rect x="85" y="71" width="122" height="62" rx="4" fill="#041510" stroke="#10b981" stroke-width="1.2"/>
+        <rect x="85" y="71" width="122" height="12" rx="2" fill="#0d261f"/>
+        <text x="91" y="79" fill="#6ee7b7" font-size="5.4" font-weight="800" font-family="Inter, sans-serif">4x4 NAV TV</text>
+        <text x="201" y="79" text-anchor="end" fill="#a7f3d0" font-size="5.4" font-weight="700" font-family="Inter, sans-serif">HD • GPS</text>
+        <!-- Left: Terrain Radar -->
+        <rect x="90" y="86" width="52" height="33" rx="3" fill="#031e16" stroke="#10b981" stroke-width="0.9"/>
+        <circle cx="116" cy="102" r="12" fill="none" stroke="#10b981" stroke-width="0.9" opacity="0.6"/>
+        <line x1="116" y1="90" x2="116" y2="114" stroke="#34d399" stroke-width="1"/>
+        <line x1="104" y1="102" x2="128" y2="102" stroke="#34d399" stroke-width="1"/>
+        <circle cx="116" cy="102" r="2.5" fill="#fbbf24"/>
+        <!-- Right: Media Spectrum -->
+        <rect x="146" y="86" width="56" height="33" rx="3" fill="#0c1921" stroke="#34d399" stroke-width="0.8"/>
+        <rect class="eq-bar" style="animation-delay:0.05s" x="152" y="98" width="5" height="16" rx="1" fill="#10b981"/>
+        <rect class="eq-bar" style="animation-delay:0.2s" x="160" y="93" width="5" height="21" rx="1" fill="#34d399"/>
+        <rect class="eq-bar" style="animation-delay:0.35s" x="168" y="99" width="5" height="15" rx="1" fill="#fbbf24"/>
+        <rect class="eq-bar" style="animation-delay:0.15s" x="176" y="94" width="5" height="20" rx="1" fill="#38bdf8"/>
+        <rect class="eq-bar" style="animation-delay:0.3s" x="184" y="97" width="5" height="17" rx="1" fill="#10b981"/>
+        <text x="174" y="92" text-anchor="middle" fill="#cbd5e1" font-size="4.6" font-weight="700" font-family="Inter, sans-serif">MEDIA PLAY</text>
+        <text id="dash-mode-suv" x="146" y="129" text-anchor="middle" fill="#a7f3d0" font-size="5.6" font-weight="700" font-family="Inter, sans-serif">4X4 TERRAIN</text>
+
+        <!-- Square Off-Road Instrument Binnacle -->
+        <rect x="224" y="52" width="152" height="66" rx="8" fill="#040b09" stroke="#10b981" stroke-width="2"/>
+        <circle cx="250" cy="85" r="18" fill="none" stroke="#10b981" stroke-width="2" opacity="0.6"/>
+        <circle cx="350" cy="85" r="18" fill="none" stroke="#10b981" stroke-width="2" opacity="0.6"/>
+        <text id="dash-speed-suv" x="300" y="92" text-anchor="middle" fill="#34d399" font-size="24" font-weight="900" font-family="Inter, sans-serif">0</text>
+        <text x="300" y="106" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-weight="700" font-family="Inter, sans-serif">KM/JAM</text>
+        <circle id="ind-light-suv" cx="250" cy="85" r="4.5" fill="#334155"/>
+        <circle id="ind-wiper-suv" cx="350" cy="85" r="4.5" fill="#334155"/>
+      </svg>
+
+      <!-- 3) MPV MODERN FAMILY DASHBOARD: Wide Floating Smart-TV Head Unit + Panoramic Cluster -->
+      <svg id="dash-svg-mpv" viewBox="0 0 420 220" preserveAspectRatio="none" class="w-full h-full hidden">
+        <path d="M0,84 Q210,50 420,76 L420,220 L0,220 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M10,96 Q210,66 410,90" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.7"/>
+        <!-- Wide Floating Family Smart-TV Head Unit -->
+        <rect x="38" y="58" width="156" height="76" rx="10" fill="#020617" stroke="#64748b" stroke-width="2.6"/>
+        <rect x="43" y="63" width="146" height="66" rx="7" fill="#0b152a" stroke="#38bdf8" stroke-width="1.2"/>
+        <rect x="43" y="63" width="146" height="12" rx="4" fill="#132240"/>
+        <text x="51" y="71.5" fill="#7dd3fc" font-size="5.5" font-weight="800" font-family="Inter, sans-serif">SMART CAR TV</text>
+        <text x="182" y="71.5" text-anchor="end" fill="#cbd5e1" font-size="5.2" font-weight="700" font-family="Inter, sans-serif">AC 22°C • WIFI</text>
+        <!-- Split Screen Left: Bright GPS Map -->
+        <rect x="48" y="78" width="66" height="36" rx="4" fill="#0e2a47" stroke="#38bdf8" stroke-width="0.9"/>
+        <path d="M62,114 Q81,96 76,78 M98,114 Q85,96 89,78" fill="none" stroke="#7dd3fc" stroke-width="1.3"/>
+        <circle cx="81" cy="96" r="3" fill="#38bdf8"/>
+        <!-- Split Screen Right: Family Music / Video Player -->
+        <rect x="118" y="78" width="66" height="36" rx="4" fill="#171638" stroke="#818cf8" stroke-width="0.9"/>
+        <rect class="eq-bar" style="animation-delay:0s" x="125" y="92" width="5" height="16" rx="1.5" fill="#38bdf8"/>
+        <rect class="eq-bar" style="animation-delay:0.18s" x="133" y="87" width="5" height="21" rx="1.5" fill="#818cf8"/>
+        <rect class="eq-bar" style="animation-delay:0.32s" x="141" y="94" width="5" height="14" rx="1.5" fill="#34d399"/>
+        <rect class="eq-bar" style="animation-delay:0.12s" x="149" y="89" width="5" height="19" rx="1.5" fill="#fbbf24"/>
+        <rect class="eq-bar" style="animation-delay:0.26s" x="157" y="93" width="5" height="15" rx="1.5" fill="#f472b6"/>
+        <rect class="eq-bar" style="animation-delay:0.38s" x="165" y="88" width="5" height="20" rx="1.5" fill="#38bdf8"/>
+        <text x="151" y="85" text-anchor="middle" fill="#e0f2fe" font-size="4.6" font-weight="700" font-family="Inter, sans-serif">NOW PLAYING</text>
+        <text id="dash-mode-mpv" x="116" y="124" text-anchor="middle" fill="#bae6fd" font-size="5.6" font-weight="700" font-family="Inter, sans-serif">ECO COMFORT</text>
+
+        <!-- Clean Wide Digital Cluster -->
+        <rect x="220" y="54" width="156" height="62" rx="14" fill="#020617" stroke="#7dd3fc" stroke-width="1.8"/>
+        <text id="dash-speed-mpv" x="298" y="90" text-anchor="middle" fill="#f8fafc" font-size="24" font-weight="900" font-family="Inter, sans-serif">0</text>
+        <text x="298" y="104" text-anchor="middle" fill="#38bdf8" font-size="7.5" font-weight="700" font-family="Inter, sans-serif">KM/JAM • ECO</text>
+        <circle id="ind-light-mpv" cx="240" cy="85" r="4" fill="#334155"/>
+        <circle id="ind-wiper-mpv" cx="356" cy="85" r="4" fill="#334155"/>
+      </svg>
+
+      <!-- Rotating Right-Hand Steering Wheel (3 Distinct Styles per Car + KRAMOSGPROJECT Emblem!) -->
+      <div id="steering-wheel-wrap" class="absolute bottom-[13%] right-[6%] sm:right-[12%] w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center transition-transform duration-75 ease-out">
+        <!-- Sedan: Flat-Bottom Sport Wheel -->
+        <svg id="wheel-svg-sedan" viewBox="0 0 180 180" class="w-full h-full drop-shadow-[0_10px_20px_rgba(0,0,0,0.88)]">
+          <path d="M 38,148 A 74,74 0 1 1 142,148 L 128,156 L 52,156 Z" fill="none" stroke="#111827" stroke-width="16" stroke-linejoin="round"/>
+          <rect x="85" y="8" width="10" height="16" rx="2" fill="#f59e0b"/>
+          <path d="M22,90 L66,86 L66,98 L22,94 Z" fill="#1e293b"/>
+          <path d="M158,90 L114,86 L114,98 L158,94 Z" fill="#1e293b"/>
+          <path d="M84,112 L96,112 L98,154 L82,154 Z" fill="#dc2626"/>
+          <circle cx="90" cy="92" r="27" fill="#090d16" stroke="#f59e0b" stroke-width="2.2"/>
+          <text x="90" y="95" text-anchor="middle" fill="#fbbf24" font-size="5.6" font-weight="900" font-family="Inter, sans-serif">KRAMOSGPROJECT</text>
+        </svg>
+
+        <!-- SUV: Heavy-Duty 4-Spoke Off-Road Wheel -->
+        <svg id="wheel-svg-suv" viewBox="0 0 180 180" class="w-full h-full hidden drop-shadow-[0_10px_20px_rgba(0,0,0,0.88)]">
+          <circle cx="90" cy="90" r="74" fill="none" stroke="#141c1a" stroke-width="19"/>
+          <circle cx="90" cy="90" r="74" fill="none" stroke="#10b981" stroke-width="2" opacity="0.45"/>
+          <path d="M24,84 L66,84 L66,98 L24,98 Z" fill="#26332f"/>
+          <path d="M156,84 L114,84 L114,98 L156,98 Z" fill="#26332f"/>
+          <path d="M56,144 L76,112 L86,118 L66,152 Z" fill="#26332f"/>
+          <path d="M124,144 L104,112 L94,118 L114,152 Z" fill="#26332f"/>
+          <rect x="61" y="68" width="58" height="46" rx="10" fill="#0a1210" stroke="#10b981" stroke-width="2.2"/>
+          <text x="90" y="94" text-anchor="middle" fill="#34d399" font-size="5.6" font-weight="900" font-family="Inter, sans-serif">KRAMOSGPROJECT</text>
+        </svg>
+
+        <!-- MPV: Sleek 2-Spoke Modern Comfort Wheel -->
+        <svg id="wheel-svg-mpv" viewBox="0 0 180 180" class="w-full h-full hidden drop-shadow-[0_10px_20px_rgba(0,0,0,0.88)]">
+          <circle cx="90" cy="90" r="74" fill="none" stroke="#1e293b" stroke-width="14"/>
+          <circle cx="90" cy="90" r="74" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0.5"/>
+          <path d="M20,94 Q90,104 160,94 L158,104 Q90,114 22,104 Z" fill="#334155"/>
+          <ellipse cx="90" cy="94" rx="29" ry="22" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <text x="90" y="97" text-anchor="middle" fill="#7dd3fc" font-size="5.6" font-weight="900" font-family="Inter, sans-serif">KRAMOSGPROJECT</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 1: MAIN MENU ==================== -->
+  <div id="screen-menu" class="ui-layer flex flex-col justify-between items-center p-5 sm:p-7">
+    <div class="w-full max-w-md flex justify-between items-center pt-1">
+      <div class="px-3 py-1 rounded-full bg-slate-950/80 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold tracking-widest uppercase">
+        3D Endless Racer
+      </div>
+      <div id="menu-highscore-badge" class="px-3 py-1 rounded-full bg-slate-950/80 border border-white/15 text-slate-100 text-xs font-semibold">
+        Rekor: 0 m
+      </div>
+    </div>
+
+    <div class="w-full max-w-sm flex flex-col items-center text-center my-auto">
+      <h1 class="w-full max-w-full px-1 font-black tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.9)] leading-[1.12]">
+        <span class="block text-[clamp(1.38rem,6.5vw,2.35rem)] whitespace-nowrap">KRAMOSGPROJECT</span>
+        <span class="block text-amber-400 text-[clamp(1.18rem,5.5vw,1.95rem)] mt-0.5">ENDLESS DRIVING</span>
+      </h1>
+      <p class="mt-2.5 text-xs sm:text-sm text-slate-100/90 drop-shadow max-w-xs">
+        Pilih jalur 1 atau 2 arah, ganti POV kokpit setir kanan, dan taklukkan 4 map dengan cuaca pilihanmu.
+      </p>
+
+      <div class="ui-interactive w-full mt-6 flex flex-col gap-3">
+        <button id="btn-menu-start" class="btn-primary w-full py-3.5 px-6 rounded-2xl text-white font-extrabold text-lg tracking-wide cursor-pointer">
+          MULAI
+        </button>
+        <button id="btn-menu-settings" class="btn-secondary w-full py-3 px-6 rounded-2xl text-white font-bold text-base tracking-wide cursor-pointer">
+          PENGATURAN
+        </button>
+
+        <div class="glass-panel rounded-2xl p-2 mt-1">
+          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-300 mb-1.5">Suasana Latar Menu</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-time="pagi" class="glass-card py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              ☀️ Pagi
+            </button>
+            <button data-time="sore" class="glass-card py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              🌅 Sore
+            </button>
+            <button data-time="malam" class="glass-card selected py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              🌙 Malam
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb-1 text-center">
+      <div class="px-4 py-1.5 rounded-full bg-slate-950/80 border border-white/15 text-xs sm:text-sm text-slate-200 tracking-wide">
+        Developer: <span class="font-extrabold text-amber-400">KRAMOSGPROJECT</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PENGATURAN ==================== -->
+  <div id="modal-settings" class="ui-layer hidden items-center justify-center p-4 bg-slate-950/75">
+    <div class="ui-interactive glass-panel w-full max-w-sm rounded-3xl p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-xl font-extrabold text-white">Pengaturan</h2>
+        <button id="btn-settings-close" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold cursor-pointer" aria-label="Tutup Pengaturan">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-white/5 border border-white/10">
+          <div>
+            <div class="font-bold text-sm text-white">Audio Sound Effect</div>
+            <div id="sfx-status-label" class="text-xs text-amber-300 mt-0.5">Aktif</div>
+          </div>
+          <button id="toggle-sfx" type="button" role="switch" aria-checked="true" class="toggle-track on">
+            <span class="toggle-thumb"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-white/5 border border-white/10">
+          <div>
+            <div class="font-bold text-sm text-white">Musik Background</div>
+            <div id="bgm-status-label" class="text-xs text-amber-300 mt-0.5">Aktif</div>
+          </div>
+          <button id="toggle-bgm" type="button" role="switch" aria-checked="true" class="toggle-track on">
+            <span class="toggle-thumb"></span>
+          </button>
+        </div>
+      </div>
+
+      <button id="btn-settings-done" class="btn-primary w-full mt-6 py-3 rounded-2xl font-bold text-white text-sm tracking-wide cursor-pointer">
+        Simpan &amp; Kembali
+      </button>
+
+      <div class="mt-4 pt-3 border-t border-white/10 text-center text-xs text-slate-300">
+        Developer: <span class="font-extrabold text-amber-400">KRAMOSGPROJECT</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: PILIH MOBIL ==================== -->
+  <div id="screen-car" class="ui-layer hidden flex-col justify-between p-4 sm:p-6">
+    <div class="ui-interactive w-full max-w-md mx-auto flex items-center justify-between">
+      <button id="btn-car-back" class="btn-secondary px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white cursor-pointer">
+        ← Menu
+      </button>
+      <div class="px-3.5 py-1.5 rounded-2xl bg-slate-950/75 border border-white/10 text-center">
+        <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Langkah 1 / 2</div>
+        <h2 class="text-base sm:text-lg font-black text-white leading-tight">Pilih Mobil</h2>
+      </div>
+      <div class="w-16"></div>
+    </div>
+
+    <div class="ui-interactive w-full max-w-md mx-auto glass-panel rounded-3xl p-4">
+      <div class="grid grid-cols-3 gap-2 mb-3.5">
+        <button id="card-car-sedan" data-car="sedan" class="glass-card selected rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Sport</div>
+          <div class="text-sm sm:text-base font-extrabold text-white mt-0.5">Sedan</div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Cepat &amp; lincah</div>
+        </button>
+
+        <button id="card-car-suv" data-car="suv" class="glass-card rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Tangguh</div>
+          <div class="text-sm sm:text-base font-extrabold text-white mt-0.5">SUV</div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Tangki besar</div>
+        </button>
+
+        <button id="card-car-mpv" data-car="mpv" class="glass-card rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Keluarga</div>
+          <div class="text-sm sm:text-base font-extrabold text-white mt-0.5">MPV</div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Paling irit</div>
+        </button>
+      </div>
+
+      <div class="bg-slate-900/80 rounded-2xl p-3 border border-white/10 mb-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-semibold">Kecepatan Maks</span>
+          <div class="w-36 h-2 bg-slate-700/80 rounded-full overflow-hidden">
+            <div id="stat-speed" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 94%"></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-semibold">Kendali</span>
+          <div class="w-36 h-2 bg-slate-700/80 rounded-full overflow-hidden">
+            <div id="stat-handling" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 90%"></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-semibold">Hemat Bensin</span>
+          <div class="w-36 h-2 bg-slate-700/80 rounded-full overflow-hidden">
+            <div id="stat-fuel" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 66%"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-car-next" class="btn-primary w-full py-3.5 rounded-2xl text-white font-extrabold text-base tracking-wide cursor-pointer">
+        MULAI → PILIH MAP
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: PILIH MAP, JALUR & CUACA ==================== -->
+  <div id="screen-map" class="ui-layer hidden flex-col justify-between p-3.5 sm:p-5">
+    <div class="ui-interactive w-full max-w-md mx-auto flex items-center justify-between">
+      <button id="btn-map-back" class="btn-secondary px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white cursor-pointer">
+        ← Mobil
+      </button>
+      <div class="px-3.5 py-1.5 rounded-2xl bg-slate-950/75 border border-white/10 text-center">
+        <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Langkah 2 / 2</div>
+        <h2 class="text-base sm:text-lg font-black text-white leading-tight">Pilih Map &amp; Jalur</h2>
+      </div>
+      <div class="w-16"></div>
+    </div>
+
+    <div class="ui-interactive w-full max-w-md mx-auto glass-panel rounded-3xl p-3.5 space-y-2.5 max-h-[82vh] overflow-y-auto">
+      <!-- 4 Maps -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="card-map-city" data-map="city" class="glass-card selected rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-white">Perkotaan</span>
+            <span>🏙️</span>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Gedung neon &amp; Monas</div>
+        </button>
+
+        <button id="card-map-village" data-map="village" class="glass-card rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-white">Pedesaan</span>
+            <span>🏡</span>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Rumah warga &amp; pepohonan</div>
+        </button>
+
+        <button id="card-map-rice" data-map="rice" class="glass-card rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-white">Sawah-sawah</span>
+            <span>🌾</span>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Hamparan padi &amp; bukit</div>
+        </button>
+
+        <button id="card-map-mountain" data-map="mountain" class="glass-card rounded-2xl p-2.5 text-left cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-white">Gunung-gunung</span>
+            <span>⛰️</span>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-0.5">Tebing pinus &amp; jalan gunung</div>
+        </button>
+      </div>
+
+      <!-- Mode Jalur: Satu Arah vs Dua Arah (Indonesia Left-Hand Traffic) -->
+      <div class="bg-slate-900/80 rounded-2xl p-2.5 border border-white/10">
+        <div class="text-[10px] uppercase tracking-wider text-slate-300 font-bold mb-1.5">Mode Jalur Lalu Lintas</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="lane-oneway" data-lane="oneway" class="glass-card py-2 px-2.5 rounded-xl text-left cursor-pointer">
+            <div class="text-xs font-extrabold text-white">⬆️ Satu Arah</div>
+            <div class="text-[10px] text-slate-300">4 lajur searah tol</div>
+          </button>
+          <button id="lane-twoway" data-lane="twoway" class="glass-card selected py-2 px-2.5 rounded-xl text-left cursor-pointer">
+            <div class="text-xs font-extrabold text-white">⇅ Dua Arah (ID)</div>
+            <div class="text-[10px] text-slate-300">Jalur kiri, kanan lawan arah</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Time of Day (Pagi, Sore, Malam — Cerah) + Separate Rain toggle -->
+      <div class="bg-slate-900/80 rounded-2xl p-2.5 border border-white/10 space-y-2">
+        <div class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">Waktu (Cerah)</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="time-pagi" data-time="pagi" class="glass-card py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+            ☀️ Pagi
+          </button>
+          <button id="time-sore" data-time="sore" class="glass-card py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+            🌅 Sore
+          </button>
+          <button id="time-malam" data-time="malam" class="glass-card selected py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+            🌙 Malam
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
+          <div>
+            <div class="text-xs font-bold text-white">🌧️ Mode Hujan</div>
+            <div id="rain-status-label" class="text-[10px] text-slate-400">Nonaktif (Cerah)</div>
+          </div>
+          <button id="toggle-rain" type="button" role="switch" aria-checked="false" class="toggle-track">
+            <span class="toggle-thumb"></span>
+          </button>
+        </div>
+      </div>
+
+      <button id="btn-map-play" class="btn-primary w-full py-3 rounded-2xl text-white font-extrabold text-base tracking-wide cursor-pointer">
+        GAS! MULAI BALAPAN
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 4: GAMEPLAY HUD ==================== -->
+  <div id="screen-hud" class="ui-layer hidden flex-col justify-between p-3.5 sm:p-5">
+    <div class="w-full max-w-md mx-auto flex items-start justify-between gap-2">
+      <!-- Fuel -->
+      <div class="hud-pill rounded-2xl px-3 py-2 flex-1 max-w-[165px]">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-1">
+          <span id="hud-fuel-label" class="text-slate-200">⛽ Bensin</span>
+          <span id="hud-fuel-pct" class="text-emerald-400">100%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-white/10">
+          <div id="hud-fuel-bar" class="h-full bg-emerald-400 rounded-full" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Distance -->
+      <div class="hud-pill rounded-2xl px-3 py-1.5 text-center">
+        <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Jarak</div>
+        <div id="hud-distance" class="text-sm sm:text-base font-black text-white leading-tight">0 m</div>
+      </div>
+
+      <!-- Pause Only in Top Right -->
+      <div class="ui-interactive flex items-center gap-1.5">
+        <button id="btn-hud-pause" class="hud-pill w-10 h-10 rounded-2xl flex items-center justify-center text-white font-black text-sm hover:bg-white/15 cursor-pointer" aria-label="Jeda">
+          ❚❚
+        </button>
+      </div>
+    </div>
+
+    <!-- Ergonomic Right-Side Controls (POV Kamera, Lampu Manual, Wiper Manual) -->
+    <div class="ui-interactive fixed right-2.5 sm:right-4 top-[48%] -translate-y-1/2 z-30 flex flex-col gap-2">
+      <button id="btn-hud-pov" class="side-ctrl-btn w-[58px] py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-amber-300 font-extrabold text-[9px] leading-tight cursor-pointer" aria-label="Ganti POV Kamera">
+        <span class="text-base leading-none">🎥</span>
+        <span id="hud-pov-label" class="mt-1 tracking-wide">LUAR</span>
+      </button>
+      <button id="btn-hud-lights" class="side-ctrl-btn w-[58px] py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-slate-200 font-extrabold text-[9px] leading-tight cursor-pointer" aria-label="Lampu Mobil Manual">
+        <span class="text-base leading-none">💡</span>
+        <span id="hud-lights-label" class="mt-1 tracking-wide">LAMPU</span>
+      </button>
+      <button id="btn-hud-wiper" class="side-ctrl-btn w-[58px] py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-slate-200 font-extrabold text-[9px] leading-tight cursor-pointer" aria-label="Wiper Kaca Manual">
+        <span class="text-base leading-none">🌧️</span>
+        <span id="hud-wiper-label" class="mt-1 tracking-wide">WIPER</span>
+      </button>
+      <button id="btn-hud-horn" class="side-ctrl-btn w-[58px] py-2 px-1 rounded-2xl flex flex-col items-center justify-center text-slate-200 font-extrabold text-[9px] leading-tight cursor-pointer" aria-label="Klakson Mobil">
+        <span class="text-base leading-none">📢</span>
+        <span class="mt-1 tracking-wide">KLAKSON</span>
+      </button>
+    </div>
+
+    <div id="hud-toast" class="mx-auto px-4 py-1.5 rounded-full bg-emerald-500/90 text-white text-xs sm:text-sm font-extrabold tracking-wide opacity-0 transition-opacity duration-300 shadow-lg">
+      +35% BENSIN!
+    </div>
+
+    <!-- Bottom Portrait HUD -->
+    <div class="w-full max-w-md mx-auto space-y-2.5 pb-1">
+      <div id="hud-speed-block" class="flex items-end justify-between px-1">
+        <div class="pointer-events-none select-none">
+          <div class="flex items-baseline gap-1.5">
+            <span id="hud-speed" class="text-4xl font-black text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] tabular-nums leading-none">0</span>
+            <span class="text-xs font-bold text-slate-200 drop-shadow">km/jam</span>
+          </div>
+          <div class="text-[11px] font-bold tracking-wide text-amber-400 drop-shadow mt-0.5">
+            KRAMOSGPROJECT • <span id="hud-map-tag">Perkotaan • 2 Arah</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-interactive flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="ctrl-left" class="touch-btn w-15 h-14 px-5 rounded-2xl flex items-center justify-center text-white text-2xl font-black cursor-pointer" aria-label="Belok Kiri">
+            ◀
+          </button>
+          <button id="ctrl-right" class="touch-btn w-15 h-14 px-5 rounded-2xl flex items-center justify-center text-white text-2xl font-black cursor-pointer" aria-label="Belok Kanan">
+            ▶
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="ctrl-brake" class="touch-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-rose-300 text-[10px] font-extrabold cursor-pointer" aria-label="Rem">
+            <span class="text-base leading-none">🛑</span>
+            <span class="mt-0.5">REM</span>
+          </button>
+          <button id="ctrl-boost" class="touch-btn w-16 h-14 rounded-2xl flex flex-col items-center justify-center text-amber-300 text-[10px] font-extrabold cursor-pointer" aria-label="Gas Turbo">
+            <span class="text-lg leading-none">⚡</span>
+            <span class="mt-0.5">GAS</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PAUSE ==================== -->
+  <div id="modal-pause" class="ui-layer hidden items-center justify-center p-4 bg-slate-950/75">
+    <div class="ui-interactive glass-panel w-full max-w-xs rounded-3xl p-6 text-center">
+      <h2 class="text-2xl font-black text-white mb-1">Permainan Dijeda</h2>
+      <p class="text-xs text-slate-300 mb-5">Istirahat sebentar sebelum lanjut ngebut.</p>
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-pause-resume" class="btn-primary w-full py-3 rounded-2xl font-extrabold text-white cursor-pointer">
+          Lanjutkan
+        </button>
+        <button id="btn-pause-settings" class="btn-secondary w-full py-2.5 rounded-2xl font-bold text-white text-sm cursor-pointer">
+          Pengaturan Audio
+        </button>
+        <button id="btn-pause-restart" class="btn-secondary w-full py-2.5 rounded-2xl font-bold text-white text-sm cursor-pointer">
+          Ulangi Balapan
+        </button>
+        <button id="btn-pause-menu" class="btn-secondary w-full py-2.5 rounded-2xl font-bold text-rose-300 text-sm cursor-pointer">
+          Ke Menu Utama
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GAME OVER ==================== -->
+  <div id="modal-gameover" class="ui-layer hidden items-center justify-center p-4 bg-slate-950/80">
+    <div class="ui-interactive glass-panel w-full max-w-sm rounded-3xl p-6 text-center">
+      <div id="go-badge" class="inline-block px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-300 text-xs font-extrabold uppercase tracking-widest mb-2">
+        GAME OVER
+      </div>
+      <h2 id="go-reason" class="text-2xl sm:text-3xl font-black text-white">TABRAKAN!</h2>
+      <p id="go-subtitle" class="text-xs sm:text-sm text-slate-300 mt-1">Mobilmu menghantam kendaraan lain di jalan.</p>
+
+      <div class="grid grid-cols-2 gap-2.5 my-5">
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Jarak Tempuh</div>
+          <div id="go-distance" class="text-xl font-black text-amber-400 mt-0.5">0 m</div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rekor Terbaik</div>
+          <div id="go-best" class="text-xl font-black text-emerald-400 mt-0.5">0 m</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-go-retry" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-white text-base cursor-pointer">
+          MAIN LAGI
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-go-change" class="btn-secondary py-2.5 rounded-2xl font-bold text-white text-xs sm:text-sm cursor-pointer">
+            Ganti Mobil/Map
+          </button>
+          <button id="btn-go-menu" class="btn-secondary py-2.5 rounded-2xl font-bold text-slate-200 text-xs sm:text-sm cursor-pointer">
+            Menu Utama
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. AUDIO ENGINE (Louder Richer BGM + Balanced Subtle SFX)
+      // ============================================================
+      const AudioEngine = {
+        ctx: null,
+        sfxEnabled: true,
+        bgmEnabled: true,
+        bgmInterval: null,
+        bgmStep: 0,
+        engineOsc: null,
+        engineGain: null,
+        rainGain: null,
+        initialized: false,
+
+        init() {
+          if (this.initialized) {
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.initialized = true;
+            this.startEngineLoop();
+            this.initRainLoop();
+            this.updateRainAudio(state.rainEnabled);
+            if (this.bgmEnabled) this.startBGM();
+          } catch (e) {}
+        },
+
+        startEngineLoop() {
+          if (!this.ctx || this.engineOsc) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = 'triangle'; // Smoother engine purr that doesn't drown out music
+          osc.frequency.value = 50;
+          filter.type = 'lowpass';
+          filter.frequency.value = 180;
+          gain.gain.value = 0;
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          this.engineOsc = osc;
+          this.engineGain = gain;
+        },
+
+        initRainLoop() {
+          if (!this.ctx || this.rainGain) return;
+          const bufLen = this.ctx.sampleRate * 2;
+          const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+          this.noiseBuf = buf;
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1150;
+          bp.Q.value = 0.85;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0;
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start();
+          this.rainGain = gain;
+
+          // Continuous brake friction / tire screech loop
+          const bSrc = this.ctx.createBufferSource();
+          bSrc.buffer = buf;
+          bSrc.loop = true;
+          const bBp = this.ctx.createBiquadFilter();
+          bBp.type = 'bandpass';
+          bBp.frequency.value = 1650;
+          bBp.Q.value = 2.6;
+          const bGain = this.ctx.createGain();
+          bGain.gain.value = 0;
+          bSrc.connect(bBp);
+          bBp.connect(bGain);
+          bGain.connect(this.ctx.destination);
+          bSrc.start();
+          this.brakeGain = bGain;
+          this.brakeFilter = bBp;
+        },
+
+        getBgmOut() {
+          if (!this.ctx) return null;
+          if (!this.bgmMaster) {
+            const comp = this.ctx.createDynamicsCompressor();
+            comp.threshold.value = -14;
+            comp.knee.value = 18;
+            comp.ratio.value = 4;
+            comp.attack.value = 0.005;
+            comp.release.value = 0.14;
+            const master = this.ctx.createGain();
+            master.gain.value = 0.92;
+            master.connect(comp);
+            comp.connect(this.ctx.destination);
+            this.bgmMaster = master;
+          }
+          return this.bgmMaster;
+        },
+
+        updateRainAudio(active) {
+          if (!this.ctx || !this.rainGain) return;
+          const now = this.ctx.currentTime;
+          this.rainGain.gain.setTargetAtTime(active && this.sfxEnabled ? 0.009 : 0, now, 0.2);
+        },
+
+        updateEngine(speedRatio, active) {
+          if (!this.ctx || !this.engineOsc || !this.engineGain) return;
+          const now = this.ctx.currentTime;
+          if (!active || !this.sfxEnabled) {
+            this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+            return;
+          }
+          this.engineOsc.frequency.setTargetAtTime(48 + speedRatio * 88, now, 0.08);
+          this.engineGain.gain.setTargetAtTime(0.012 + speedRatio * 0.011, now, 0.08);
+        },
+
+        updateBrakeAudio(isBraking, speedRatio) {
+          if (!this.ctx || !this.brakeGain || !this.brakeFilter) return;
+          const now = this.ctx.currentTime;
+          const active = isBraking && this.sfxEnabled && speedRatio > 0.05;
+          this.brakeFilter.frequency.setTargetAtTime(1350 + speedRatio * 900, now, 0.05);
+          this.brakeGain.gain.setTargetAtTime(active ? (0.16 + speedRatio * 0.12) : 0, now, 0.04);
+        },
+
+        playClick() {
+          if (!this.sfxEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          // Crisp audible dual-tone UI tap pop
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(1280, now + 0.045);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        },
+
+        playCarSelect(carKey) {
+          if (!this.sfxEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const baseFreq = carKey === 'sedan' ? 145 : (carKey === 'suv' ? 92 : 118);
+          const osc = this.ctx.createOscillator();
+          const flt = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.9, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, now + 0.24);
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(950, now);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(flt);
+          flt.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        },
+
+        playSwitchClick(isOn) {
+          if (!this.sfxEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          // Mechanical car stalk relay "klak-tik"
+          [0, 0.042].forEach((offset, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            const f = isOn ? (idx === 0 ? 780 : 1240) : (idx === 0 ? 960 : 540);
+            osc.frequency.setValueAtTime(f, now + offset);
+            gain.gain.setValueAtTime(0.28, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.038);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.042);
+          });
+        },
+
+        playWiperSwish() {
+          if (!this.sfxEnabled || !this.ctx || !this.noiseBuf) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 3.2;
+          bp.frequency.setValueAtTime(420, now);
+          bp.frequency.exponentialRampToValueAtTime(1150, now + 0.14);
+          bp.frequency.exponentialRampToValueAtTime(380, now + 0.3);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.26, now + 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + 0.34);
+        },
+
+        playFuelPickup() {
+          if (!this.sfxEnabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+            gain.gain.setValueAtTime(0.26, now + idx * 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.05);
+            osc.stop(now + idx * 0.05 + 0.16);
+          });
+        },
+
+        playLowFuelBeep() {
+          if (!this.sfxEnabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(920, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        },
+
+        playCrash() {
+          if (!this.sfxEnabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const thud = this.ctx.createOscillator();
+          const tGain = this.ctx.createGain();
+          thud.type = 'sawtooth';
+          thud.frequency.setValueAtTime(140, now);
+          thud.frequency.exponentialRampToValueAtTime(28, now + 0.34);
+          tGain.gain.setValueAtTime(0.45, now);
+          tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          thud.connect(tGain);
+          tGain.connect(this.ctx.destination);
+          thud.start(now);
+          thud.stop(now + 0.38);
+        },
+
+        currentTrack: 'city',
+
+        setTrack(mapKey) {
+          const next = mapKey || 'city';
+          if (this.currentTrack === next && this.bgmInterval) return;
+          this.currentTrack = next;
+          if (this.bgmEnabled && this.ctx) {
+            this.startBGM();
+          }
+        },
+
+        startBGM() {
+          if (this.bgmInterval) clearInterval(this.bgmInterval);
+          if (!this.bgmEnabled || !this.ctx) return;
+          const out = this.getBgmOut();
+          const tracks = {
+            // 1. Perkotaan: Cyber-Synthwave Night Drive
+            city: {
+              tempo: 215,
+              bassType: 'sawtooth', leadType: 'sawtooth', leadCutoff: 2200, bassCutoff: 740,
+              bass: [110, 110, 130.81, 146.83, 98, 98, 130.81, 123.47],
+              melody: [440, 523.25, 659.25, 587.33, 493.88, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 493.88, 440, 523.25, 587.33, 659.25],
+              pad: [220, 261.63, 293.66, 246.94],
+              kickGain: 0.36, bassGain: 0.26, leadGain: 0.18
+            },
+            // 2. Pedesaan: Nusantara Pentatonic Kalimba / Acoustic Pop
+            village: {
+              tempo: 255,
+              bassType: 'triangle', leadType: 'triangle', leadCutoff: 2800, bassCutoff: 520,
+              bass: [130.81, 130.81, 146.83, 164.81, 196.0, 164.81, 146.83, 130.81],
+              melody: [523.25, 587.33, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440.0, 523.25],
+              pad: [261.63, 293.66, 329.63, 392.0],
+              kickGain: 0.28, bassGain: 0.28, leadGain: 0.25
+            },
+            // 3. Sawah-sawah: Breezy Tropical Lo-Fi Chill Groove
+            rice: {
+              tempo: 275,
+              bassType: 'sine', leadType: 'sine', leadCutoff: 1900, bassCutoff: 460,
+              bass: [98.0, 123.47, 146.83, 123.47, 110.0, 130.81, 164.81, 146.83],
+              melody: [392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0, 523.25, 659.25, 587.33, 523.25, 440.0, 392.0, 440.0, 493.88, 587.33],
+              pad: [196.0, 246.94, 220.0, 293.66],
+              kickGain: 0.26, bassGain: 0.30, leadGain: 0.24
+            },
+            // 4. Gunung-gunung: High-Speed Touge Eurobeat / Trance
+            mountain: {
+              tempo: 180,
+              bassType: 'sawtooth', leadType: 'square', leadCutoff: 2600, bassCutoff: 880,
+              bass: [146.83, 293.66, 130.81, 261.63, 116.54, 233.08, 130.81, 261.63],
+              melody: [587.33, 698.46, 880.0, 783.99, 698.46, 659.25, 587.33, 659.25, 698.46, 880.0, 932.33, 880.0, 783.99, 698.46, 659.25, 587.33],
+              pad: [293.66, 261.63, 233.08, 261.63],
+              kickGain: 0.38, bassGain: 0.25, leadGain: 0.16
+            }
+          };
+          const tr = tracks[this.currentTrack] || tracks.city;
+          this.bgmStep = 0;
+
+          this.bgmInterval = setInterval(() => {
+            if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const bStep = this.bgmStep % 8;
+            const mStep = this.bgmStep % 16;
+
+            if (this.bgmStep % 2 === 0) {
+              const kick = this.ctx.createOscillator();
+              const kGain = this.ctx.createGain();
+              kick.type = 'sine';
+              kick.frequency.setValueAtTime(132, now);
+              kick.frequency.exponentialRampToValueAtTime(38, now + 0.12);
+              kGain.gain.setValueAtTime(tr.kickGain, now);
+              kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+              kick.connect(kGain);
+              kGain.connect(out);
+              kick.start(now);
+              kick.stop(now + 0.14);
+            }
+
+            const bass = this.ctx.createOscillator();
+            const bFilter = this.ctx.createBiquadFilter();
+            const bGain = this.ctx.createGain();
+            bass.type = tr.bassType;
+            bass.frequency.setValueAtTime(tr.bass[bStep], now);
+            bFilter.type = 'lowpass';
+            bFilter.frequency.setValueAtTime(tr.bassCutoff, now);
+            bGain.gain.setValueAtTime(tr.bassGain, now);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + tr.tempo / 1000 * 0.96);
+            bass.connect(bFilter);
+            bFilter.connect(bGain);
+            bGain.connect(out);
+            bass.start(now);
+            bass.stop(now + tr.tempo / 1000);
+
+            const lead = this.ctx.createOscillator();
+            const lFilter = this.ctx.createBiquadFilter();
+            const lGain = this.ctx.createGain();
+            lead.type = tr.leadType;
+            lFilter.type = 'lowpass';
+            lFilter.frequency.setValueAtTime(tr.leadCutoff, now);
+            lead.frequency.setValueAtTime(tr.melody[mStep], now);
+            lGain.gain.setValueAtTime(tr.leadGain, now);
+            lGain.gain.exponentialRampToValueAtTime(0.001, now + tr.tempo / 1000 * 1.05);
+            lead.connect(lFilter);
+            lFilter.connect(lGain);
+            lGain.connect(out);
+            lead.start(now);
+            lead.stop(now + tr.tempo / 1000 * 1.1);
+
+            if (this.bgmStep % 4 === 0) {
+              const pad = this.ctx.createOscillator();
+              const pGain = this.ctx.createGain();
+              pad.type = 'triangle';
+              pad.frequency.setValueAtTime(tr.pad[(this.bgmStep / 4) % 4], now);
+              pGain.gain.setValueAtTime(0.14, now);
+              pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+              pad.connect(pGain);
+              pGain.connect(out);
+              pad.start(now);
+              pad.stop(now + 0.75);
+            }
+
+            this.bgmStep++;
+          }, tr.tempo);
+        },
+
+        stopBGM() {
+          if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+          }
+        },
+
+        hornNodes: null,
+        startHorn(carType) {
+          this.init();
+          if (!this.sfxEnabled || !this.ctx || this.hornNodes) return;
+          const now = this.ctx.currentTime;
+          // 3 distinct realistic Indonesian car horns:
+          // sedan: crisp sporty European dual-tone (A4 + C#5)
+          // suv: deep authoritative low dual-tone (D4 + F#4)
+          // mpv: classic bright Indonesian family MPV dual-tone (G4 + B4 + harmonic)
+          const profiles = {
+            sedan: { freqs: [440, 554.37], types: ['sawtooth', 'triangle'], cutoff: 2150, q: 1.8, vol: 0.24 },
+            suv:   { freqs: [277.18, 349.23, 138.59], types: ['sawtooth', 'sawtooth', 'triangle'], cutoff: 1180, q: 1.5, vol: 0.28 },
+            mpv:   { freqs: [392.0, 493.88, 784.0], types: ['sawtooth', 'sawtooth', 'sine'], cutoff: 1750, q: 2.2, vol: 0.23 }
+          };
+          const p = profiles[carType] || profiles.sedan;
+          const master = this.ctx.createGain();
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(p.vol, now + 0.025);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(p.cutoff, now);
+          filter.Q.setValueAtTime(p.q, now);
+
+          const bodyRes = this.ctx.createBiquadFilter();
+          bodyRes.type = 'peaking';
+          bodyRes.frequency.setValueAtTime(carType === 'suv' ? 520 : 980, now);
+          bodyRes.gain.setValueAtTime(4.5, now);
+
+          filter.connect(bodyRes);
+          bodyRes.connect(master);
+          master.connect(this.ctx.destination);
+
+          const oscs = p.freqs.map((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = p.types[idx] || 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(idx === 2 ? 0.35 : 0.65, now);
+            osc.connect(g);
+            g.connect(filter);
+            osc.start(now);
+            return osc;
+          });
+
+          this.hornNodes = { oscs, master };
+        },
+
+        stopHorn() {
+          if (!this.hornNodes || !this.ctx) return;
+          const { oscs, master } = this.hornNodes;
+          this.hornNodes = null;
+          const now = this.ctx.currentTime;
+          try {
+            master.gain.cancelScheduledValues(now);
+            master.gain.setValueAtTime(Math.max(0.001, master.gain.value), now);
+            master.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+            oscs.forEach((o) => { try { o.stop(now + 0.065); } catch (e) {} });
+          } catch (e) {}
+        },
+
+        setSfx(val) {
+          this.sfxEnabled = val;
+          if (!val) {
+            this.updateEngine(0, false);
+            this.updateRainAudio(false);
+            this.updateBrakeAudio(false, 0);
+            this.stopHorn();
+          } else {
+            this.updateRainAudio(state.rainEnabled);
+          }
+        },
+
+        setBgm(val) {
+          this.bgmEnabled = val;
+          if (val) {
+            this.init();
+            this.startBGM();
+          } else {
+            this.stopBGM();
+          }
+        }
+      };
+
+      // ============================================================
+      // 2. GAME CONFIGS (CARS, MAPS, LANES, POV, TIME & RAIN)
+      // ============================================================
+      const CAR_CONFIGS = {
+        sedan: {
+          name: 'Sedan',
+          color: 0xf5b800,
+          maxSpeed: 235,
+          baseSpeed: 135,
+          handling: 11.8,
+          fuelDrain: 4.3,
+          stats: { speed: 94, handling: 90, fuel: 66 }
+        },
+        suv: {
+          name: 'SUV',
+          color: 0x10b981,
+          maxSpeed: 205,
+          baseSpeed: 120,
+          handling: 9.8,
+          fuelDrain: 3.5,
+          stats: { speed: 78, handling: 78, fuel: 84 }
+        },
+        mpv: {
+          name: 'MPV',
+          color: 0xe2e8f0,
+          maxSpeed: 195,
+          baseSpeed: 116,
+          handling: 10.6,
+          fuelDrain: 2.8,
+          stats: { speed: 72, handling: 84, fuel: 96 }
+        }
+      };
+
+      const MAP_LABELS = {
+        city: 'Perkotaan',
+        village: 'Pedesaan',
+        rice: 'Sawah-sawah',
+        mountain: 'Gunung-gunung'
+      };
+
+      const TIME_THEMES = {
+        pagi: {
+          label: 'Pagi',
+          skyTop: '#0b4cc4',
+          skyMid: '#2ea8f2',
+          skyBottom: '#bae6fd',
+          fogColor: 0x7dd3fc,
+          fogNear: 165,
+          fogFar: 380,
+          ambientColor: 0xdbeafe,
+          ambientInt: 0.56,
+          hemiInt: 0.28,
+          sunColor: 0xfff9e6,
+          sunInt: 1.18,
+          sunY: 44,
+          sunGlow: 0xfef08a,
+          sunGlowOpacity: 0.16,
+          gradeClass: 'grade-pagi'
+        },
+        sore: {
+          label: 'Sore',
+          skyTop: '#17153b',
+          skyMid: '#9a3412',
+          skyBottom: '#f59e0b',
+          fogColor: 0x9a3412,
+          fogNear: 155,
+          fogFar: 370,
+          ambientColor: 0xfdba74,
+          ambientInt: 0.52,
+          hemiInt: 0.24,
+          sunColor: 0xff8c3b,
+          sunInt: 1.24,
+          sunY: 22,
+          sunGlow: 0xff9e3d,
+          sunGlowOpacity: 0.28,
+          gradeClass: 'grade-sore'
+        },
+        malam: {
+          label: 'Malam',
+          skyTop: '#01030a',
+          skyMid: '#060a14',
+          skyBottom: '#0e1320',
+          fogColor: 0x050811,
+          fogNear: 55,
+          fogFar: 220,
+          ambientColor: 0x334155,
+          ambientInt: 0.11,
+          hemiInt: 0.06,
+          sunColor: 0x94a3b8,
+          sunInt: 0.14,
+          sunY: 26,
+          sunGlow: 0xffb347,
+          sunGlowOpacity: 0.06,
+          gradeClass: 'grade-malam'
+        }
+      };
+
+      const state = {
+        screen: 'menu',
+        selectedCar: 'sedan',
+        selectedMap: 'city',
+        laneMode: 'twoway',   // 'oneway' | 'twoway' (Indonesia left-hand traffic!)
+        selectedTime: 'malam',
+        rainEnabled: false,   // Cerah by default, user can toggle ON/OFF
+        povMode: 'chase',     // 'chase' (POV 1 luar) | 'cockpit' (POV 2 dalam setir kanan)
+        headlightsOn: false,  // Manual headlight toggle (OFF by default, never auto-on)
+        wipersOn: false,      // Manual wiper toggle (OFF by default, never auto-on)
+        bestDistance: 0,
+        distance: 0,
+        speedKmh: 0,
+        fuel: 100,
+        lowFuelTimer: 0,
+        playerX: -1.55,       // Starts in left lane (Indonesia standard)
+        playerVelX: 0,
+        keys: { left: false, right: false, up: false, down: false },
+        touch: { left: false, right: false, boost: false, brake: false }
+      };
+
+      try {
+        const savedBest = localStorage.getItem('ikramos_endless_best');
+        if (savedBest) state.bestDistance = parseInt(savedBest, 10) || 0;
+      } catch (e) {}
+
+      // ============================================================
+      // 3. OPTIMIZED THREE.JS RENDERER (HIGH FPS ON MOBILE WEBVIEW)
+      // ============================================================
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 310);
+
+      // Lightweight procedural env map (computed only on theme change, not per frame)
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+      let currentEnvRT = null;
+
+      function updateProceduralEnvMap(timeKey, isRain) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        if (timeKey === 'malam') {
+          g.addColorStop(0, '#02040a');
+          g.addColorStop(0.5, '#090e1a');
+          g.addColorStop(0.56, '#2e2214');
+          g.addColorStop(1, '#020408');
+        } else if (timeKey === 'sore') {
+          g.addColorStop(0, '#312e81');
+          g.addColorStop(0.48, '#ea580c');
+          g.addColorStop(0.55, '#fde68a');
+          g.addColorStop(1, '#1f1612');
+        } else {
+          g.addColorStop(0, isRain ? '#334155' : '#1d6ce0');
+          g.addColorStop(0.5, isRain ? '#64748b' : '#bae6fd');
+          g.addColorStop(0.54, '#ffffff');
+          g.addColorStop(1, '#334155');
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillRect(25, 28, 85, 8);
+        ctx.fillRect(145, 22, 85, 8);
+
+        const envTex = new THREE.CanvasTexture(c);
+        envTex.mapping = THREE.EquirectangularReflectionMapping;
+        envTex.encoding = THREE.sRGBEncoding;
+        if (currentEnvRT) currentEnvRT.dispose();
+        currentEnvRT = pmremGenerator.fromEquirectangular(envTex);
+        scene.environment = currentEnvRT.texture;
+        envTex.dispose();
+      }
+
+      // ============================================================
+      // 4. REALISTIC TEXTURES (NATURAL ROAD + CURVED HEADLIGHT CONE!)
+      // ============================================================
+      function createAsphaltTexture(laneMode) {
+        const size = 512;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+
+        // Deep rich PBR charcoal asphalt with fine aggregate grain & micro-cracks
+        ctx.fillStyle = '#151820';
+        ctx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < 9500; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const v = 16 + Math.floor(Math.random() * 26);
+          ctx.fillStyle = `rgb(${v},${v + 1},${v + 3})`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+
+        // Realistic subtle asphalt micro-cracks (PBR detail)
+        ctx.strokeStyle = 'rgba(6, 8, 12, 0.55)';
+        ctx.lineWidth = 1.2;
+        for (let k = 0; k < 10; k++) {
+          let cx = Math.random() * size;
+          let cy = Math.random() * size;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          for (let s = 0; s < 5; s++) {
+            cx += (Math.random() - 0.5) * 28;
+            cy += Math.random() * 34;
+            ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+        }
+
+        // Realistic dark tire wear tracks
+        ctx.fillStyle = 'rgba(7, 9, 14, 0.36)';
+        [84, 212, 340, 444].forEach((tx) => ctx.fillRect(tx - 16, 0, 32, size));
+
+        // Outer solid white edge lines
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(16, 0, 7, size);
+        ctx.fillRect(size - 23, 0, 7, size);
+
+        // Lane dividers (1-Way: all dashed white; 2-Way: double solid yellow center divider!)
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+        [size * 0.25, size * 0.75].forEach((lx) => {
+          for (let y = 16; y < size; y += 96) {
+            ctx.fillRect(lx - 3.5, y, 7, 50);
+          }
+        });
+
+        if (laneMode === 'twoway') {
+          // Double solid yellow center line (Indonesian 2-way highway standard)
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(size * 0.5 - 8, 0, 5, size);
+          ctx.fillRect(size * 0.5 + 3, 0, 5, size);
+        } else {
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+          for (let y = 16; y < size; y += 96) {
+            ctx.fillRect(size * 0.5 - 3.5, y, 7, 50);
+          }
+        }
+
+        const map = new THREE.CanvasTexture(c);
+        map.wrapS = THREE.RepeatWrapping;
+        map.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(1, 18);
+        map.anisotropy = 4;
+        return map;
+      }
+
+      // Smooth Curved Headlight Beam Texture (Feathered Fan Cone — ZERO rectangular edges!)
+      function createCurvedHeadlightBeamTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 512);
+
+        // Paint a soft curved fan cone from bottom-center (car headlight) spreading smoothly upward
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(116, 512);
+        ctx.quadraticCurveTo(40, 260, 12, 30);
+        ctx.quadraticCurveTo(128, -10, 244, 30);
+        ctx.quadraticCurveTo(216, 260, 140, 512);
+        ctx.closePath();
+        ctx.clip();
+
+        const rad = ctx.createRadialGradient(128, 512, 8, 128, 420, 440);
+        rad.addColorStop(0, 'rgba(255, 248, 220, 0.72)');
+        rad.addColorStop(0.28, 'rgba(255, 242, 200, 0.36)');
+        rad.addColorStop(0.65, 'rgba(255, 235, 180, 0.11)');
+        rad.addColorStop(1, 'rgba(255, 235, 180, 0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, 256, 512);
+        ctx.restore();
+
+        // Extra horizontal edge feathering so sides are 100% curved and soft
+        const sideFade = ctx.createLinearGradient(0, 0, 256, 0);
+        sideFade.addColorStop(0, 'rgba(0,0,0,0)');
+        sideFade.addColorStop(0.22, 'rgba(0,0,0,1)');
+        sideFade.addColorStop(0.78, 'rgba(0,0,0,1)');
+        sideFade.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.fillStyle = sideFade;
+        ctx.fillRect(0, 0, 256, 512);
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      // Natural Subtle Wet Road Specular Sheen (warm streetlamp glints only, NO rainbow stripes!)
+      function createNaturalWetSheenTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 256, 512);
+        for (let i = 0; i < 24; i++) {
+          const x = Math.random() > 0.5 ? (16 + Math.random() * 52) : (188 + Math.random() * 52);
+          const y = Math.random() * 512;
+          const h = 45 + Math.random() * 80;
+          const w = 8 + Math.random() * 14;
+          const g = ctx.createLinearGradient(x, y, x, y + h);
+          g.addColorStop(0, 'rgba(0,0,0,0)');
+          g.addColorStop(0.5, 'rgba(255, 214, 150, 0.22)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, w, h);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 10);
+        return tex;
+      }
+
+      function createSkyTexture(topHex, midHex, botHex, isRain, isNight) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        if (isRain) {
+          g.addColorStop(0, isNight ? '#040710' : '#2c3a4d');
+          g.addColorStop(0.5, isNight ? '#131622' : '#475569');
+          g.addColorStop(1, isNight ? '#26201c' : '#64748b');
+        } else {
+          g.addColorStop(0, topHex);
+          g.addColorStop(0.5, midHex);
+          g.addColorStop(1, botHex);
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createBuildingWindowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1b2230';
+        ctx.fillRect(0, 0, 256, 512);
+        const cols = 6, rows = 15, padX = 9, padY = 9;
+        const w = (256 - padX * (cols + 1)) / cols;
+        const h = (512 - padY * (rows + 1)) / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const lit = Math.random() > 0.38;
+            ctx.fillStyle = lit
+              ? ['#ffd97d', '#ffbe55', '#bae6fd', '#fde68a'][Math.floor(Math.random() * 4)]
+              : '#111622';
+            ctx.fillRect(padX + col * (w + padX), padY + r * (h + padY), w, h);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createNeonSignTexture(text, bgHex, glowHex) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 96;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 256, 96);
+        ctx.strokeStyle = glowHex;
+        ctx.lineWidth = 7;
+        ctx.strokeRect(5, 5, 246, 86);
+        ctx.font = '900 40px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = glowHex;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, 128, 50);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createLicensePlateTexture(text) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 12;
+        ctx.strokeRect(6, 6, 500, 116);
+        ctx.fillStyle = '#090d16';
+        ctx.font = '900 44px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 68);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function createCurbStripeTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 64, 128);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(0, 128, 64, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 56);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createGlowSpriteTexture(colorRgba) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)');
+        g.addColorStop(0.28, colorRgba);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // ============================================================
+      // 5. SCENE SETUP
+      // ============================================================
+      const skyDomeMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false });
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(250, 18, 12), skyDomeMat);
+      scene.add(skyDome);
+
+      const warmGlowTex = createGlowSpriteTexture('rgba(255, 190, 90, 0.58)');
+      const redGlowTex = createGlowSpriteTexture('rgba(244, 63, 94, 0.72)');
+      const whiteGlowTex = createGlowSpriteTexture('rgba(255, 248, 220, 0.75)');
+      const greenGlowTex = createGlowSpriteTexture('rgba(34, 197, 94, 0.72)');
+      const curvedBeamTex = createCurvedHeadlightBeamTexture();
+      const wetSheenTex = createNaturalWetSheenTexture();
+
+      const horizonGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: warmGlowTex,
+          color: 0xffb85c,
+          transparent: true,
+          opacity: 0.7,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      horizonGlow.scale.set(48, 30, 1);
+      horizonGlow.position.set(0, 20, -172);
+      scene.add(horizonGlow);
+
+      const ambientLight = new THREE.AmbientLight(0x64748b, 0.75);
+      scene.add(ambientLight);
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.5);
+      scene.add(hemiLight);
+      const sunLight = new THREE.DirectionalLight(0xffb85c, 1.45);
+      sunLight.position.set(16, 32, -55);
+      scene.add(sunLight);
+
+      let asphaltMap = createAsphaltTexture(state.laneMode);
+      const buildingTex = createBuildingWindowTexture();
+      const plateTex = createLicensePlateTexture('KRAMOSGPROJECT');
+
+      const ROAD_WIDTH = 13.6;
+      const LANE_CENTERS = [-4.6, -1.55, 1.55, 4.6];
+
+      function createPbrBumpTexture(scaleContrast) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 6000; i++) {
+          const v = 90 + Math.floor((Math.random() - 0.5) * scaleContrast);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 32);
+        return tex;
+      }
+
+      function createHighwayGantryTexture(line1, line2) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(6, 6, 500, 116);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 34px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(line1, 256, 54);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 22px Inter, sans-serif';
+        ctx.fillText(line2, 256, 94);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createVolumetricShaftTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, 'rgba(255, 224, 150, 0.34)');
+        g.addColorStop(0.55, 'rgba(255, 200, 110, 0.12)');
+        g.addColorStop(1, 'rgba(255, 190, 90, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 256);
+        // Feather left & right edges
+        ctx.globalCompositeOperation = 'destination-in';
+        const h = ctx.createLinearGradient(0, 0, 128, 0);
+        h.addColorStop(0, 'rgba(0,0,0,0)');
+        h.addColorStop(0.5, 'rgba(0,0,0,1)');
+        h.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = h;
+        ctx.fillRect(0, 0, 128, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const asphaltBump = createPbrBumpTexture(110);
+      const groundBump = createPbrBumpTexture(140);
+      groundBump.repeat.set(24, 24);
+      const volumetricTex = createVolumetricShaftTexture();
+
+      const roadMat = new THREE.MeshStandardMaterial({
+        map: asphaltMap,
+        bumpMap: asphaltBump,
+        bumpScale: 0.045,
+        roughness: 0.62,
+        metalness: 0.22
+      });
+      const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, 280), roadMat);
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.set(0, 0, -110);
+      scene.add(roadMesh);
+
+      // Exact Projective Planar Reflection Pass (384x768 HD, ZERO flip/float bug!)
+      const reflectRT = new THREE.WebGLRenderTarget(384, 768, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat
+      });
+      const reflectCamera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 310);
+      const reflectMatrix = new THREE.Matrix4();
+      const planarReflectMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          tReflect: { value: reflectRT.texture },
+          uReflectMatrix: { value: reflectMatrix },
+          uOpacity: { value: 0.38 }
+        },
+        vertexShader: `
+          uniform mat4 uReflectMatrix;
+          varying vec4 vReflectCoord;
+          varying float vDist;
+          void main() {
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vReflectCoord = uReflectMatrix * worldPos;
+            vDist = - (modelViewMatrix * vec4(position, 1.0)).z;
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D tReflect;
+          uniform float uOpacity;
+          varying vec4 vReflectCoord;
+          varying float vDist;
+          void main() {
+            vec2 uv = (vReflectCoord.xy / vReflectCoord.w) * 0.5 + 0.5;
+            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+            vec4 col = texture2D(tReflect, uv);
+            float fade = clamp(1.0 - vDist / 165.0, 0.08, 1.0);
+            gl_FragColor = vec4(col.rgb, uOpacity * fade);
+          }
+        `
+      });
+      const planarReflectMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH - 0.3, 250), planarReflectMat);
+      planarReflectMesh.rotation.x = -Math.PI / 2;
+      planarReflectMesh.position.set(0, 0.015, -100);
+      planarReflectMesh.renderOrder = 2;
+      scene.add(planarReflectMesh);
+
+      // Subtle warm wet sheen (supplementary night/rain sparkle)
+      const wetSheenMat = new THREE.MeshBasicMaterial({
+        map: wetSheenTex,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const wetSheenMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH - 0.8, 250), wetSheenMat);
+      wetSheenMesh.rotation.x = -Math.PI / 2;
+      wetSheenMesh.position.set(0, 0.018, -100);
+      wetSheenMesh.visible = false;
+      scene.add(wetSheenMesh);
+
+      // Volumetric Light Shafts (5/6 from reference video — subtle atmospheric depth rays)
+      const volumetricGroup = new THREE.Group();
+      const volMat = new THREE.MeshBasicMaterial({
+        map: volumetricTex,
+        color: 0xffd27d,
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      [[-10, 26, -128, 22, 56, 0.14], [0, 30, -142, 28, 64, 0], [11, 25, -122, 22, 54, -0.14]].forEach(([vx, vy, vz, vw, vh, rz]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(vw, vh), volMat);
+        m.position.set(vx, vy, vz);
+        m.rotation.z = rz;
+        volumetricGroup.add(m);
+      });
+      scene.add(volumetricGroup);
+
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x111827, bumpMap: groundBump, bumpScale: 0.14, roughness: 0.88, metalness: 0.04 });
+      const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(280, 290), groundMat);
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.set(0, -0.06, -110);
+      scene.add(groundMesh);
+
+      const curbStripeTex = createCurbStripeTexture();
+      const curbMat = new THREE.MeshStandardMaterial({ map: curbStripeTex, roughness: 0.52, metalness: 0.18 });
+      const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 280), curbMat);
+      leftCurb.position.set(-ROAD_WIDTH / 2 - 0.37, 0.1, -110);
+      const rightCurb = leftCurb.clone();
+      rightCurb.position.x = ROAD_WIDTH / 2 + 0.37;
+      scene.add(leftCurb, rightCurb);
+
+      // Optimized 3D Rain (320 crisp streaks for high mobile FPS)
+      const RAIN_COUNT = 320;
+      const rainPositions = new Float32Array(RAIN_COUNT * 6);
+      const rainGeo = new THREE.BufferGeometry();
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        const rx = (Math.random() - 0.5) * 32;
+        const ry = Math.random() * 20;
+        const rz = -Math.random() * 70 + 10;
+        const idx = i * 6;
+        rainPositions[idx] = rx;
+        rainPositions[idx + 1] = ry;
+        rainPositions[idx + 2] = rz;
+        rainPositions[idx + 3] = rx - 0.05;
+        rainPositions[idx + 4] = ry - 1.05;
+        rainPositions[idx + 5] = rz + 0.25;
+      }
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+      const rainLines = new THREE.LineSegments(
+        rainGeo,
+        new THREE.LineBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.4 })
+      );
+      rainLines.visible = false;
+      scene.add(rainLines);
+
+      function updateRain(dt, worldSpeed) {
+        if (!state.rainEnabled) return;
+        const pos = rainGeo.attributes.position.array;
+        const fallSpeed = 36 * dt;
+        const zPush = (worldSpeed * 0.5 + 14) * dt;
+        for (let i = 0; i < RAIN_COUNT; i++) {
+          const idx = i * 6;
+          pos[idx + 1] -= fallSpeed;
+          pos[idx + 4] -= fallSpeed;
+          pos[idx + 2] += zPush;
+          pos[idx + 5] += zPush;
+          if (pos[idx + 1] < 0 || pos[idx + 2] > 14) {
+            const rx = (Math.random() - 0.5) * 32;
+            const ry = 15 + Math.random() * 9;
+            const rz = -Math.random() * 70 + 6;
+            pos[idx] = rx;
+            pos[idx + 1] = ry;
+            pos[idx + 2] = rz;
+            pos[idx + 3] = rx - 0.05;
+            pos[idx + 4] = ry - 1.05;
+            pos[idx + 5] = rz + 0.25;
+          }
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+
+      // ============================================================
+      // 6. CACHED AERODYNAMIC CURVED CAR GEOMETRIES (REAL-WORLD SILHOUETTES!)
+      // ============================================================
+      function extrudeCurvedProfile(shape, totalWidth, opts) {
+        const bevelSize = opts.bevelSize || 0.14;
+        const bevelThickness = opts.bevelThickness || 0.18;
+        const depth = Math.max(0.2, totalWidth - bevelThickness * 2);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth,
+          bevelEnabled: true,
+          bevelSegments: opts.bevelSegments || 5,
+          steps: 1,
+          bevelSize,
+          bevelThickness,
+          curveSegments: opts.curveSegments || 16
+        });
+        // Center width along local Z, then rotateY(-PI/2) so 2D X (-L/2..+L/2) -> world Z (-Z front, +Z rear)
+        geo.translate(0, 0, -depth / 2);
+        geo.rotateY(-Math.PI / 2);
+
+        // Organic aerodynamic sculpting: smooth tumblehome, rounded nose & curved bumpers
+        const pos = geo.attributes.position;
+        const halfL = opts.halfL || 2.3;
+        const yMin = opts.yMin || 0.25;
+        const yMax = opts.yMax || 1.45;
+        const tumble = opts.tumble || 0.18;
+        const nosePinch = opts.nosePinch || 0.16;
+        const rearPinch = opts.rearPinch || 0.10;
+
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i);
+          let y = pos.getY(i);
+          let z = pos.getZ(i);
+
+          const hFrac = Math.max(0, Math.min(1, (y - yMin) / Math.max(0.01, yMax - yMin)));
+          const zNorm = z / halfL; // -1 front nose .. +1 rear tail
+
+          // Smooth curved tumblehome (roof narrower than fenders)
+          let xScale = 1.0 - tumble * Math.pow(hFrac, 1.55);
+          // Smooth curved front nose taper
+          if (zNorm < -0.45) {
+            const nt = (-zNorm - 0.45) / 0.55;
+            xScale *= (1.0 - nosePinch * Math.pow(Math.min(1, nt), 1.8));
+          }
+          // Smooth curved rear bumper wrap-around
+          if (zNorm > 0.55) {
+            const rt = (zNorm - 0.55) / 0.45;
+            xScale *= (1.0 - rearPinch * Math.pow(Math.min(1, rt), 1.8));
+          }
+          // Subtle fender flare over wheel wells
+          const wheelFlare = 1.0 + (opts.flare || 0.035) * Math.exp(-Math.pow((Math.abs(zNorm) - 0.62) * 5.2, 2)) * (1.0 - hFrac * 0.7);
+          x *= xScale * wheelFlare;
+
+          // Subtle convex crown across hood and roof width
+          const wNorm = Math.min(1, Math.abs(x) / (totalWidth * 0.52));
+          if (hFrac > 0.42) {
+            y -= Math.pow(wNorm, 2.2) * (opts.roofCrown || 0.065) * hFrac;
+          }
+          pos.setXYZ(i, x, y, z);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function buildCurvedVehicleGeos(type) {
+        if (type === 'sedan') {
+          const bodyW = 2.04, bodyL = 4.56, wheelR = 0.37;
+          // Sleek aerodynamic fastback sports sedan lower body (y in world coords)
+          const lower = new THREE.Shape();
+          lower.moveTo(-2.12, 0.24);
+          lower.quadraticCurveTo(-2.28, 0.38, -2.16, 0.62); // curved front bumper & nose
+          lower.bezierCurveTo(-1.82, 0.78, -1.28, 0.88, -0.82, 0.90); // sweeping low hood
+          lower.lineTo(1.18, 0.96); // sculpted rising beltline
+          lower.quadraticCurveTo(1.88, 0.98, 2.18, 0.88); // rear deck
+          lower.quadraticCurveTo(2.30, 0.68, 2.18, 0.30); // curved rear bumper
+          lower.lineTo(1.76, 0.26);
+          lower.quadraticCurveTo(1.42, 0.64, 1.06, 0.26); // rear wheel arch cutout
+          lower.lineTo(-1.04, 0.24);
+          lower.quadraticCurveTo(-1.40, 0.62, -1.76, 0.24); // front wheel arch cutout
+          lower.closePath();
+
+          // Smooth curved fastback glass greenhouse
+          const cab = new THREE.Shape();
+          cab.moveTo(-0.92, 0.84);
+          cab.bezierCurveTo(-0.56, 1.24, -0.20, 1.38, 0.26, 1.38); // raked windshield & curved roof
+          cab.bezierCurveTo(0.84, 1.38, 1.34, 1.18, 1.72, 0.90); // smooth fastback rear glass
+          cab.lineTo(-0.92, 0.84);
+          cab.closePath();
+
+          // Curved painted roof crown cap
+          const roof = new THREE.Shape();
+          roof.moveTo(-0.34, 1.31);
+          roof.bezierCurveTo(0.02, 1.43, 0.54, 1.43, 0.94, 1.28);
+          roof.lineTo(0.88, 1.22);
+          roof.bezierCurveTo(0.50, 1.35, 0.02, 1.35, -0.28, 1.24);
+          roof.closePath();
+
+          return {
+            bodyW, bodyH: 0.68, bodyL, wheelR, rearY: 0.72, headY: 0.58,
+            chassisGeo: extrudeCurvedProfile(lower, bodyW, { halfL: 2.28, yMin: 0.24, yMax: 0.98, tumble: 0.08, nosePinch: 0.18, rearPinch: 0.12, bevelSize: 0.11, bevelThickness: 0.16, roofCrown: 0.05 }),
+            cabinGeo: extrudeCurvedProfile(cab, bodyW * 0.80, { halfL: 2.28, yMin: 0.84, yMax: 1.40, tumble: 0.26, nosePinch: 0.08, rearPinch: 0.10, bevelSize: 0.07, bevelThickness: 0.11, roofCrown: 0.06 }),
+            roofGeo: extrudeCurvedProfile(roof, bodyW * 0.64, { halfL: 2.28, yMin: 1.22, yMax: 1.44, tumble: 0.14, nosePinch: 0.04, rearPinch: 0.06, bevelSize: 0.04, bevelThickness: 0.08, roofCrown: 0.04 })
+          };
+        }
+
+        if (type === 'suv') {
+          const bodyW = 2.12, bodyL = 4.62, wheelR = 0.44;
+          const lower = new THREE.Shape();
+          lower.moveTo(-2.14, 0.34);
+          lower.quadraticCurveTo(-2.32, 0.56, -2.16, 0.92); // rounded muscular SUV nose
+          lower.bezierCurveTo(-1.76, 1.06, -1.26, 1.10, -0.84, 1.12); // curved hood
+          lower.lineTo(1.72, 1.14); // beltline
+          lower.quadraticCurveTo(2.16, 1.12, 2.26, 0.90); // curved tailgate waist
+          lower.quadraticCurveTo(2.30, 0.62, 2.16, 0.36); // rounded rear bumper
+          lower.lineTo(1.78, 0.34);
+          lower.quadraticCurveTo(1.42, 0.78, 1.04, 0.34); // rear wheel arch
+          lower.lineTo(-1.04, 0.34);
+          lower.quadraticCurveTo(-1.42, 0.78, -1.78, 0.34); // front wheel arch
+          lower.closePath();
+
+          const cab = new THREE.Shape();
+          cab.moveTo(-0.92, 1.06);
+          cab.bezierCurveTo(-0.62, 1.56, -0.34, 1.72, 0.12, 1.74); // curved windshield
+          cab.bezierCurveTo(0.84, 1.76, 1.46, 1.72, 1.84, 1.62); // gently arched SUV roof
+          cab.quadraticCurveTo(2.12, 1.42, 2.14, 1.08); // curved rear hatch glass
+          cab.lineTo(-0.92, 1.06);
+          cab.closePath();
+
+          const roof = new THREE.Shape();
+          roof.moveTo(-0.46, 1.68);
+          roof.bezierCurveTo(0.18, 1.80, 1.18, 1.79, 1.82, 1.64);
+          roof.lineTo(1.76, 1.58);
+          roof.bezierCurveTo(1.16, 1.71, 0.18, 1.72, -0.40, 1.61);
+          roof.closePath();
+
+          return {
+            bodyW, bodyH: 0.80, bodyL, wheelR, rearY: 0.86, headY: 0.78,
+            chassisGeo: extrudeCurvedProfile(lower, bodyW, { halfL: 2.31, yMin: 0.34, yMax: 1.14, tumble: 0.06, nosePinch: 0.14, rearPinch: 0.09, bevelSize: 0.12, bevelThickness: 0.16, roofCrown: 0.04 }),
+            cabinGeo: extrudeCurvedProfile(cab, bodyW * 0.84, { halfL: 2.31, yMin: 1.06, yMax: 1.76, tumble: 0.22, nosePinch: 0.06, rearPinch: 0.08, bevelSize: 0.08, bevelThickness: 0.12, roofCrown: 0.05 }),
+            roofGeo: extrudeCurvedProfile(roof, bodyW * 0.70, { halfL: 2.31, yMin: 1.58, yMax: 1.80, tumble: 0.10, nosePinch: 0.04, rearPinch: 0.04, bevelSize: 0.04, bevelThickness: 0.08, roofCrown: 0.04 })
+          };
+        }
+
+        if (type === 'mpv') {
+          const bodyW = 2.04, bodyL = 4.72, wheelR = 0.38;
+          // Modern curved Indonesian family MPV (sleek sloping nose + spacious curved roof)
+          const lower = new THREE.Shape();
+          lower.moveTo(-2.18, 0.26);
+          lower.quadraticCurveTo(-2.36, 0.48, -2.18, 0.82); // aerodynamic rounded nose
+          lower.bezierCurveTo(-1.82, 0.96, -1.42, 1.04, -1.04, 1.06); // short sloped hood
+          lower.lineTo(1.82, 1.08); // long smooth beltline
+          lower.quadraticCurveTo(2.22, 1.04, 2.30, 0.82); // curved rear hatch waist
+          lower.quadraticCurveTo(2.34, 0.52, 2.18, 0.28); // rear bumper
+          lower.lineTo(1.80, 0.26);
+          lower.quadraticCurveTo(1.44, 0.66, 1.08, 0.26); // rear wheel arch
+          lower.lineTo(-1.08, 0.26);
+          lower.quadraticCurveTo(-1.44, 0.66, -1.80, 0.26); // front wheel arch
+          lower.closePath();
+
+          const cab = new THREE.Shape();
+          cab.moveTo(-1.14, 1.00);
+          cab.bezierCurveTo(-0.78, 1.52, -0.44, 1.74, 0.10, 1.76); // swept-back MPV windshield
+          cab.bezierCurveTo(0.88, 1.78, 1.56, 1.74, 1.94, 1.66); // sleek curved MPV roof
+          cab.quadraticCurveTo(2.22, 1.44, 2.22, 1.02); // gently angled rear window
+          cab.lineTo(-1.14, 1.00);
+          cab.closePath();
+
+          const roof = new THREE.Shape();
+          roof.moveTo(-0.56, 1.69);
+          roof.bezierCurveTo(0.16, 1.81, 1.24, 1.80, 1.92, 1.68);
+          roof.lineTo(1.86, 1.62);
+          roof.bezierCurveTo(1.22, 1.72, 0.16, 1.73, -0.50, 1.62);
+          roof.closePath();
+
+          return {
+            bodyW, bodyH: 0.78, bodyL, wheelR, rearY: 0.78, headY: 0.68,
+            chassisGeo: extrudeCurvedProfile(lower, bodyW, { halfL: 2.36, yMin: 0.26, yMax: 1.08, tumble: 0.06, nosePinch: 0.16, rearPinch: 0.09, bevelSize: 0.12, bevelThickness: 0.16, roofCrown: 0.04 }),
+            cabinGeo: extrudeCurvedProfile(cab, bodyW * 0.85, { halfL: 2.36, yMin: 1.00, yMax: 1.78, tumble: 0.20, nosePinch: 0.08, rearPinch: 0.06, bevelSize: 0.08, bevelThickness: 0.12, roofCrown: 0.05 }),
+            roofGeo: extrudeCurvedProfile(roof, bodyW * 0.72, { halfL: 2.36, yMin: 1.62, yMax: 1.82, tumble: 0.08, nosePinch: 0.04, rearPinch: 0.04, bevelSize: 0.04, bevelThickness: 0.08, roofCrown: 0.04 })
+          };
+        }
+
+        if (type === 'bus') {
+          const bodyW = 2.36, bodyL = 7.4, wheelR = 0.48;
+          // Modern Indonesian Executive Coach / Jetbus with curved aerodynamic front brow
+          const body = new THREE.Shape();
+          body.moveTo(-3.48, 0.36);
+          body.quadraticCurveTo(-3.68, 0.62, -3.62, 1.18); // curved front bumper
+          body.bezierCurveTo(-3.56, 1.98, -3.44, 2.74, -3.02, 2.94); // swept panoramic windshield curve
+          body.bezierCurveTo(-2.45, 3.06, 2.65, 3.06, 3.36, 2.94); // gently arched roof
+          body.quadraticCurveTo(3.64, 2.86, 3.66, 2.28); // rounded rear upper corner
+          body.lineTo(3.64, 0.56);
+          body.quadraticCurveTo(3.60, 0.36, 3.38, 0.36); // rounded rear skirt
+          body.lineTo(2.68, 0.36);
+          body.quadraticCurveTo(2.24, 0.88, 1.78, 0.36); // rear wheel arch
+          body.lineTo(-1.74, 0.36);
+          body.quadraticCurveTo(-2.20, 0.88, -2.66, 0.36); // front wheel arch
+          body.closePath();
+
+          // Sleek aerodynamic roof AC pod
+          const acShape = new THREE.Shape();
+          acShape.moveTo(-1.25, 2.98);
+          acShape.quadraticCurveTo(-0.95, 3.24, -0.55, 3.24);
+          acShape.lineTo(0.85, 3.24);
+          acShape.quadraticCurveTo(1.25, 3.24, 1.45, 2.98);
+          acShape.closePath();
+
+          return {
+            bodyW, bodyH: 2.65, bodyL, wheelR, rearY: 0.95, headY: 0.86,
+            chassisGeo: extrudeCurvedProfile(body, bodyW, { halfL: 3.7, yMin: 0.36, yMax: 3.06, tumble: 0.05, nosePinch: 0.08, rearPinch: 0.05, bevelSize: 0.14, bevelThickness: 0.16, roofCrown: 0.06 }),
+            cabinGeo: null,
+            roofGeo: extrudeCurvedProfile(acShape, 1.24, { halfL: 3.7, yMin: 2.98, yMax: 3.26, tumble: 0.14, nosePinch: 0.02, rearPinch: 0.02, bevelSize: 0.06, bevelThickness: 0.08, roofCrown: 0.03 })
+          };
+        }
+
+        // Authentic Box Cargo Truck (boxy rear cargo + rounded front cab)
+        const bodyW = 2.26, bodyL = 5.8, wheelR = 0.46;
+        const cabShape = new THREE.Shape();
+        cabShape.moveTo(-2.78, 0.40);
+        cabShape.quadraticCurveTo(-2.90, 0.62, -2.84, 1.12);
+        cabShape.bezierCurveTo(-2.78, 1.66, -2.66, 2.12, -2.36, 2.24);
+        cabShape.lineTo(-1.32, 2.26);
+        cabShape.lineTo(-1.32, 0.40);
+        cabShape.closePath();
+
+        return {
+          bodyW, bodyH: 1.95, bodyL, wheelR, rearY: 0.78, headY: 0.82,
+          chassisGeo: extrudeCurvedProfile(cabShape, bodyW * 0.94, { halfL: 2.9, yMin: 0.4, yMax: 2.28, tumble: 0.06, nosePinch: 0.08, rearPinch: 0.02, bevelSize: 0.09, bevelThickness: 0.11, roofCrown: 0.03 }),
+          cargoGeo: new THREE.BoxGeometry(bodyW, 2.05, 4.18),
+          cabinGeo: null,
+          roofGeo: null
+        };
+      }
+
+      // Shared materials & curved headlight beam geometry
+      const sharedMats = {
+        carbon: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.6 }),
+        chrome: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.94 }),
+        glass: new THREE.MeshStandardMaterial({ color: 0x09111f, roughness: 0.05, metalness: 0.94, envMapIntensity: 1.5 }),
+        busWin: new THREE.MeshStandardMaterial({ color: 0x0c192c, emissive: 0xffd27d, emissiveIntensity: 0.26, roughness: 0.08, metalness: 0.88 }),
+        cargoBox: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.48, metalness: 0.25 }),
+        tire: new THREE.MeshStandardMaterial({ color: 0x0d1117, roughness: 0.88 }),
+        rim: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.9 }),
+        ledRed: new THREE.MeshBasicMaterial({ color: 0xff2238 }),
+        ledAmber: new THREE.MeshBasicMaterial({ color: 0xffb703 }),
+        ledWhite: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
+        curvedBeam: new THREE.MeshBasicMaterial({
+          map: curvedBeamTex,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2
+        })
+      };
+
+      const sharedGeos = {
+        ring: new THREE.TorusGeometry(0.105, 0.024, 8, 16),
+        core: new THREE.SphereGeometry(0.055, 8, 8),
+        hRing: new THREE.TorusGeometry(0.1, 0.024, 8, 16),
+        pipe: (() => { const g = new THREE.CylinderGeometry(0.06, 0.072, 0.22, 10); g.rotateX(Math.PI / 2); return g; })(),
+        beamPlane: (() => { const g = new THREE.PlaneGeometry(4.2, 16); g.rotateX(-Math.PI / 2); return g; })()
+      };
+
+      const chassisGeoCache = {};
+      function getCarShapeCache(type) {
+        if (chassisGeoCache[type]) return chassisGeoCache[type];
+        const built = buildCurvedVehicleGeos(type);
+        const tireGeo = new THREE.TorusGeometry(built.wheelR * 0.72, built.wheelR * 0.28, 12, 22);
+        tireGeo.rotateY(Math.PI / 2);
+        const hubGeo = new THREE.CylinderGeometry(built.wheelR * 0.54, built.wheelR * 0.54, 0.22, 14);
+        hubGeo.rotateZ(Math.PI / 2);
+        built.tireGeo = tireGeo;
+        built.hubGeo = hubGeo;
+        chassisGeoCache[type] = built;
+        return built;
+      }
+
+      const paintMatCache = {};
+      function getPaintMat(hexColor) {
+        if (!paintMatCache[hexColor]) {
+          paintMatCache[hexColor] = new THREE.MeshStandardMaterial({
+            color: hexColor,
+            roughness: 0.14,
+            metalness: 0.76,
+            envMapIntensity: 1.4
+          });
+        }
+        return paintMatCache[hexColor];
+      }
+
+      function buildSculptedCar(type, customColor, isOncoming) {
+        const group = new THREE.Group();
+        const cfg = CAR_CONFIGS[type] || CAR_CONFIGS.sedan;
+        const paintMat = getPaintMat(customColor !== undefined ? customColor : cfg.color);
+        const c = getCarShapeCache(type);
+        const rearY = c.rearY;
+        const headY = c.headY;
+        const tailZ = c.bodyL / 2 - 0.02;
+
+        // Main curved sculpted chassis (already in true world Y)
+        const chassis = new THREE.Mesh(c.chassisGeo, paintMat);
+        group.add(chassis);
+
+        // Cabin & Roof (grouped as 'upperCabin' so Cockpit POV hides only roof/glass while keeping the curved hood!)
+        const upperGroup = new THREE.Group();
+        upperGroup.name = 'upperCabin';
+        if (c.cabinGeo) {
+          const cabinGlass = new THREE.Mesh(c.cabinGeo, sharedMats.glass);
+          upperGroup.add(cabinGlass);
+        }
+        if (c.roofGeo) {
+          const roofCap = new THREE.Mesh(c.roofGeo, type === 'bus' ? sharedMats.chrome : paintMat);
+          upperGroup.add(roofCap);
+        }
+        group.add(upperGroup);
+
+        // Side Wing Mirrors (rounded spheres/capsules on passenger cars)
+        if (type === 'sedan' || type === 'suv' || type === 'mpv') {
+          const mirrorGeo = new THREE.SphereGeometry(0.11, 10, 8);
+          mirrorGeo.scale(1.25, 0.65, 0.9);
+          [-1, 1].forEach((side) => {
+            const mirror = new THREE.Mesh(mirrorGeo, paintMat);
+            mirror.position.set(side * (c.bodyW * 0.49), type === 'sedan' ? 0.95 : 1.15, -c.bodyL * 0.16);
+            upperGroup.add(mirror);
+          });
+        }
+
+        // Front curved radiator grille
+        const frontGrille = new THREE.Mesh(
+          new THREE.BoxGeometry(c.bodyW * 0.52, type === 'bus' ? 0.36 : 0.22, 0.08),
+          sharedMats.carbon
+        );
+        frontGrille.position.set(0, headY - 0.08, -c.bodyL / 2 + 0.03);
+        group.add(frontGrille);
+
+        if (type === 'sedan') {
+          // Aerodynamic GT Wing with twin struts + rear engine deck louvers
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(c.bodyW * 0.80, 0.045, 0.24), paintMat);
+          wing.position.set(0, 1.18, c.bodyL / 2 - 0.34);
+          upperGroup.add(wing);
+          [-0.54, 0.54].forEach((sx) => {
+            const strut = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.15), sharedMats.carbon);
+            strut.position.set(sx, 1.06, c.bodyL / 2 - 0.34);
+            upperGroup.add(strut);
+          });
+          for (let lv = 0; lv < 4; lv++) {
+            const slat = new THREE.Mesh(new THREE.BoxGeometry(c.bodyW * 0.48, 0.022, 0.085), sharedMats.carbon);
+            slat.position.set(0, 0.99, 0.96 + lv * 0.16);
+            upperGroup.add(slat);
+          }
+        } else if (type === 'suv') {
+          // Sleek SUV Roof Rails + Rear Spoiler Lip
+          [-0.58, 0.58].forEach((rx) => {
+            const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.95, 8), sharedMats.chrome);
+            rail.rotation.x = Math.PI / 2;
+            rail.position.set(rx, 1.80, 0.56);
+            upperGroup.add(rail);
+          });
+          const sp = new THREE.Mesh(new THREE.BoxGeometry(c.bodyW * 0.68, 0.06, 0.2), paintMat);
+          sp.position.set(0, 1.66, 1.95);
+          upperGroup.add(sp);
+        } else if (type === 'mpv') {
+          // Subtle MPV Rear Roof Spoiler + Chrome Belt Trim
+          const sp = new THREE.Mesh(new THREE.BoxGeometry(c.bodyW * 0.68, 0.05, 0.18), paintMat);
+          sp.position.set(0, 1.70, 2.02);
+          upperGroup.add(sp);
+        } else if (type === 'bus') {
+          // Panoramic Executive Bus Windows (front + sides + warm cabin glow)
+          const frontWin = new THREE.Mesh(new THREE.PlaneGeometry(c.bodyW * 0.84, 1.38), sharedMats.glass);
+          frontWin.position.set(0, 2.06, -c.bodyL / 2 + 0.16);
+          frontWin.rotation.y = Math.PI;
+          frontWin.rotation.x = -0.18;
+          group.add(frontWin);
+          [-1, 1].forEach((side) => {
+            const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.98, c.bodyL * 0.78), sharedMats.busWin);
+            sideWin.position.set(side * (c.bodyW / 2 + 0.005), 2.06, 0.12);
+            group.add(sideWin);
+          });
+          const destBar = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), sharedMats.ledAmber);
+          destBar.position.set(0, 2.74, -c.bodyL / 2 + 0.28);
+          destBar.rotation.y = Math.PI;
+          group.add(destBar);
+        } else if (type === 'truck') {
+          // Authentic Boxy Cargo Container + Cab Windshield
+          const cargo = new THREE.Mesh(c.cargoGeo, sharedMats.cargoBox);
+          cargo.position.set(0, 1.72, 0.80);
+          const cabWin = new THREE.Mesh(new THREE.PlaneGeometry(c.bodyW * 0.78, 0.72), sharedMats.glass);
+          cabWin.position.set(0, 1.66, -c.bodyL / 2 + 0.14);
+          cabWin.rotation.y = Math.PI;
+          cabWin.rotation.x = -0.14;
+          group.add(cargo, cabWin);
+        }
+
+        // Sculpted Rear Diffuser + Horizontal Louver Grille + Center Fog Light + Twin Chrome Exhausts
+        const rearPanel = new THREE.Mesh(new THREE.BoxGeometry(c.bodyW * 0.78, 0.26, 0.08), sharedMats.carbon);
+        rearPanel.position.set(0, rearY, tailZ - 0.02);
+        const diffuser = new THREE.Mesh(new THREE.BoxGeometry(c.bodyW * 0.74, 0.16, 0.10), sharedMats.carbon);
+        diffuser.position.set(0, c.wheelR * 0.72, tailZ - 0.04);
+        const fogLamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.06), sharedMats.ledRed);
+        fogLamp.position.set(0, c.wheelR * 0.84, tailZ + 0.02);
+        group.add(rearPanel, diffuser, fogLamp);
+
+        [-0.50, 0.50].forEach((px) => {
+          const pipe = new THREE.Mesh(sharedGeos.pipe, sharedMats.chrome);
+          pipe.position.set(px, c.wheelR * 0.60, tailZ + 0.02);
+          group.add(pipe);
+        });
+
+        // Sleek Rounded LED Taillights
+        const tailLightGeo = new THREE.SphereGeometry(0.14, 12, 8);
+        tailLightGeo.scale(1.55, 0.58, 0.38);
+        [-1, 1].forEach((side) => {
+          const tx = side * (c.bodyW * 0.31);
+          const housing = new THREE.Mesh(tailLightGeo, sharedMats.ledRed);
+          housing.position.set(tx, rearY + 0.02, tailZ + 0.01);
+          const innerBar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.05), type === 'sedan' ? sharedMats.ledAmber : sharedMats.ledWhite);
+          innerBar.position.set(tx, rearY + 0.02, tailZ + 0.04);
+          group.add(housing, innerBar);
+
+          const tGlow = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: redGlowTex, color: 0xff2438, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending, depthWrite: false })
+          );
+          tGlow.scale.set(1.05, 0.58, 1);
+          tGlow.position.set(tx, rearY + 0.02, tailZ + 0.14);
+          group.add(tGlow);
+        });
+
+        // Round Projector Headlights (with bright white glare when oncoming!)
+        const headZ = -c.bodyL / 2 + 0.05;
+        [-1, 1].forEach((side) => {
+          const hx = side * (c.bodyW * 0.30);
+          const hr = new THREE.Mesh(sharedGeos.hRing, sharedMats.ledWhite);
+          hr.position.set(hx, headY, headZ - 0.04);
+          group.add(hr);
+
+          if (isOncoming) {
+            const hGlow = new THREE.Sprite(
+              new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0xfff8dc, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            hGlow.scale.set(1.4, 1.0, 1);
+            hGlow.position.set(hx, headY, headZ - 0.16);
+            group.add(hGlow);
+          }
+        });
+
+        // Wheels positioned cleanly inside wheel arches
+        const wheelZ = type === 'bus' ? 2.22 : (type === 'truck' ? 1.85 : c.bodyL * 0.31);
+        [
+          [-c.bodyW / 2 + 0.06, c.wheelR, -wheelZ],
+          [c.bodyW / 2 - 0.06, c.wheelR, -wheelZ],
+          [-c.bodyW / 2 + 0.06, c.wheelR, wheelZ],
+          [c.bodyW / 2 - 0.06, c.wheelR, wheelZ]
+        ].forEach(([wx, wy, wz]) => {
+          const t = new THREE.Mesh(c.tireGeo, sharedMats.tire);
+          t.position.set(wx, wy, wz);
+          const h = new THREE.Mesh(c.hubGeo, sharedMats.rim);
+          h.position.set(wx, wy, wz);
+          group.add(t, h);
+        });
+
+        // Player-only plate + Cyan Rear Underglow on Sedan
+        if (customColor === undefined) {
+          const plate = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.88, 0.22),
+            new THREE.MeshBasicMaterial({ map: plateTex })
+          );
+          plate.position.set(0, rearY - 0.01, tailZ + 0.045);
+          group.add(plate);
+
+          if (type === 'sedan') {
+            const underBar = new THREE.Mesh(
+              new THREE.BoxGeometry(c.bodyW * 0.62, 0.05, 0.07),
+              new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            underBar.position.set(0, c.wheelR * 0.56, tailZ + 0.01);
+            const cyanGlow = new THREE.Sprite(
+              new THREE.SpriteMaterial({ map: whiteGlowTex, color: 0x38bdf8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            cyanGlow.scale.set(2.3, 0.75, 1);
+            cyanGlow.position.set(0, c.wheelR * 0.52, tailZ + 0.08);
+            group.add(underBar, cyanGlow);
+          }
+        }
+
+        if (isOncoming) {
+          group.rotation.y = Math.PI;
+        }
+
+        group.userData = { halfW: c.bodyW / 2, halfL: c.bodyL / 2 };
+        return group;
+      }
+
+      // Dedicated non-rolling headlight beam group so beams NEVER clip under road when steering!
+      const playerBeamGroup = new THREE.Group();
+      const playerBeamL = new THREE.Mesh(sharedGeos.beamPlane, sharedMats.curvedBeam);
+      playerBeamL.frustumCulled = false;
+      playerBeamL.renderOrder = 6;
+      const playerBeamR = new THREE.Mesh(sharedGeos.beamPlane, sharedMats.curvedBeam);
+      playerBeamR.frustumCulled = false;
+      playerBeamR.renderOrder = 6;
+      const playerHeadlightLight = new THREE.PointLight(0xfff4d4, 3.6, 48, 1.35);
+      playerHeadlightLight.position.set(0, 1.65, -12.5);
+      const playerNearLight = new THREE.PointLight(0xffecc2, 2.2, 16, 1.4);
+      playerNearLight.position.set(0, 1.1, -3.2);
+      playerBeamGroup.add(playerBeamL, playerBeamR, playerHeadlightLight, playerNearLight);
+      playerBeamGroup.visible = false;
+      scene.add(playerBeamGroup);
+
+      let playerCar = null;
+      function rebuildPlayerCar(carType) {
+        if (playerCar) scene.remove(playerCar);
+        playerCar = buildSculptedCar(carType, undefined, false);
+        playerCar.position.set(state.playerX, 0, 0);
+        scene.add(playerCar);
+        const halfL = playerCar.userData.halfL || 2.25;
+        playerBeamL.position.set(-0.7, 0.09, -halfL - 7.75);
+        playerBeamR.position.set(0.7, 0.09, -halfL - 7.75);
+        updatePlayerCarLights();
+        applyPovVisibility();
+      }
+
+      function updatePlayerCarLights() {
+        const on = state.headlightsOn;
+        playerBeamGroup.visible = on && state.screen !== 'car';
+        const btn = document.getElementById('btn-hud-lights');
+        const lbl = document.getElementById('hud-lights-label');
+        if (btn) btn.classList.toggle('is-on-amber', on);
+        if (lbl) lbl.textContent = on ? 'ON' : 'LAMPU';
+        ['sedan', 'suv', 'mpv'].forEach((k) => {
+          const ind = document.getElementById('ind-light-' + k);
+          if (ind) ind.setAttribute('fill', on ? '#fbbf24' : '#334155');
+        });
+      }
+
+      function updateWipersState() {
+        const on = state.wipersOn;
+        const elWipers = document.getElementById('cockpit-wipers');
+        if (elWipers) elWipers.classList.toggle('hidden', !(on || state.rainEnabled));
+        const btn = document.getElementById('btn-hud-wiper');
+        const lbl = document.getElementById('hud-wiper-label');
+        if (btn) btn.classList.toggle('is-on-sky', on);
+        if (lbl) lbl.textContent = on ? 'ON' : 'WIPER';
+        ['sedan', 'suv', 'mpv'].forEach((k) => {
+          const ind = document.getElementById('ind-wiper-' + k);
+          if (ind) ind.setAttribute('fill', on ? '#38bdf8' : '#334155');
+        });
+      }
+
+      // Realistic 2D Windshield Raindrops Controller (Sticks to Glass, Gradually Cleared by Wiper Arc!)
+      const wsCanvas = document.getElementById('windshield-rain-canvas');
+      const wsCtx = wsCanvas ? wsCanvas.getContext('2d') : null;
+      const wsBladeL = document.getElementById('wiper-blade-l');
+      const wsBladeR = document.getElementById('wiper-blade-r');
+      const windshieldDrops = [];
+      let wiperPhase = 0;
+      let wiperDir = 1;
+      let prevWiperAngle = -62;
+
+      function resizeWindshieldCanvas() {
+        if (!wsCanvas) return;
+        wsCanvas.width = window.innerWidth;
+        wsCanvas.height = window.innerHeight;
+      }
+      resizeWindshieldCanvas();
+
+      function clearWindshieldDrops() {
+        windshieldDrops.length = 0;
+        if (wsCtx && wsCanvas) wsCtx.clearRect(0, 0, wsCanvas.width, wsCanvas.height);
+      }
+
+      function updateWindshieldRain(dt) {
+        if (!wsCtx || !wsCanvas) return;
+        const inCockpit = state.screen === 'playing' && state.povMode === 'cockpit';
+        const w = wsCanvas.width;
+        const h = wsCanvas.height;
+
+        // Clear canvas each frame
+        wsCtx.clearRect(0, 0, w, h);
+
+        if (!inCockpit) return;
+
+        // Spawn realistic water droplets sticking to the windshield while raining
+        if (state.rainEnabled && windshieldDrops.length < 155) {
+          const spawnCount = Math.random() < 0.72 ? 2 : 1;
+          for (let s = 0; s < spawnCount; s++) {
+            windshieldDrops.push({
+              x: Math.random() * w,
+              y: Math.random() * (h * 0.72),
+              r: 2.2 + Math.random() * 4.4,
+              vy: 4 + Math.random() * 14,
+              alpha: 0.42 + Math.random() * 0.36
+            });
+          }
+        }
+
+        // Compute physically synchronized wiper blade sweep angle (-62 deg to +38 deg)
+        let curAngle = -62;
+        if (state.wipersOn) {
+          wiperPhase += dt * 1.95 * wiperDir;
+          if (wiperPhase >= 1) {
+            wiperPhase = 1;
+            wiperDir = -1;
+            AudioEngine.playWiperSwish();
+          } else if (wiperPhase <= 0) {
+            wiperPhase = 0;
+            wiperDir = 1;
+            AudioEngine.playWiperSwish();
+          }
+          // Smooth sine ease for realistic wiper arc
+          const eased = 0.5 - 0.5 * Math.cos(wiperPhase * Math.PI);
+          curAngle = -62 + eased * 100; // -62deg .. +38deg
+        } else {
+          // Return smoothly to rest position when switched OFF
+          if (wiperPhase > 0) {
+            wiperPhase = Math.max(0, wiperPhase - dt * 2.2);
+            const eased = 0.5 - 0.5 * Math.cos(wiperPhase * Math.PI);
+            curAngle = -62 + eased * 100;
+          }
+        }
+
+        if (wsBladeL) wsBladeL.style.transform = `rotate(${curAngle.toFixed(1)}deg)`;
+        if (wsBladeR) wsBladeR.style.transform = `rotate(${curAngle.toFixed(1)}deg)`;
+
+        // Wiper pivots in screen coordinates matching #cockpit-wipers (bottom: 26%, left: 22% & 68%)
+        const pivotY = h * 0.74;
+        const pivots = [w * 0.22, w * 0.68];
+        const bladeLen = Math.min(200, h * 0.27);
+        const minA = Math.min(prevWiperAngle, curAngle) - 5;
+        const maxA = Math.max(prevWiperAngle, curAngle) + 5;
+        const isMoving = Math.abs(curAngle - prevWiperAngle) > 0.25;
+        prevWiperAngle = curAngle;
+
+        for (let i = windshieldDrops.length - 1; i >= 0; i--) {
+          const d = windshieldDrops[i];
+          // Slowly trickle down the glass (faster when car moves fast)
+          d.y += d.vy * dt * (0.6 + (state.speedKmh / 220));
+
+          // Remove drops that trickle behind dashboard
+          if (d.y > pivotY + 12) {
+            windshieldDrops.splice(i, 1);
+            continue;
+          }
+
+          // Physically wipe ONLY droplets touched by the moving wiper blade arc!
+          if (isMoving) {
+            let wiped = false;
+            for (let p = 0; p < 2; p++) {
+              const dx = d.x - pivots[p];
+              const dy = pivotY - d.y; // up is positive
+              const dist = Math.hypot(dx, dy);
+              if (dist >= 16 && dist <= bladeLen + 10 && dy >= 0) {
+                const dropDeg = Math.atan2(dx, dy) * (180 / Math.PI);
+                if (dropDeg >= minA && dropDeg <= maxA) {
+                  wiped = true;
+                  break;
+                }
+              }
+            }
+            if (wiped) {
+              windshieldDrops.splice(i, 1);
+              continue;
+            }
+          }
+
+          // Draw glossy translucent water droplet with refraction highlight
+          wsCtx.beginPath();
+          wsCtx.ellipse(d.x, d.y, d.r * 0.85, d.r * 1.15, 0, 0, Math.PI * 2);
+          wsCtx.fillStyle = `rgba(210, 232, 255, ${d.alpha * 0.32})`;
+          wsCtx.fill();
+          wsCtx.strokeStyle = `rgba(255, 255, 255, ${d.alpha * 0.55})`;
+          wsCtx.lineWidth = 0.9;
+          wsCtx.stroke();
+
+          // Tiny specular glint at top-left of droplet
+          wsCtx.beginPath();
+          wsCtx.arc(d.x - d.r * 0.26, d.y - d.r * 0.34, Math.max(0.8, d.r * 0.24), 0, Math.PI * 2);
+          wsCtx.fillStyle = `rgba(255, 255, 255, ${d.alpha * 0.85})`;
+          wsCtx.fill();
+        }
+      }
+
+      // ============================================================
+      // 7. BIOMES, ROAD MODE & WEATHER CONTROLLER
+      // ============================================================
+      let envGroup = new THREE.Group();
+      scene.add(envGroup);
+      let scrollItems = [];
+      let instancedSets = [];
+      const dummy = new THREE.Object3D();
+
+      function clearEnvironment() {
+        scene.remove(envGroup);
+        envGroup = new THREE.Group();
+        scene.add(envGroup);
+        scrollItems = [];
+        instancedSets = [];
+      }
+
+      function addInstancedBatch(geo, mat, items) {
+        if (!items.length) return;
+        const mesh = new THREE.InstancedMesh(geo, mat, items.length);
+        items.forEach((it, idx) => {
+          dummy.position.set(it.x, it.y, it.z);
+          dummy.rotation.set(0, it.ry || 0, 0);
+          dummy.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(idx, dummy.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        envGroup.add(mesh);
+        instancedSets.push({ mesh, items });
+      }
+
+      function buildMonasLandmark() {
+        const monas = new THREE.Group();
+        const stoneMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45, metalness: 0.12 });
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0xffbf2e });
+        const base = new THREE.Mesh(new THREE.BoxGeometry(11, 5, 11), stoneMat); base.position.y = 2.5;
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 4.5, 4.5, 4), stoneMat); cup.rotation.y = Math.PI / 4; cup.position.y = 7.2;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.7, 36, 4), stoneMat); shaft.rotation.y = Math.PI / 4; shaft.position.y = 27;
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 4.2), stoneMat); crown.position.y = 45.5;
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(1.6, 6.2, 10), flameMat); flame.position.y = 49.6;
+        monas.add(base, cup, shaft, crown, flame);
+        monas.position.set(0, 0, -155);
+        return monas;
+      }
+
+      function refreshRoadMarkings() {
+        if (asphaltMap) asphaltMap.dispose();
+        asphaltMap = createAsphaltTexture(state.laneMode);
+        roadMat.map = asphaltMap;
+        roadMat.needsUpdate = true;
+      }
+
+      function applyWeatherAndTime() {
+        const t = TIME_THEMES[state.selectedTime];
+        const isRain = state.rainEnabled;
+        const isNight = state.selectedTime === 'malam';
+
+        updateProceduralEnvMap(state.selectedTime, isRain);
+        skyDomeMat.map = createSkyTexture(t.skyTop, t.skyMid, t.skyBottom, isRain, isNight);
+        skyDomeMat.needsUpdate = true;
+
+        const fogCol = isRain ? (isNight ? 0x0b101d : 0x64748b) : t.fogColor;
+        const fNear = isRain ? Math.max(55, t.fogNear - 65) : t.fogNear;
+        const fFar = isRain ? Math.max(195, t.fogFar - 115) : t.fogFar;
+        scene.fog = new THREE.Fog(fogCol, fNear, fFar);
+
+        ambientLight.color.setHex(isRain ? (isNight ? 0x475569 : 0x94a3b8) : t.ambientColor);
+        ambientLight.intensity = isRain ? t.ambientInt * 0.82 : t.ambientInt;
+        hemiLight.intensity = isRain ? t.hemiInt * 0.75 : t.hemiInt;
+
+        sunLight.color.setHex(isRain ? (isNight ? 0xffb347 : 0xcbd5e1) : t.sunColor);
+        sunLight.intensity = isRain ? t.sunInt * 0.72 : t.sunInt;
+        sunLight.position.set(16, t.sunY, -55);
+
+        horizonGlow.material.color.setHex(t.sunGlow);
+        horizonGlow.material.opacity = isRain ? (isNight ? 0.28 : 0.08) : (t.sunGlowOpacity || 0.22);
+        horizonGlow.position.set(0, t.sunY * 0.85, -172);
+
+        // Planar Reflection ONLY when Rain is ON (dry weather = realistic matte asphalt, ZERO mirror!)
+        roadMat.roughness = isRain ? 0.16 : 0.78;
+        roadMat.metalness = isRain ? 0.54 : 0.10;
+        planarReflectMat.uniforms.uOpacity.value = isRain ? (isNight ? 0.56 : 0.46) : 0.0;
+        planarReflectMesh.visible = isRain;
+        wetSheenMesh.visible = isRain && isNight;
+
+        // Volumetric Light Shafts (subtle in Sore/Pagi, dimmed at night so streetlights & headlights lead!)
+        volMat.color.setHex(isNight ? 0xffb85c : (state.selectedTime === 'sore' ? 0xff9e44 : 0xfff4cc));
+        volMat.opacity = isRain ? 0.10 : (isNight ? 0.14 : (state.selectedTime === 'sore' ? 0.24 : 0.10));
+        volumetricGroup.visible = state.selectedMap === 'city' || state.selectedMap === 'mountain';
+
+        rainLines.visible = isRain;
+        AudioEngine.updateRainAudio(isRain);
+
+        const overlay = document.getElementById('color-grade-overlay');
+        overlay.className = t.gradeClass;
+        updatePlayerCarLights();
+        updateWipersState();
+      }
+
+      function buildEnvironment(mapKey) {
+        clearEnvironment();
+        const isNight = state.selectedTime === 'malam';
+        const groundColors = { city: 0x111827, village: 0x355224, rice: 0x4d7c0f, mountain: 0x1e2e26 };
+        groundMat.color.setHex(groundColors[mapKey] || 0x1e2e26);
+
+        // Streetlamps on EVERY map (Perkotaan, Pedesaan, Sawah-sawah, Gunung-gunung)!
+        const poleItems = [], armItems = [], lampGlowItems = [];
+        const streetPoolGeo = new THREE.PlaneGeometry(7.2, 9.5);
+        streetPoolGeo.rotateX(-Math.PI / 2);
+        const streetPoolMat = new THREE.MeshBasicMaterial({
+          map: warmGlowTex,
+          color: 0xffc66d,
+          transparent: true,
+          opacity: isNight ? 0.44 : 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const lampHaloMat = new THREE.SpriteMaterial({
+          map: warmGlowTex,
+          color: 0xffcc70,
+          transparent: true,
+          opacity: isNight ? 0.85 : 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const lampSpacing = mapKey === 'city' ? 22 : 28;
+        for (let z = 10; z > -210; z -= lampSpacing) {
+          [-1, 1].forEach((side) => {
+            poleItems.push({ x: side * (ROAD_WIDTH / 2 + 0.95), y: 3.4, z, sx: 0.15, sy: 6.8, sz: 0.15 });
+            armItems.push({ x: side * (ROAD_WIDTH / 2 + 0.45), y: 6.68, z, sx: 1.1, sy: 0.12, sz: 0.12 });
+            lampGlowItems.push({ x: side * (ROAD_WIDTH / 2 + 0.05), y: 6.56, z, sx: 0.72, sy: 0.18, sz: 0.32 });
+            if (isNight) {
+              const halo = new THREE.Sprite(lampHaloMat);
+              halo.scale.set(3.4, 3.4, 1);
+              halo.position.set(side * (ROAD_WIDTH / 2 + 0.05), 6.45, z);
+              envGroup.add(halo);
+              scrollItems.push(halo);
+
+              const pool = new THREE.Mesh(streetPoolGeo, streetPoolMat);
+              pool.position.set(side * (ROAD_WIDTH / 2 - 2.1), 0.032, z);
+              pool.renderOrder = 3;
+              envGroup.add(pool);
+              scrollItems.push(pool);
+            }
+          });
+        }
+        addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 }), poleItems);
+        addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 }), armItems);
+        addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: isNight ? 0xffd98a : 0xcbd5e1 }), lampGlowItems);
+
+        if (mapKey === 'city') {
+          envGroup.add(buildMonasLandmark());
+          const buildings = [];
+          for (let z = 15; z > -215; z -= 13) {
+            [-1, 1].forEach((side) => {
+              const h1 = 18 + Math.random() * 26, w1 = 6.2 + Math.random() * 4.5, d1 = 7.2 + Math.random() * 4;
+              buildings.push({ x: side * (ROAD_WIDTH / 2 + 4.8 + w1 / 2), y: h1 / 2, z, sx: w1, sy: h1, sz: d1 });
+            });
+          }
+          const bMat = new THREE.MeshStandardMaterial({
+            map: buildingTex,
+            emissive: 0xffb347,
+            emissiveMap: buildingTex,
+            emissiveIntensity: isNight ? 0.6 : 0.08,
+            roughness: 0.45,
+            metalness: 0.35
+          });
+          addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), bMat, buildings);
+
+          const signSpecs = [
+            ['KOPI', '#1e1b4b', '#38bdf8'],
+            ['BAKSO', '#3f0e1d', '#fb7185'],
+            ['HOTEL', '#1c1917', '#fbbf24'],
+            ['MARTABAK', '#052e16', '#4ade80'],
+            ['KARAOKE', '#3b0764', '#e879f9'],
+            ['WARUNG', '#172554', '#60a5fa']
+          ];
+          const signTextures = signSpecs.map(([t, bg, gl]) => createNeonSignTexture(t, bg, gl));
+          for (let z = 0; z > -200; z -= 22) {
+            [-1, 1].forEach((side, idx) => {
+              const tex = signTextures[(Math.abs(Math.floor(z)) + idx) % signTextures.length];
+              const signMesh = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.1, 4.9), new THREE.MeshBasicMaterial({ map: tex }));
+              signMesh.position.set(side * (ROAD_WIDTH / 2 + 3.0), 5.4 + (idx % 2) * 2.3, z);
+              envGroup.add(signMesh);
+              scrollItems.push(signMesh);
+            });
+          }
+
+          // Overhead Jakarta Highway Gantries (from reference video!)
+          const gantrySpecs = [
+            ['BLOK M • SUDIRMAN', 'JALUR CEPAT →'],
+            ['MONAS • THAMRIN', '← PUSAT KOTA • LURUS']
+          ];
+          const gantryMatSteel = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+          gantrySpecs.forEach(([l1, l2], gi) => {
+            const gTex = createHighwayGantryTexture(l1, l2);
+            const gGroup = new THREE.Group();
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH + 2.4, 0.38, 0.38), gantryMatSteel);
+            beam.position.y = 7.4;
+            const postL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 7.6, 0.38), gantryMatSteel);
+            postL.position.set(-ROAD_WIDTH / 2 - 1.0, 3.8, 0);
+            const postR = postL.clone();
+            postR.position.x = ROAD_WIDTH / 2 + 1.0;
+            const board = new THREE.Mesh(new THREE.BoxGeometry(8.6, 2.0, 0.22), new THREE.MeshBasicMaterial({ map: gTex }));
+            board.position.set(0, 7.2, 0.25);
+            gGroup.add(beam, postL, postR, board);
+            gGroup.position.set(0, 0, -58 - gi * 110);
+            envGroup.add(gGroup);
+            scrollItems.push(gGroup);
+          });
+          // Streetlamps already added universally for all 4 maps
+
+        } else if (mapKey === 'village') {
+          const walls = [], roofs = [], trunks = [], crowns = [];
+          for (let z = 12; z > -210; z -= 15) {
+            [-1, 1].forEach((side) => {
+              const xBase = side * (ROAD_WIDTH / 2 + 6.0 + Math.random() * 2.4);
+              if (Math.random() > 0.3) {
+                const w = 5.4 + Math.random() * 2.0, h = 3.2 + Math.random() * 1.0, d = 5.6 + Math.random() * 2.0;
+                walls.push({ x: xBase, y: h / 2, z, sx: w, sy: h, sz: d });
+                roofs.push({ x: xBase, y: h + 1.15, z, sx: w * 0.9, sy: 2.3, sz: d * 0.9, ry: Math.PI / 4 });
+              }
+              const tx = side * (ROAD_WIDTH / 2 + 2.5 + Math.random() * 11), tz = z - 6;
+              trunks.push({ x: tx, y: 1.8, z: tz, sx: 0.4, sy: 3.6, sz: 0.4 });
+              crowns.push({ x: tx, y: 4.4, z: tz, sx: 2.5, sy: 2.2, sz: 2.5 });
+            });
+          }
+          addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xe7d3b7, roughness: 0.8 }), walls);
+          addInstancedBatch(new THREE.ConeGeometry(1, 1, 4), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.72 }), roofs);
+          addInstancedBatch(new THREE.CylinderGeometry(0.55, 0.85, 1, 7), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }), trunks);
+          addInstancedBatch(new THREE.SphereGeometry(1, 8, 7), new THREE.MeshStandardMaterial({ color: 0x2f6b29, roughness: 0.85 }), crowns);
+          // Streetlamps already added universally for all 4 maps
+
+        } else if (mapKey === 'rice') {
+          const ricePatches = [], bunds = [], hutWalls = [], hutRoofs = [], palms = [], palmTops = [];
+          for (let z = 14; z > -210; z -= 9) {
+            [-1, 1].forEach((side) => {
+              for (let tier = 0; tier < 3; tier++) {
+                const tx = side * (ROAD_WIDTH / 2 + 5.5 + tier * 9.5);
+                ricePatches.push({ x: tx, y: 0.22 + tier * 0.4, z, sx: 8.8, sy: 0.45, sz: 8.2 });
+                bunds.push({ x: tx, y: 0.1 + tier * 0.4, z: z + 4.1, sx: 9.0, sy: 0.3, sz: 0.55 });
+              }
+              if (Math.abs(Math.floor(z)) % 36 === 0) {
+                const hx = side * (ROAD_WIDTH / 2 + 7.2);
+                hutWalls.push({ x: hx, y: 1.4, z, sx: 2.8, sy: 2.2, sz: 2.8 });
+                hutRoofs.push({ x: hx, y: 3.15, z, sx: 2.5, sy: 1.7, sz: 2.5, ry: Math.PI / 4 });
+              }
+              if (Math.abs(Math.floor(z)) % 27 === 0) {
+                const px = side * (ROAD_WIDTH / 2 + 2.4);
+                palms.push({ x: px, y: 3.4, z, sx: 0.28, sy: 6.8, sz: 0.28 });
+                palmTops.push({ x: px, y: 6.9, z, sx: 2.6, sy: 1.1, sz: 2.6 });
+              }
+            });
+          }
+          addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.82 }), ricePatches);
+          addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x654321, roughness: 0.9 }), bunds);
+          addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x855830 }), hutWalls);
+          addInstancedBatch(new THREE.ConeGeometry(1, 1, 4), new THREE.MeshStandardMaterial({ color: 0xb45309 }), hutRoofs);
+          addInstancedBatch(new THREE.CylinderGeometry(0.45, 0.75, 1, 7), new THREE.MeshStandardMaterial({ color: 0x6b4c30 }), palms);
+          addInstancedBatch(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0x15803d }), palmTops);
+
+          const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b6944, roughness: 0.94 });
+          [[-42, -6, -168, 54, 28, 36], [36, -6, -176, 62, 34, 42]].forEach(([x, y, z, sx, sy, sz]) => {
+            const h = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hillMat);
+            h.position.set(x, y, z); h.scale.set(sx, sy, sz);
+            envGroup.add(h);
+          });
+
+        } else if (mapKey === 'mountain') {
+          const cliffs = [], pinesLow = [], pinesHigh = [], trunks = [], reflectors = [];
+          for (let z = 14; z > -210; z -= 12) {
+            [-1, 1].forEach((side) => {
+              const ch = 16 + Math.random() * 20;
+              cliffs.push({ x: side * (ROAD_WIDTH / 2 + 15 + Math.random() * 8), y: ch * 0.35, z, sx: 14, sy: ch, sz: 14, ry: Math.random() * 3 });
+              const px = side * (ROAD_WIDTH / 2 + 3.4 + Math.random() * 5);
+              trunks.push({ x: px, y: 1.2, z: z - 2, sx: 0.34, sy: 2.4, sz: 0.34 });
+              pinesLow.push({ x: px, y: 3.4, z: z - 2, sx: 2.2, sy: 3.2, sz: 2.2 });
+              pinesHigh.push({ x: px, y: 5.5, z: z - 2, sx: 1.5, sy: 2.8, sz: 1.5 });
+              reflectors.push({ x: side * (ROAD_WIDTH / 2 + 0.45), y: 0.62, z, sx: 0.14, sy: 0.3, sz: 0.14 });
+            });
+          }
+          addInstancedBatch(new THREE.DodecahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 }), cliffs);
+          addInstancedBatch(new THREE.CylinderGeometry(0.45, 0.7, 1, 6), new THREE.MeshStandardMaterial({ color: 0x453122 }), trunks);
+          addInstancedBatch(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 }), pinesLow);
+          addInstancedBatch(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }), pinesHigh);
+          addInstancedBatch(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), reflectors);
+
+          const mMat = new THREE.MeshStandardMaterial({ color: 0x263547, roughness: 0.92 });
+          [[-45, -4, -172, 58, 44, 40], [40, -4, -178, 64, 52, 42]].forEach(([x, y, z, sx, sy, sz]) => {
+            const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), mMat);
+            m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+            envGroup.add(m);
+          });
+        }
+
+        applyWeatherAndTime();
+      }
+
+      // ============================================================
+      // 8. POV CAMERA CONTROLLER (CHASE vs RIGHT-HAND COCKPIT)
+      // ============================================================
+      const cockpitOverlay = document.getElementById('cockpit-overlay');
+      const steeringWheelWrap = document.getElementById('steering-wheel-wrap');
+      const dashSvgs = {
+        sedan: document.getElementById('dash-svg-sedan'),
+        suv: document.getElementById('dash-svg-suv'),
+        mpv: document.getElementById('dash-svg-mpv')
+      };
+      const wheelSvgs = {
+        sedan: document.getElementById('wheel-svg-sedan'),
+        suv: document.getElementById('wheel-svg-suv'),
+        mpv: document.getElementById('wheel-svg-mpv')
+      };
+      const dashSpeedVals = {
+        sedan: document.getElementById('dash-speed-sedan'),
+        suv: document.getElementById('dash-speed-suv'),
+        mpv: document.getElementById('dash-speed-mpv')
+      };
+      const dashModeTexts = {
+        sedan: document.getElementById('dash-mode-sedan'),
+        suv: document.getElementById('dash-mode-suv'),
+        mpv: document.getElementById('dash-mode-mpv')
+      };
+      const hudPovLabel = document.getElementById('hud-pov-label');
+      const hudSpeedBlock = document.getElementById('hud-speed-block');
+
+      function syncCockpitStyle() {
+        ['sedan', 'suv', 'mpv'].forEach((k) => {
+          const active = k === state.selectedCar;
+          if (dashSvgs[k]) dashSvgs[k].classList.toggle('hidden', !active);
+          if (wheelSvgs[k]) wheelSvgs[k].classList.toggle('hidden', !active);
+        });
+      }
+
+      function applyPovVisibility() {
+        const inCockpit = state.screen === 'playing' && state.povMode === 'cockpit';
+        cockpitOverlay.classList.toggle('active', inCockpit);
+        syncCockpitStyle();
+        hudPovLabel.textContent = state.povMode === 'cockpit' ? 'KOKPIT' : 'LUAR';
+        hudSpeedBlock.style.opacity = inCockpit ? '0' : '1';
+        if (playerCar) {
+          const upper = playerCar.getObjectByName('upperCabin');
+          if (upper) upper.visible = !inCockpit;
+        }
+      }
+
+      function togglePov() {
+        AudioEngine.init();
+        AudioEngine.playClick();
+        state.povMode = state.povMode === 'chase' ? 'cockpit' : 'chase';
+        applyPovVisibility();
+        const btn = document.getElementById('btn-hud-pov');
+        if (btn) btn.classList.toggle('is-on-amber', state.povMode === 'cockpit');
+        showToast(state.povMode === 'cockpit' ? '🎥 POV: Dalam Mobil (Setir Kanan)' : '🎥 POV: Luar Mobil');
+      }
+
+      function toggleLights() {
+        AudioEngine.init();
+        state.headlightsOn = !state.headlightsOn;
+        AudioEngine.playSwitchClick(state.headlightsOn);
+        updatePlayerCarLights();
+        showToast(state.headlightsOn ? '💡 Lampu Depan: NYALA' : '💡 Lampu Depan: MATI');
+      }
+
+      function toggleWipers() {
+        AudioEngine.init();
+        state.wipersOn = !state.wipersOn;
+        AudioEngine.playSwitchClick(state.wipersOn);
+        if (state.wipersOn) AudioEngine.playWiperSwish();
+        updateWipersState();
+        showToast(state.wipersOn ? '🌧️ Wiper Kaca: NYALA' : '🌧️ Wiper Kaca: MATI');
+      }
+
+      rebuildPlayerCar(state.selectedCar);
+      buildEnvironment(state.selectedMap);
+
+      // ============================================================
+      // 9. TRAFFIC (1-WAY & 2-WAY INDONESIA) & FUEL CANISTERS
+      // ============================================================
+      const trafficList = [];
+      const fuelList = [];
+      let trafficSpawnTimer = 0;
+      let fuelSpawnTimer = 0;
+
+      const fuelBodyGeo = new THREE.BoxGeometry(0.82, 0.98, 0.46);
+      const fuelBodyMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.4 });
+      const fuelCapGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.22, 10);
+      const fuelCapMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.5 });
+
+      function createFuelCanister() {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(fuelBodyGeo, fuelBodyMat);
+        body.position.y = 0.72;
+        const cap = new THREE.Mesh(fuelCapGeo, fuelCapMat);
+        cap.position.set(0.2, 1.3, 0);
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: greenGlowTex, color: 0x4ade80, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        halo.scale.set(2.4, 2.4, 1);
+        halo.position.y = 0.8;
+        g.add(body, cap, halo);
+        return g;
+      }
+
+      function clearDynamicEntities() {
+        trafficList.forEach((t) => scene.remove(t.mesh));
+        trafficList.length = 0;
+        fuelList.forEach((f) => scene.remove(f.mesh));
+        fuelList.length = 0;
+      }
+
+      function spawnTraffic() {
+        const laneIdx = Math.floor(Math.random() * LANE_CENTERS.length);
+        const laneX = LANE_CENTERS[laneIdx];
+        for (let i = 0; i < trafficList.length; i++) {
+          if (Math.abs(trafficList[i].mesh.position.x - laneX) < 1.5 && trafficList[i].mesh.position.z < -125) {
+            return;
+          }
+        }
+        // In 2-Way mode (Indonesia left-hand drive): Right 2 lanes (idx 2, 3) are ONCOMING!
+        const isOncoming = state.laneMode === 'twoway' && laneIdx >= 2;
+        const types = ['sedan', 'suv', 'mpv', 'bus', 'truck'];
+        const tType = types[Math.floor(Math.random() * types.length)];
+        const colors = [0xe11d48, 0x2563eb, 0xf8fafc, 0x475569, 0x0ea5e9, 0xd97706];
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        const mesh = buildSculptedCar(tType, col, isOncoming);
+        mesh.position.set(laneX, 0, -175 - Math.random() * 20);
+        scene.add(mesh);
+        trafficList.push({
+          mesh,
+          isOncoming,
+          speedKmh: isOncoming ? (60 + Math.random() * 35) : (55 + Math.random() * 45),
+          halfW: mesh.userData.halfW * 0.84,
+          halfL: mesh.userData.halfL * 0.86
+        });
+      }
+
+      function spawnFuel() {
+        // Prefer spawning fuel mostly on left 2 lanes in 2-way mode so it's fair & realistic
+        const laneIdx = state.laneMode === 'twoway' && Math.random() < 0.72
+          ? Math.floor(Math.random() * 2)
+          : Math.floor(Math.random() * LANE_CENTERS.length);
+        const mesh = createFuelCanister();
+        mesh.position.set(LANE_CENTERS[laneIdx], 0, -175);
+        scene.add(mesh);
+        fuelList.push({ mesh });
+      }
+
+      // ============================================================
+      // 10. UI NAVIGATION & EVENT WIRING
+      // ============================================================
+      const screens = {
+        menu: document.getElementById('screen-menu'),
+        car: document.getElementById('screen-car'),
+        map: document.getElementById('screen-map'),
+        hud: document.getElementById('screen-hud')
+      };
+      const modals = {
+        settings: document.getElementById('modal-settings'),
+        pause: document.getElementById('modal-pause'),
+        gameover: document.getElementById('modal-gameover')
+      };
+
+      const elHighscore = document.getElementById('menu-highscore-badge');
+      const elHudSpeed = document.getElementById('hud-speed');
+      const elHudDist = document.getElementById('hud-distance');
+      const elHudFuelBar = document.getElementById('hud-fuel-bar');
+      const elHudFuelPct = document.getElementById('hud-fuel-pct');
+      const elHudFuelLabel = document.getElementById('hud-fuel-label');
+      const elHudMapTag = document.getElementById('hud-map-tag');
+      const elHudToast = document.getElementById('hud-toast');
+
+      let toastTimer = null;
+      function showToast(text) {
+        elHudToast.textContent = text;
+        elHudToast.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { elHudToast.style.opacity = '0'; }, 1350);
+      }
+
+      function updateBestScoreUI() {
+        elHighscore.textContent = `Rekor: ${Math.floor(state.bestDistance).toLocaleString('id-ID')} m`;
+      }
+      updateBestScoreUI();
+
+      function showScreen(name) {
+        state.screen = name;
+        const isPlayView = name === 'playing' || name === 'paused' || name === 'gameover';
+        Object.keys(screens).forEach((k) => {
+          const active = k === (isPlayView ? 'hud' : name);
+          screens[k].classList.toggle('hidden', !active);
+          screens[k].classList.toggle('flex', active);
+        });
+        modals.pause.classList.toggle('hidden', name !== 'paused');
+        modals.pause.classList.toggle('flex', name === 'paused');
+        modals.gameover.classList.toggle('hidden', name !== 'gameover');
+        modals.gameover.classList.toggle('flex', name === 'gameover');
+        if (name !== 'playing') { AudioEngine.updateEngine(0, false); AudioEngine.updateBrakeAudio(false, 0); AudioEngine.stopHorn(); }
+        applyPovVisibility();
+        updatePlayerCarLights();
+      }
+
+      function openSettings() { AudioEngine.init(); AudioEngine.playClick(); modals.settings.classList.remove('hidden'); modals.settings.classList.add('flex'); }
+      function closeSettings() { AudioEngine.playClick(); modals.settings.classList.add('hidden'); modals.settings.classList.remove('flex'); }
+
+      function selectCar(carKey) {
+        AudioEngine.init(); AudioEngine.playCarSelect(carKey);
+        state.selectedCar = carKey;
+        const cfg = CAR_CONFIGS[carKey];
+        document.querySelectorAll('[data-car]').forEach((el) => el.classList.toggle('selected', el.getAttribute('data-car') === carKey));
+        document.getElementById('stat-speed').style.width = cfg.stats.speed + '%';
+        document.getElementById('stat-handling').style.width = cfg.stats.handling + '%';
+        document.getElementById('stat-fuel').style.width = cfg.stats.fuel + '%';
+        rebuildPlayerCar(carKey);
+      }
+
+      function selectMap(mapKey) {
+        AudioEngine.init(); AudioEngine.playClick();
+        state.selectedMap = mapKey;
+        AudioEngine.setTrack(mapKey);
+        document.querySelectorAll('[data-map]').forEach((el) => el.classList.toggle('selected', el.getAttribute('data-map') === mapKey));
+        buildEnvironment(mapKey);
+      }
+
+      function selectLaneMode(mode) {
+        AudioEngine.init(); AudioEngine.playClick();
+        state.laneMode = mode;
+        document.querySelectorAll('[data-lane]').forEach((el) => el.classList.toggle('selected', el.getAttribute('data-lane') === mode));
+        refreshRoadMarkings();
+      }
+
+      function selectTime(timeKey) {
+        AudioEngine.init(); AudioEngine.playClick();
+        state.selectedTime = timeKey;
+        document.querySelectorAll('[data-time]').forEach((el) => el.classList.toggle('selected', el.getAttribute('data-time') === timeKey));
+        buildEnvironment(state.selectedMap);
+      }
+
+      const toggleRain = document.getElementById('toggle-rain');
+      const rainLabel = document.getElementById('rain-status-label');
+      toggleRain.addEventListener('click', () => {
+        AudioEngine.init(); AudioEngine.playClick();
+        state.rainEnabled = !state.rainEnabled;
+        toggleRain.classList.toggle('on-sky', state.rainEnabled);
+        toggleRain.setAttribute('aria-checked', String(state.rainEnabled));
+        rainLabel.textContent = state.rainEnabled ? 'Aktif (Hujan)' : 'Nonaktif (Cerah)';
+        rainLabel.className = state.rainEnabled ? 'text-[10px] text-sky-300 font-semibold' : 'text-[10px] text-slate-400';
+        applyWeatherAndTime();
+      });
+
+      function startGame() {
+        AudioEngine.init(); AudioEngine.playClick();
+        AudioEngine.setTrack(state.selectedMap);
+        clearDynamicEntities();
+        rebuildPlayerCar(state.selectedCar);
+        buildEnvironment(state.selectedMap);
+        refreshRoadMarkings();
+
+        const cfg = CAR_CONFIGS[state.selectedCar];
+        state.distance = 0;
+        state.speedKmh = cfg.baseSpeed;
+        state.fuel = 100;
+        // Start in left lane (Indonesia left-hand traffic!)
+        state.playerX = state.laneMode === 'twoway' ? LANE_CENTERS[1] : 0;
+        state.playerVelX = 0;
+        state.lowFuelTimer = 0;
+        trafficSpawnTimer = 0.6;
+        fuelSpawnTimer = 4.2;
+        state.headlightsOn = false;
+        state.wipersOn = false;
+        clearWindshieldDrops();
+        wiperPhase = 0;
+        wiperDir = 1;
+        updatePlayerCarLights();
+        updateWipersState();
+        state.keys = { left: false, right: false, up: false, down: false };
+        state.touch = { left: false, right: false, boost: false, brake: false };
+
+        playerCar.position.set(state.playerX, 0, 0);
+        playerCar.rotation.set(0, 0, 0);
+        const laneStr = state.laneMode === 'twoway' ? '2 Arah' : '1 Arah';
+        const weatherStr = TIME_THEMES[state.selectedTime].label + (state.rainEnabled ? ' • Hujan' : '');
+        elHudMapTag.textContent = `${MAP_LABELS[state.selectedMap]} • ${laneStr} • ${weatherStr}`;
+        Object.values(dashModeTexts).forEach((el) => { if (el) el.textContent = `${MAP_LABELS[state.selectedMap].toUpperCase()} • ${laneStr.toUpperCase()}`; });
+        showScreen('playing');
+      }
+
+      function triggerGameOver(reason) {
+        state.screen = 'gameover';
+        AudioEngine.updateEngine(0, false);
+        if (reason === 'crash') {
+          AudioEngine.playCrash();
+          document.getElementById('go-reason').textContent = 'TABRAKAN!';
+          document.getElementById('go-subtitle').textContent = 'Mobilmu menghantam kendaraan lain di jalan.';
+        } else {
+          AudioEngine.playLowFuelBeep();
+          document.getElementById('go-reason').textContent = 'BENSIN HABIS!';
+          document.getElementById('go-subtitle').textContent = 'Tangki bensin kosong. Ambil jeriken hijau di jalan!';
+        }
+
+        const distInt = Math.floor(state.distance);
+        if (distInt > state.bestDistance) {
+          state.bestDistance = distInt;
+          try { localStorage.setItem('ikramos_endless_best', String(distInt)); } catch (e) {}
+          updateBestScoreUI();
+        }
+        document.getElementById('go-distance').textContent = `${distInt.toLocaleString('id-ID')} m`;
+        document.getElementById('go-best').textContent = `${Math.floor(state.bestDistance).toLocaleString('id-ID')} m`;
+        showScreen('gameover');
+      }
+
+      document.getElementById('btn-menu-start').addEventListener('click', () => { AudioEngine.init(); AudioEngine.playClick(); showScreen('car'); });
+      document.getElementById('btn-menu-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
+      document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+
+      const toggleSfx = document.getElementById('toggle-sfx');
+      const sfxLabel = document.getElementById('sfx-status-label');
+      toggleSfx.addEventListener('click', () => {
+        AudioEngine.init();
+        const next = !AudioEngine.sfxEnabled;
+        AudioEngine.setSfx(next);
+        toggleSfx.classList.toggle('on', next);
+        toggleSfx.setAttribute('aria-checked', String(next));
+        sfxLabel.textContent = next ? 'Aktif' : 'Nonaktif';
+        sfxLabel.className = next ? 'text-xs text-amber-300 mt-0.5' : 'text-xs text-slate-400 mt-0.5';
+        if (next) AudioEngine.playClick();
+      });
+
+      const toggleBgm = document.getElementById('toggle-bgm');
+      const bgmLabel = document.getElementById('bgm-status-label');
+      toggleBgm.addEventListener('click', () => {
+        AudioEngine.init();
+        const next = !AudioEngine.bgmEnabled;
+        AudioEngine.setBgm(next);
+        toggleBgm.classList.toggle('on', next);
+        toggleBgm.setAttribute('aria-checked', String(next));
+        bgmLabel.textContent = next ? 'Aktif' : 'Nonaktif';
+        bgmLabel.className = next ? 'text-xs text-amber-300 mt-0.5' : 'text-xs text-slate-400 mt-0.5';
+        AudioEngine.playClick();
+      });
+
+      document.querySelectorAll('[data-car]').forEach((b) => b.addEventListener('click', () => selectCar(b.getAttribute('data-car'))));
+      document.getElementById('btn-car-back').addEventListener('click', () => { AudioEngine.playClick(); showScreen('menu'); });
+      document.getElementById('btn-car-next').addEventListener('click', () => { AudioEngine.playClick(); showScreen('map'); });
+
+      document.querySelectorAll('[data-map]').forEach((b) => b.addEventListener('click', () => selectMap(b.getAttribute('data-map'))));
+      document.querySelectorAll('[data-lane]').forEach((b) => b.addEventListener('click', () => selectLaneMode(b.getAttribute('data-lane'))));
+      document.querySelectorAll('[data-time]').forEach((b) => b.addEventListener('click', () => selectTime(b.getAttribute('data-time'))));
+      document.getElementById('btn-map-back').addEventListener('click', () => { AudioEngine.playClick(); showScreen('car'); });
+      document.getElementById('btn-map-play').addEventListener('click', startGame);
+
+      document.getElementById('btn-hud-pov').addEventListener('click', togglePov);
+      document.getElementById('btn-hud-lights').addEventListener('click', toggleLights);
+      document.getElementById('btn-hud-wiper').addEventListener('click', toggleWipers);
+
+      const btnHudHorn = document.getElementById('btn-hud-horn');
+      const startHornPress = (ev) => {
+        ev.preventDefault();
+        if (state.screen !== 'playing') return;
+        AudioEngine.startHorn(state.selectedCar);
+        btnHudHorn.classList.add('is-on-amber');
+      };
+      const stopHornPress = (ev) => {
+        if (ev) ev.preventDefault();
+        AudioEngine.stopHorn();
+        btnHudHorn.classList.remove('is-on-amber');
+      };
+      btnHudHorn.addEventListener('pointerdown', startHornPress);
+      btnHudHorn.addEventListener('pointerup', stopHornPress);
+      btnHudHorn.addEventListener('pointerleave', stopHornPress);
+      btnHudHorn.addEventListener('pointercancel', stopHornPress);
+      document.getElementById('btn-hud-pause').addEventListener('click', () => {
+        if (state.screen === 'playing') { AudioEngine.playClick(); showScreen('paused'); }
+      });
+      document.getElementById('btn-pause-resume').addEventListener('click', () => { AudioEngine.playClick(); showScreen('playing'); });
+      document.getElementById('btn-pause-settings').addEventListener('click', openSettings);
+      document.getElementById('btn-pause-restart').addEventListener('click', startGame);
+      document.getElementById('btn-pause-menu').addEventListener('click', () => { AudioEngine.playClick(); clearDynamicEntities(); showScreen('menu'); });
+
+      document.getElementById('btn-go-retry').addEventListener('click', startGame);
+      document.getElementById('btn-go-change').addEventListener('click', () => { AudioEngine.playClick(); clearDynamicEntities(); showScreen('car'); });
+      document.getElementById('btn-go-menu').addEventListener('click', () => { AudioEngine.playClick(); clearDynamicEntities(); showScreen('menu'); });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = true;
+        if ((e.key === 'c' || e.key === 'C' || e.key === 'v' || e.key === 'V') && state.screen === 'playing') togglePov();
+        if ((e.key === 'l' || e.key === 'L') && state.screen === 'playing') toggleLights();
+        if ((e.key === 'x' || e.key === 'X') && state.screen === 'playing') toggleWipers();
+        if ((e.key === 'h' || e.key === 'H') && state.screen === 'playing' && !e.repeat) {
+          AudioEngine.startHorn(state.selectedCar);
+          btnHudHorn.classList.add('is-on-amber');
+        }
+        if (e.key === 'Escape') {
+          if (state.screen === 'playing') showScreen('paused');
+          else if (state.screen === 'paused') showScreen('playing');
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = false;
+        if (e.key === 'h' || e.key === 'H') {
+          AudioEngine.stopHorn();
+          btnHudHorn.classList.remove('is-on-amber');
+        }
+      });
+
+      function bindHoldButton(el, prop) {
+        const start = (ev) => { ev.preventDefault(); AudioEngine.init(); state.touch[prop] = true; el.classList.add('active'); };
+        const end = (ev) => { ev.preventDefault(); state.touch[prop] = false; el.classList.remove('active'); };
+        el.addEventListener('pointerdown', start);
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointerleave', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      bindHoldButton(document.getElementById('ctrl-left'), 'left');
+      bindHoldButton(document.getElementById('ctrl-right'), 'right');
+      bindHoldButton(document.getElementById('ctrl-boost'), 'boost');
+      bindHoldButton(document.getElementById('ctrl-brake'), 'brake');
+
+      let dragActive = false, lastTouchX = 0;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.screen !== 'playing') return;
+        dragActive = true;
+        lastTouchX = e.clientX;
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragActive || state.screen !== 'playing') return;
+        const dx = e.clientX - lastTouchX;
+        lastTouchX = e.clientX;
+        state.playerX = Math.max(-5.2, Math.min(5.2, state.playerX + dx * 0.024));
+      });
+      window.addEventListener('pointerup', () => { dragActive = false; });
+
+      // ============================================================
+      // 11. MAIN RENDER & SIMULATION LOOP
+      // ============================================================
+      function scrollWorld(dz) {
+        asphaltMap.offset.y -= dz * 0.068;
+        asphaltBump.offset.y -= dz * 0.068;
+        curbStripeTex.offset.y -= dz * 0.21;
+        wetSheenTex.offset.y -= dz * 0.05;
+
+        for (let i = 0; i < scrollItems.length; i++) {
+          scrollItems[i].position.z += dz;
+          if (scrollItems[i].position.z > 22) scrollItems[i].position.z -= 220;
+        }
+        for (let s = 0; s < instancedSets.length; s++) {
+          const batch = instancedSets[s];
+          const items = batch.items;
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            it.z += dz;
+            if (it.z > 22) it.z -= 225;
+            dummy.position.set(it.x, it.y, it.z);
+            dummy.rotation.set(0, it.ry || 0, 0);
+            dummy.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
+            dummy.updateMatrix();
+            batch.mesh.setMatrixAt(i, dummy.matrix);
+          }
+          batch.mesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+
+      let lastTime = performance.now();
+      let animId = null;
+      let wiperSfxTimer = 0;
+
+      const _camDir = new THREE.Vector3();
+      const _reflectTarget = new THREE.Vector3();
+
+      function renderScene() {
+        const showReflect = planarReflectMat.uniforms.uOpacity.value > 0.04;
+        if (showReflect) {
+          camera.updateMatrixWorld();
+          reflectCamera.fov = camera.fov;
+          reflectCamera.aspect = camera.aspect;
+          reflectCamera.updateProjectionMatrix();
+
+          // True mirror camera across y = 0 plane (up stays +Y so ZERO upside-down / sideways bug!)
+          reflectCamera.position.set(camera.position.x, -camera.position.y, camera.position.z);
+          camera.getWorldDirection(_camDir);
+          _reflectTarget.set(
+            camera.position.x + _camDir.x * 24,
+            -(camera.position.y + _camDir.y * 24),
+            camera.position.z + _camDir.z * 24
+          );
+          reflectCamera.up.set(0, 1, 0);
+          reflectCamera.lookAt(_reflectTarget);
+          reflectCamera.updateMatrixWorld();
+
+          reflectMatrix.multiplyMatrices(reflectCamera.projectionMatrix, reflectCamera.matrixWorldInverse);
+
+          // In Car Selection screen, keep subtle clean reflection underneath the car
+          const prevOp = planarReflectMat.uniforms.uOpacity.value;
+          if (state.screen === 'car') {
+            planarReflectMat.uniforms.uOpacity.value = Math.min(prevOp, 0.24);
+          }
+
+          roadMesh.visible = false;
+          planarReflectMesh.visible = false;
+          wetSheenMesh.visible = false;
+          groundMesh.visible = false;
+          const prevBeamVis = playerBeamGroup.visible;
+          playerBeamGroup.visible = false;
+          const prevRainVis = rainLines.visible;
+          rainLines.visible = false;
+
+          renderer.setRenderTarget(reflectRT);
+          renderer.clear();
+          renderer.render(scene, reflectCamera);
+          renderer.setRenderTarget(null);
+
+          roadMesh.visible = true;
+          planarReflectMesh.visible = true;
+          wetSheenMesh.visible = state.rainEnabled && state.selectedTime === 'malam';
+          groundMesh.visible = true;
+          playerBeamGroup.visible = prevBeamVis;
+          rainLines.visible = prevRainVis;
+          if (state.screen === 'car') {
+            planarReflectMat.uniforms.uOpacity.value = prevOp;
+          }
+        }
+        renderer.render(scene, camera);
+      }
+
+      function animate(now) {
+        animId = requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (state.screen === 'menu' || state.screen === 'map') {
+          scrollWorld(dt * 24);
+          updateRain(dt, 24);
+          if (playerCar) {
+            playerCar.position.set(LANE_CENTERS[1] + Math.sin(now * 0.0007) * 0.6, 0, 0);
+            playerCar.rotation.set(0, 0, -Math.cos(now * 0.0007) * 0.025);
+            playerBeamGroup.position.set(playerCar.position.x, 0, playerCar.position.z);
+            playerBeamGroup.rotation.set(0, 0, 0);
+          }
+          camera.position.set(Math.sin(now * 0.0004) * 0.6, 3.1, 8.2);
+          camera.lookAt(0, 1.4, -26);
+
+        } else if (state.screen === 'car') {
+          scrollWorld(dt * 6);
+          updateRain(dt, 6);
+          if (playerCar) {
+            playerCar.position.set(0, 0, 0);
+            playerCar.rotation.y = now * 0.00085;
+            playerCar.rotation.z = 0;
+          }
+          if (Math.abs(camera.fov - 56) > 0.2) {
+            camera.fov = 56;
+            camera.updateProjectionMatrix();
+          }
+          // Aim lower so the entire rotating car & all 4 wheels sit cleanly ABOVE the bottom spec card!
+          camera.position.set(0, 2.6, 9.6);
+          camera.lookAt(0, -1.75, 0);
+
+        } else if (state.screen === 'playing') {
+          const cfg = CAR_CONFIGS[state.selectedCar];
+          const isBoosting = state.keys.up || state.touch.boost;
+          const isBraking = state.keys.down || state.touch.brake;
+
+          const distBonus = Math.min(state.distance * 0.006, 45);
+          let targetSpeed = cfg.baseSpeed + distBonus;
+          if (isBoosting) targetSpeed = cfg.maxSpeed + 25;
+          if (isBraking) targetSpeed = Math.max(65, cfg.baseSpeed - 50);
+
+          state.speedKmh += (targetSpeed - state.speedKmh) * Math.min(1, dt * 3.4);
+          const worldSpeed = state.speedKmh * 0.32;
+          const dz = worldSpeed * dt;
+
+          state.distance += (state.speedKmh / 3.6) * dt;
+          state.fuel = Math.max(0, state.fuel - cfg.fuelDrain * (isBoosting ? 1.55 : 1.0) * dt);
+
+          if (state.fuel > 0 && state.fuel <= 25) {
+            state.lowFuelTimer += dt;
+            if (state.lowFuelTimer >= 1.1) {
+              state.lowFuelTimer = 0;
+              AudioEngine.playLowFuelBeep();
+            }
+          }
+
+          if (state.fuel <= 0) {
+            triggerGameOver('fuel');
+            renderer.render(scene, camera);
+            return;
+          }
+
+          let steerDir = 0;
+          if (state.keys.left || state.touch.left) steerDir -= 1;
+          if (state.keys.right || state.touch.right) steerDir += 1;
+
+          const targetVelX = steerDir * cfg.handling;
+          state.playerVelX += (targetVelX - state.playerVelX) * Math.min(1, dt * 11);
+          state.playerX = Math.max(-5.25, Math.min(5.25, state.playerX + state.playerVelX * dt));
+
+          if (playerCar) {
+            playerCar.position.x = state.playerX;
+            playerCar.rotation.y = -state.playerVelX * 0.018;
+            playerCar.rotation.z = -state.playerVelX * 0.012;
+            playerBeamGroup.position.set(playerCar.position.x, 0, playerCar.position.z);
+            playerBeamGroup.rotation.set(0, playerCar.rotation.y, 0);
+          }
+
+          const speedRatio = Math.min(1, (state.speedKmh - 75) / 185);
+          if (state.povMode === 'cockpit') {
+            // POV 2: Inside Right-Hand Drive Cabin (Indonesia!)
+            camera.fov = 68 + speedRatio * 8;
+            camera.updateProjectionMatrix();
+            camera.position.set(state.playerX + 0.42, 1.38 + Math.sin(now * 0.02) * 0.01, -0.35);
+            camera.lookAt(state.playerX + 0.42 + state.playerVelX * 0.14, 1.12, -32);
+
+            // Rotate right-hand steering wheel smoothly with steering velocity!
+            const wheelAngle = Math.max(-65, Math.min(65, state.playerVelX * 5.2));
+            steeringWheelWrap.style.transform = `rotate(${wheelAngle}deg)`;
+            if (dashSpeedVals[state.selectedCar]) dashSpeedVals[state.selectedCar].textContent = Math.round(state.speedKmh);
+          } else {
+            // POV 1: Exterior Chase Cam
+            camera.fov = 60 + speedRatio * 10;
+            camera.updateProjectionMatrix();
+            camera.position.x += (state.playerX * 0.65 - camera.position.x) * Math.min(1, dt * 7);
+            camera.position.y = 3.15 + Math.sin(now * 0.015) * 0.02;
+            camera.position.z = 7.4 + speedRatio * 0.5;
+            camera.lookAt(state.playerX * 0.45, 1.25, -24);
+          }
+
+          AudioEngine.updateEngine(speedRatio, true);
+          AudioEngine.updateBrakeAudio(isBraking, speedRatio);
+          updateWindshieldRain(dt);
+          if (state.wipersOn && state.povMode !== 'cockpit') {
+            wiperSfxTimer += dt;
+            if (wiperSfxTimer >= 1.15) {
+              wiperSfxTimer = 0;
+              AudioEngine.playWiperSwish();
+            }
+          } else {
+            wiperSfxTimer = 0;
+          }
+          scrollWorld(dz);
+          updateRain(dt, worldSpeed);
+
+          trafficSpawnTimer -= dt;
+          if (trafficSpawnTimer <= 0) {
+            spawnTraffic();
+            trafficSpawnTimer = Math.max(0.58, 1.32 - state.distance * 0.00012) + Math.random() * 0.52;
+          }
+
+          const pHalfW = playerCar.userData.halfW * 0.82;
+          const pHalfL = playerCar.userData.halfL * 0.84;
+
+          for (let i = trafficList.length - 1; i >= 0; i--) {
+            const t = trafficList[i];
+            // Oncoming traffic closes in FASTER (player speed + oncoming speed)!
+            const relSpeed = t.isOncoming
+              ? (state.speedKmh + t.speedKmh) * 0.32
+              : Math.max(12, (state.speedKmh - t.speedKmh) * 0.32);
+            t.mesh.position.z += relSpeed * dt;
+
+            if (Math.abs(t.mesh.position.x - state.playerX) < pHalfW + t.halfW && Math.abs(t.mesh.position.z) < pHalfL + t.halfL) {
+              triggerGameOver('crash');
+              renderer.render(scene, camera);
+              return;
+            }
+            if (t.mesh.position.z > 20) {
+              scene.remove(t.mesh);
+              trafficList.splice(i, 1);
+            }
+          }
+
+          fuelSpawnTimer -= dt;
+          if (fuelSpawnTimer <= 0) {
+            spawnFuel();
+            fuelSpawnTimer = 5.4 + Math.random() * 2.4;
+          }
+
+          for (let i = fuelList.length - 1; i >= 0; i--) {
+            const f = fuelList[i];
+            f.mesh.position.z += dz;
+            f.mesh.rotation.y += dt * 2.8;
+            f.mesh.position.y = Math.sin(now * 0.005 + i) * 0.14;
+            if (Math.abs(f.mesh.position.x - state.playerX) < pHalfW + 0.95 && Math.abs(f.mesh.position.z) < pHalfL + 0.95) {
+              state.fuel = Math.min(100, state.fuel + 35);
+              AudioEngine.playFuelPickup();
+              showToast('+35% BENSIN!');
+              scene.remove(f.mesh);
+              fuelList.splice(i, 1);
+              continue;
+            }
+            if (f.mesh.position.z > 18) {
+              scene.remove(f.mesh);
+              fuelList.splice(i, 1);
+            }
+          }
+
+          elHudSpeed.textContent = Math.round(state.speedKmh);
+          elHudDist.textContent = `${Math.floor(state.distance).toLocaleString('id-ID')} m`;
+          const fPct = Math.ceil(state.fuel);
+          elHudFuelPct.textContent = `${fPct}%`;
+          elHudFuelBar.style.width = `${fPct}%`;
+
+          if (fPct <= 25) {
+            elHudFuelBar.className = 'h-full bg-rose-500 rounded-full';
+            elHudFuelPct.className = 'text-rose-400 font-black fuel-warning';
+            elHudFuelLabel.className = 'text-rose-300 fuel-warning';
+          } else if (fPct <= 55) {
+            elHudFuelBar.className = 'h-full bg-amber-400 rounded-full';
+            elHudFuelPct.className = 'text-amber-300';
+            elHudFuelLabel.className = 'text-slate-200';
+          } else {
+            elHudFuelBar.className = 'h-full bg-emerald-400 rounded-full';
+            elHudFuelPct.className = 'text-emerald-400';
+            elHudFuelLabel.className = 'text-slate-200';
+          }
+        }
+
+        renderScene();
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        resizeWindshieldCanvas();
+      });
+
+      window.onload = () => {
+        if (animId) cancelAnimationFrame(animId);
+        lastTime = performance.now();
+        window.addEventListener('pointerdown', () => AudioEngine.init(), { once: true });
+      animate(lastTime);
+      };
+    })();
+  </script>
+</body>
+</html>
