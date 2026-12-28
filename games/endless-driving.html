@@ -476,6 +476,19 @@
             </button>
           </div>
         </div>
+
+        <div class="glass-panel rounded-2xl p-2">
+          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-300 mb-1.5">Kualitas Grafis</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-gfx="normal" class="gfx-btn glass-card selected py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              ⚡ Normal
+            </button>
+            <button type="button" data-gfx="high" class="gfx-btn glass-card py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              ✨ Tinggi
+            </button>
+          </div>
+          <div id="gfx-hint-menu" class="text-[10px] text-amber-300/90 mt-1">Normal: lebih ringan &amp; mulus 60 FPS</div>
+        </div>
       </div>
     </div>
 
@@ -515,6 +528,23 @@
           <button id="toggle-bgm" type="button" role="switch" aria-checked="true" class="toggle-track on">
             <span class="toggle-thumb"></span>
           </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <div class="font-bold text-sm text-white">Kualitas Grafis</div>
+              <div id="gfx-status-label" class="text-xs text-amber-300 mt-0.5">Normal (Ringan)</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-gfx="normal" class="gfx-btn glass-card selected py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              ⚡ Normal
+            </button>
+            <button type="button" data-gfx="high" class="gfx-btn glass-card py-1.5 px-2 rounded-xl text-xs font-bold text-white text-center cursor-pointer">
+              ✨ Tinggi
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1579,6 +1609,7 @@
         povMode: 'chase',     // 'chase' (POV 1 luar) | 'cockpit' (POV 2 dalam setir kanan)
         headlightsOn: false,  // Manual headlight toggle (OFF by default, never auto-on)
         wipersOn: false,      // Manual wiper toggle (OFF by default, never auto-on)
+        graphicsQuality: 'normal',
         bestDistance: 0,
         distance: 0,
         speedKmh: 0,
@@ -1597,6 +1628,8 @@
       try {
         const savedBest = localStorage.getItem('ikramos_endless_best');
         if (savedBest) state.bestDistance = parseInt(savedBest, 10) || 0;
+        const savedGfx = localStorage.getItem('ikramos_endless_graphics');
+        if (savedGfx === 'high' || savedGfx === 'normal') state.graphicsQuality = savedGfx;
       } catch (e) {}
 
       // ============================================================
@@ -1604,7 +1637,7 @@
       // ============================================================
       const canvas = document.getElementById('game-canvas');
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(state.graphicsQuality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.04;
@@ -3009,7 +3042,7 @@
         roadMat.roughness = isRain ? 0.16 : 0.78;
         roadMat.metalness = isRain ? 0.54 : 0.10;
         planarReflectMat.uniforms.uOpacity.value = isRain ? (isNight ? 0.56 : 0.46) : 0.0;
-        planarReflectMesh.visible = isRain;
+        planarReflectMesh.visible = isRain && state.graphicsQuality === 'high';
         wetSheenMesh.visible = isRain && isNight;
 
         // Volumetric Light Shafts (subtle in Sore/Pagi, dimmed at night so streetlights & headlights lead!)
@@ -3608,6 +3641,38 @@
       }
 
       document.getElementById('btn-menu-start').addEventListener('click', () => { AudioEngine.init(); AudioEngine.playClick(); showScreen('car'); });
+      function applyGraphicsQuality(mode) {
+        state.graphicsQuality = mode === 'high' ? 'high' : 'normal';
+        try { localStorage.setItem('ikramos_endless_graphics', state.graphicsQuality); } catch (e) {}
+        const isHigh = state.graphicsQuality === 'high';
+        renderer.setPixelRatio(isHigh ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (typeof planarReflectMesh !== 'undefined') {
+          planarReflectMesh.visible = isHigh && !!state.rainEnabled;
+        }
+        document.querySelectorAll('.gfx-btn').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.gfx === state.graphicsQuality);
+        });
+        const hintEl = document.getElementById('gfx-hint-menu');
+        if (hintEl) {
+          hintEl.textContent = isHigh
+            ? 'Tinggi: refleksi & ketajaman penuh (perlu HP kencang)'
+            : 'Normal: lebih ringan & mulus 60 FPS';
+        }
+        const statusEl = document.getElementById('gfx-status-label');
+        if (statusEl) {
+          statusEl.textContent = isHigh ? 'Tinggi (HD)' : 'Normal (Ringan)';
+        }
+      }
+      document.querySelectorAll('.gfx-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AudioEngine.init();
+          AudioEngine.playClick();
+          applyGraphicsQuality(btn.dataset.gfx);
+        });
+      });
+      applyGraphicsQuality(state.graphicsQuality);
+
       document.getElementById('btn-menu-settings').addEventListener('click', openSettings);
       document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
       document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
@@ -3776,7 +3841,7 @@
       let reflectFrameToggle = 0;
 
       function renderScene() {
-        const showReflect = planarReflectMat.uniforms.uOpacity.value > 0.04;
+        const showReflect = state.graphicsQuality === 'high' && planarReflectMat.uniforms.uOpacity.value > 0.04;
         if (showReflect) {
           reflectFrameToggle = (reflectFrameToggle + 1) & 1;
           // Render planar mirror every 2nd frame (30fps reflection inside 60fps main render = ~45% less GPU load, ZERO visible quality loss!)
@@ -4125,6 +4190,7 @@
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(state.graphicsQuality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
         renderer.setSize(window.innerWidth, window.innerHeight);
         resizeWindshieldCanvas();
       });

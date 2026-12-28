@@ -142,6 +142,18 @@
       </div>
 
       <div class="w-full max-w-sm mx-auto flex flex-col gap-2.5 pb-2">
+        <div class="glass-panel rounded-2xl p-2">
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-300 text-center mb-1.5">Kualitas Grafis</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-gfx="normal" class="runner-gfx-btn py-1.5 px-2 rounded-xl text-xs font-black text-center transition bg-cyan-500 text-slate-950">
+              ⚡ Normal
+            </button>
+            <button type="button" data-gfx="high" class="runner-gfx-btn py-1.5 px-2 rounded-xl text-xs font-black text-center transition bg-slate-800/90 text-slate-200 border border-slate-700/70">
+              ✨ Tinggi
+            </button>
+          </div>
+          <div id="runner-gfx-hint" class="text-[10px] text-cyan-300/90 text-center mt-1">Normal: lebih ringan &amp; mulus 60 FPS</div>
+        </div>
         <button id="btn-play" class="btn-primary w-full py-4 rounded-2xl text-white font-black text-lg tracking-wider uppercase">
           ▶ MULAI BERLARI
         </button>
@@ -225,6 +237,23 @@
             <div class="text-[11px] text-slate-400">Selain geser (swipe), tampilkan tombol sentuh</div>
           </div>
           <button id="toggle-pad" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950">AKTIF</button>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-700/60">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <div class="text-sm font-extrabold text-white">Kualitas Grafis</div>
+              <div id="runner-gfx-label" class="text-[11px] text-cyan-300">Normal (Ringan)</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-gfx="normal" class="runner-gfx-btn py-1.5 px-2 rounded-xl text-xs font-black text-center transition bg-cyan-500 text-slate-950">
+              ⚡ Normal
+            </button>
+            <button type="button" data-gfx="high" class="runner-gfx-btn py-1.5 px-2 rounded-xl text-xs font-black text-center transition bg-slate-800/90 text-slate-200 border border-slate-700/70">
+              ✨ Tinggi
+            </button>
+          </div>
         </div>
 
         <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-700/60 text-xs text-slate-300 space-y-1.5">
@@ -492,6 +521,7 @@
         screen: 'menu',
         selectedCharId: NINJAS.some(n => n.id === savedChar) ? savedChar : 'kairo',
         showTouchPad: true,
+        graphicsQuality: (function(){ try { const g = localStorage.getItem('kramos_runner_graphics'); return (g === 'high' || g === 'normal') ? g : 'normal'; } catch(e){ return 'normal'; } })(),
         bestScore: savedBest,
         score: 0, distance: 0, coins: 0, kills: 0,
         combo: 1, comboTimer: 0, speed: 26,
@@ -512,7 +542,7 @@
       // =========================================================================
       const canvas = document.getElementById('three-canvas');
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(state.graphicsQuality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.enabled = false;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1816,6 +1846,35 @@
       document.getElementById('btn-go-chars').addEventListener('click', () => { renderCharGrid(); setScreen('chars'); });
       document.getElementById('btn-go-menu').addEventListener('click', () => setScreen('menu'));
 
+      function applyRunnerGraphics(mode) {
+        state.graphicsQuality = mode === 'high' ? 'high' : 'normal';
+        try { localStorage.setItem('kramos_runner_graphics', state.graphicsQuality); } catch (e) {}
+        const isHigh = state.graphicsQuality === 'high';
+        renderer.setPixelRatio(isHigh ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (typeof reflectPlane !== 'undefined') reflectPlane.visible = isHigh;
+        document.querySelectorAll('.runner-gfx-btn').forEach(btn => {
+          const active = btn.dataset.gfx === state.graphicsQuality;
+          btn.className = active
+            ? 'runner-gfx-btn py-1.5 px-2 rounded-xl text-xs font-black text-center transition bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/20'
+            : 'runner-gfx-btn py-1.5 px-2 rounded-xl text-xs font-black text-center transition bg-slate-800/90 text-slate-200 border border-slate-700/70';
+        });
+        const hintEl = document.getElementById('runner-gfx-hint');
+        if (hintEl) {
+          hintEl.textContent = isHigh
+            ? 'Tinggi: refleksi & ketajaman penuh (perlu HP kencang)'
+            : 'Normal: lebih ringan & mulus 60 FPS';
+        }
+        const labelEl = document.getElementById('runner-gfx-label');
+        if (labelEl) labelEl.textContent = isHigh ? 'Tinggi (HD)' : 'Normal (Ringan)';
+      }
+      document.querySelectorAll('.runner-gfx-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AudioEngine.init();
+          applyRunnerGraphics(btn.dataset.gfx);
+        });
+      });
+
       function syncSettingsUi() {
         const sfxBtn = document.getElementById('toggle-sfx');
         sfxBtn.textContent = AudioEngine.enabled ? 'AKTIF' : 'MATI';
@@ -1825,6 +1884,7 @@
         padBtn.textContent = state.showTouchPad ? 'AKTIF' : 'SEMBUNYI';
         padBtn.className = state.showTouchPad ? 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950' : 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-slate-700 text-slate-300';
         elTouchPad.classList.toggle('hidden', !state.showTouchPad);
+        applyRunnerGraphics(state.graphicsQuality);
       }
       document.getElementById('toggle-sfx').addEventListener('click', () => {
         AudioEngine.init(); AudioEngine.enabled = !AudioEngine.enabled;
@@ -1837,6 +1897,11 @@
       // 10. PLANAR REFLECTION RENDERER HELPER (HALF-RATE 60 FPS)
       // =========================================================================
       function renderWithPlanarReflection() {
+        if (state.graphicsQuality !== 'high') {
+          reflectPlane.visible = false;
+          renderer.render(scene, camera);
+          return;
+        }
         frameTick++;
         // Update live mirror reflection every 2nd frame (zero quality loss, silky 60 FPS!)
         if ((frameTick & 1) === 0) {
@@ -2154,6 +2219,7 @@
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(state.graphicsQuality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
