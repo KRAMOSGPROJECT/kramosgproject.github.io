@@ -106,5 +106,21 @@ window.KRAMOS_GAMES = [
       'HP / Sentuh: Joystick kiri untuk jalan, geser layar kanan untuk kamera, tombol ⚡ LARI untuk sprint. Kunci otomatis terambil saat dekat.',
       'Keyboard: WASD / Panah untuk jalan, Shift untuk lari, geser mouse untuk menoleh kamera.'
     ]
+  },
+  {
+    id: 'zombie-rooftop',
+    number: '07',
+    title: 'Zombie Rooftop Survival KRAMOS G PROJECT',
+    genre: 'Aksi',
+    status: 'released',
+    version: 'v4.2',
+    aspect: 'landscape',
+    path: 'games/zombie-rooftop.html',
+    cover: 'assets/cover-zombie-rooftop.jpg',
+    description: 'Bertahan hidup horizontal melalui 25 Wave (1 menit/wave) di 25 tema map atap 3D dengan 25 senjata 3D realistis, 4 mode POV kamera, kartu bantuan tempur berevolusi (Pet Cyber, Drone, Tebasan Pedang, Turret, Bilah Orbit, Petir Langit), dan Kartu Super Wave setiap lulus wave!',
+    controls: [
+      'HP / Sentuh: Joystick kiri untuk bergerak, tombol 🔥 TEMBAK (auto-aim ke zombie terdekat dalam jangkauan), tombol ↻ RELOAD, dan bar senjata di bawah.',
+      'Keyboard: WASD / Panah gerak, Spasi tembak, R reload, tombol 1–6 ganti senjata.'
+    ]
   }
 ];
