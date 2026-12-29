@@ -97,11 +97,11 @@ window.KRAMOS_GAMES = [
     title: 'AMBA ADVENTURE KRAMOS G PROJECT',
     genre: 'Aksi',
     status: 'released',
-    version: 'v2.0',
+    version: 'v2.2',
     aspect: 'landscape',
     path: 'games/amba-adventure.html',
     cover: 'assets/cover-amba-adventure.jpg',
-    description: 'Game aksi escape 3D horizontal dengan 15 level & 15 tema map berbeda (progres level bersama di semua mode Mudah/Normal/Hard), pintu ruangan interaktif beranimasi + sound effect, 5 hantu kotak 3D bersuara jarak nyata, serta senter ekstra terang di mode Hard!',
+    description: 'Game aksi escape 3D horizontal dengan 15 level & 15 tema map berbeda (progres level bersama di semua mode Mudah/Normal/Hard), pintu ruangan interaktif beranimasi + sound effect, 7 hantu kotak 3D bersuara jarak nyata, serta senter ekstra terang di mode Hard!',
     controls: [
       'HP / Sentuh: Joystick kiri untuk jalan, geser layar kanan untuk kamera, tombol ⚡ LARI untuk sprint. Kunci otomatis terambil saat dekat.',
       'Keyboard: WASD / Panah untuk jalan, Shift untuk lari, geser mouse untuk menoleh kamera.'
@@ -121,6 +121,23 @@ window.KRAMOS_GAMES = [
     controls: [
       'HP / Sentuh: Joystick kiri untuk bergerak, tombol 🔥 TEMBAK (auto-aim ke zombie terdekat dalam jangkauan), tombol ↻ RELOAD, dan bar senjata di bawah.',
       'Keyboard: WASD / Panah gerak, Spasi tembak, R reload, tombol 1–6 ganti senjata.'
+    ]
+  },
+  {
+    id: 'anime-skate-rush',
+    number: '08',
+    title: 'Anime Skate Rush KRAMOS G PROJECT',
+    genre: 'Balapan',
+    genres: ['Balapan', 'Aksi'],
+    status: 'released',
+    version: 'v4.0',
+    aspect: 'landscape',
+    path: 'games/anime-skate-rush.html',
+    cover: 'assets/cover-anime-skate-rush.jpg',
+    description: 'Balapan skateboard downhill 3D bergaya anime landscape dengan jalanan aspal berkelok, refleksi genangan air real-time (Normal & Tinggi HD), kamera Third-Person Chase, 6 trik 3D (Ollie, Kickflip, Big Kickflip, Slide, Big Varial), 3 mode (Solo 2.5km, Race vs AI Ren, Endless), 3 karakter (Hana, Ren, Kaito), serta transisi otomatis 5 musim tiap 500m, 5 geografi dunia, dan 7 cuaca dinamis!',
+    controls: [
+      'HP / Sentuh: Tombol Kiri/Kanan untuk belok halus, tombol OLLIE/LOMPAT, KICKFLIP, BIG VARIAL, dan SLIDE di kanan bawah (mode Landscape).',
+      'Keyboard: A/D atau Panah Kiri/Kanan belok, Spasi/W Ollie, Q/E Kickflip & Big Varial, Shift/S Slide, P Pause.'
     ]
   }
 ];
