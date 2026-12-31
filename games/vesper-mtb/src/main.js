@@ -1,185 +1,292 @@
-import {T,clamp} from './engine.js';
-import {terrain,LENGTH,altitude} from './terrain.js';
-import {megastructure} from './megastructure.js';
-import {Bike,cockpit,dust} from './bike.js';
-import {rival,hikers} from './rival.js';
-import {sky} from './sky.js';
+import {T,V,clamp,mesh,canvas,texture} from './engine.js';
+import {maps,modes,menuMusic} from './maps.js';
+import {vehicles,Drive} from './physics.js';
+import {model,interior} from './vehicles.js';
+import {world,disposeTree} from './world.js';
+import {run,format} from './events.js';
 import {Soundscape} from './audio.js';
 
-const $=id=>document.getElementById(id),screen=$('game');
-const mobile=matchMedia('(any-pointer:coarse)').matches;
-const renderer=new T.WebGLRenderer({canvas:screen,alpha:false,antialias:true,powerPreference:'high-performance'});
-renderer.outputColorSpace=T.SRGBColorSpace;
-renderer.toneMapping=T.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.03;
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=T.PCFSoftShadowMap;
-renderer.autoClear=false;
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(77,1,.08,3000);
-scene.fog=new T.FogExp2(0x99c6ea,.00197);
-const sun=new T.DirectionalLight(0xffebc9,2.66);
-scene.add(sun,sun.target,new T.HemisphereLight(0xd0e3ff,0xb29975,1.12));
-sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:1,far:155});
-sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.normalBias=.026;sun.shadow.bias=-.00019;
-const sounds=new Soundscape(),bike=new Bike(),leader=rival(scene),rig=cockpit(),trailDust=dust(scene);
-hikers(scene);
-let state='loading',ultra=false,scale=1,prev=0,rideTime=0,noticeTime=0,odometer=0,frames=0,sampleTime=0;
-let best=Infinity;
-try{best=Number(localStorage.getItem('vesper.best'))||Infinity;}catch{}
-const step=async n=>{
-  $('loadbar').style.transform='scaleX('+n/100+')';
-  $('status').textContent=n<62?'Preparing the ridge':n<80?'Carving the singletrack':n<95?'Raising the sky city':'Warming up the renderer';
-  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-};
-function resize() {
-  const w=innerWidth,h=innerHeight;
-  camera.aspect=w/h;camera.updateProjectionMatrix();
-  const budget=ultra?3850000:1940000;
-  const ratio=Math.min(devicePixelRatio,Math.sqrt(budget/(w*h)),ultra?2:1.45)*scale;
-  renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
+const $=id=>document.getElementById(id),screen=$('game'),mobile=matchMedia('(any-pointer:coarse)').matches;
+const renderer=new T.WebGLRenderer({canvas:screen,antialias:!mobile,powerPreference:'high-performance',alpha:false});
+renderer.autoClear=false;renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const cam=new T.PerspectiveCamera(80,1,.059,3100),sounds=new Soundscape();
+const preview=new T.Scene(),lens=new T.PerspectiveCamera(32,1,.05,28);
+preview.add(new T.HemisphereLight(0xe5f7ff,0xffdec1,1.93));
+for(const [x,y,z,col,strength] of [[-4,6,3,0xffead3,3.34],[2,3,-3,0x99eaff,2.83]]){
+ const light=new T.DirectionalLight(col,strength);
+ light.position.set(x,y,z);preview.add(light);
 }
-function quality() {
-  scale=1;sampleTime=frames=0;
-  const size=ultra?2048:mobile?1024:1536;
-  sun.shadow.mapSize.set(size,size);
-  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
-  $('quality').textContent=ultra?'Ultra':'High';
-  resize();
-}
-quality();
-await step(6);
-const skyUpdate=sky(scene);
-await step(13);
-const ridge=await terrain(scene,step);
-await step(81);
-const city=megastructure(scene);
-await step(96);
-
+const stand=new T.Group();preview.add(stand);
+const deck=mesh(stand,new T.CylinderGeometry(1.37,1.41,.074,96),new T.MeshStandardMaterial({color:0x263642,metalness:.3,roughness:.57}),0,-.04,0);
+mesh(stand,new T.TorusGeometry(1.265,.006,5,96),new T.MeshBasicMaterial({color:0x8fffee}),0,0,0).rotation.x=Math.PI/2;
+const shadow=canvas(96),fade=shadow.createRadialGradient(48,48,2,48,48,47);
+fade.addColorStop(0,'#01030ad9');fade.addColorStop(1,'#01040a00');shadow.fillStyle=fade;shadow.fillRect(0,0,96,96);
+mesh(stand,new T.PlaneGeometry(2.53,1.92),new T.MeshBasicMaterial({map:texture(shadow),transparent:true,depthWrite:false}),0,.005,0).rotation.x=-Math.PI/2;
+const garage=vehicles.map((v,i)=>{
+ const obj=model(preview,i);
+ obj.base.visible=false;return obj;
+});
+const rigs=new Map();
+let state='loading',env,bike,race,rig,rider,ultra=false,pov=0,selected=0,mode=0,index=0;
+let elapsed=0,last=0,lastDraw=0,scale=1,sample=0,frames=0,busy=false,noteTimer;
 const keys=new Set(),pointers=new Map();
-const bindings={KeyW:'pedal',ArrowUp:'pedal',KeyS:'brake',ArrowDown:'brake',
-  KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-const held=k=>keys.has(k)||Array.from(pointers.values()).includes(k);
-function clearControls() {
-  keys.clear();pointers.clear();
-  document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'));
+function clearInput(){
+ keys.clear();pointers.clear();
+ document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'));
 }
-function mode(s) {
-  state=document.body.dataset.state=s;
-  $('label').textContent=s==='paused'?'Resume':s==='finished'?'Ride again':'Start descent';
-  if(s!=='finished')$('result').textContent='';
-  if(s!=='playing')clearControls();
-  sounds.tick(bike,s==='playing');
-  prev=performance.now();
+function notify(text){
+ clearTimeout(noteTimer);$('notice').textContent=text;
+ noteTimer=setTimeout(()=>$('notice').textContent='',2150);
 }
-function reset(play=true) {
-  bike.reset();leader.reset();trailDust.reset();
-  rideTime=odometer=noticeTime=0;$('notice').textContent='';
-  clearControls();
-  mode(play?'playing':'ready');
+function transition(to){
+ state=document.body.dataset.state=to;clearInput();
+ last=performance.now();lastDraw=0;
+ if(bike)sounds.tick(bike,to==='playing');
+}
+function size(){
+ const w=innerWidth,h=innerHeight,aspect=w/h;
+ const pixels=ultra?3250000:mobile?1000000:1800000;
+ renderer.setPixelRatio(Math.min(ultra?2:1.5,devicePixelRatio,Math.sqrt(pixels/(w*h)))*scale);
+ renderer.setSize(w,h,false);cam.aspect=aspect;cam.updateProjectionMatrix();
+ lens.aspect=aspect;lens.updateProjectionMatrix();
+ if(env&&state!=='loading')draw(0);
+}
+function buttons(){
+ const map=maps[index];
+ $('worldCount').textContent='WORLD  '+String(map.id).padStart(2,'0')+'  /  12';
+ $('worldName').textContent=map.name;
+ $('worldName').classList.toggle('long',map.name.length>22);
+ $('description').textContent=modes[mode][1];
+ $('modelName').textContent=vehicles[selected].name;
+ for(const [container,choice] of [['modes',mode],['dots',selected],['tiles',index]])
+   [...$(container).children].forEach((b,i)=>b.classList.toggle('active',i===choice));
+ garage.forEach((o,i)=>o.base.visible=i===selected);
+}
+for(const [i,[label]] of modes.entries()){
+ const el=document.createElement('button');el.textContent=label;
+ el.onclick=()=>{mode=i;buttons();};$('modes').append(el);
+}
+vehicles.forEach(()=>$('dots').append(document.createElement('i')));
+for(const [i,map] of maps.entries()){
+ const button=document.createElement('button');
+ const picture=document.createElement(i?'img':'div');
+ if(i){picture.src='./refs/'+map.photos[0]+'.jpg';picture.alt='';}
+ else picture.className='photo';
+ const num=document.createElement('small');num.textContent=String(i+1).padStart(2,'0');
+ button.append(picture,num,document.createTextNode(map.name));
+ button.onclick=()=>{$('gallery').close();if(index!==i)load(i);};
+ $('tiles').append(button);
+}
+$('browse').onclick=()=>$('gallery').showModal();
+$('close').onclick=()=>$('gallery').close();
+$('gallery').addEventListener('click',e=>{if(e.target===$('gallery'))$('gallery').close();});
+function choose(dir){
+ selected=(selected+dir+4)%4;buttons();elapsed=0;
+}
+$('prev').onclick=()=>choose(-1);$('next').onclick=()=>choose(1);
+async function load(i){
+ if(busy)return;busy=true;
+ transition('loading');index=i;buttons();
+ $('loadingName').textContent=maps[i].name.toUpperCase();
+ const step=async fraction=>{
+   $('loadbar').style.transform='scaleX('+fraction/100+')';
+   $('status').textContent='Preparing world   '+fraction+'%';
+   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+ };
+ try{
+   await step(3);
+   if(env){disposeTree(env.scene);env=null;renderer.renderLists.dispose();}
+   env=await world(maps[i],step);env.quality(ultra,mobile);
+   bike=new Drive(env.map,vehicles[selected],env.blocked);
+   await step(100);
+   transition('menu');elapsed=0;draw(0);
+ }catch(err){
+   console.error(err);$('status').textContent='World unavailable. Tap to retry.';
+   $('status').onclick=()=>{if(state==='loading')load(index);};
+ }finally{busy=false;}
+}
+function clearRide(){
+ if(race){disposeTree(race.group);race=null;}
+ if(rider){preview.add(rider.base);rider=null;}
+}
+function menu(){
+ clearRide();bike=new Drive(env.map,vehicles[selected],env.blocked);
+ sounds.select(menuMusic);notify('');buttons();transition('menu');
 }
 function start(){
-  sounds.unlock();
-  if(state==='finished') reset();
-  if(state!=='loading')mode('playing');
+ if(busy||!env)return;
+ clearRide();
+ bike=new Drive(env.map,vehicles[selected],env.blocked);
+ rider=garage[selected];env.scene.add(rider.base);
+ if(!rigs.has(selected))rigs.set(selected,interior(selected));
+ rig=rigs.get(selected);
+ race=run(env.scene,env.map,vehicles[selected],mode,notify);
+ sounds.select(env.map.track);sounds.unlock();
+ notify('');transition('playing');hud();
 }
-function pause(){if(state==='playing')mode('paused');}
-$('pause').onclick=pause;
-$('restart').onclick=()=>reset();
-$('start').onclick=start;
-$('quality').onclick=()=>{ultra=!ultra;quality();draw(0);};
-$('sound').onclick=()=>{
-  sounds.unlock();sounds.muted=!sounds.muted;
-  $('sound').classList.toggle('off',sounds.muted);
-  $('sound').setAttribute('aria-label',sounds.muted?'Enable audio':'Mute audio');
-  sounds.tick(bike,state==='playing');
+function pause(){
+ if(state!=='playing')return;
+ transition('paused');$('title').textContent='Paused';
+ $('subtitle').textContent=env.map.name;
+ $('summary').textContent='Hold brake to reverse. Recover returns you to the trail.';
+}
+function resume(){if(state==='paused'){sounds.unlock();transition('playing');}}
+function finish(result){
+ transition('finished');
+ const key='vesper.world.'+[index,selected,mode].join('.');
+ let best=Infinity;
+ try{
+   best=Number(localStorage.getItem(key))||Infinity;
+   if(!result.failed&&result.time<best)localStorage.setItem(key,String(result.time));
+ }catch{}
+ $('subtitle').textContent=env.map.name;
+ $('title').textContent=result.title;
+ $('summary').textContent=result.failed?race.status():format(result.time)+'  ·  '+(result.time<best?'Personal best':'Best '+format(best));
+}
+function recover(){if(race){race.recover(bike);resume();}}
+function view(){pov=1-pov;notify(pov?'Chase view':'First person');}
+$('ride').onclick=$('restart').onclick=start;
+$('recover').onclick=recover;$('pause').onclick=pause;$('resume').onclick=resume;$('home').onclick=menu;
+$('pov').onclick=view;
+$('quality').onclick=()=>{
+ ultra=!ultra;sample=frames=0;scale=1;
+ $('quality').textContent=ultra?'Ultra':'High';
+ env?.quality(ultra,mobile);size();
 };
+$('sound').onclick=()=>{
+ sounds.muted=!sounds.muted;sounds.visibility();
+ $('sound').classList.toggle('off',sounds.muted);
+ $('sound').setAttribute('aria-label',sounds.muted?'Enable audio':'Mute audio');
+};
+$('full').onclick=async()=>{
+ try{
+   if(document.fullscreenElement||document.webkitFullscreenElement){
+     window.screen.orientation?.unlock?.();
+     if(document.exitFullscreen)await document.exitFullscreen();else document.webkitExitFullscreen();
+     return;
+   }
+   const el=document.documentElement;
+   if(el.requestFullscreen)await el.requestFullscreen();
+   else if(el.webkitRequestFullscreen)await el.webkitRequestFullscreen();
+   else throw Error('fullscreen unavailable');
+   if(mobile||innerWidth<innerHeight){
+     try{await window.screen.orientation.lock('landscape');}
+     catch{notify('Rotate your device for landscape');}
+   }
+ }catch{notify('Rotate your device or use browser fullscreen');}
+ size();
+};
+const binds={KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'boost',ShiftRight:'boost'};
+const held=k=>keys.has(k)||[...pointers.values()].includes(k);
 window.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey)return;
-  if(e.code==='KeyR'&&!e.repeat){sounds.unlock();reset();return;}
-  if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)state==='paused'?start():pause();return;}
-  if(e.code==='Space'||e.code==='Enter'){
-    if(e.target.tagName==='BUTTON')return;
-    e.preventDefault(); if(!e.repeat&&state!=='playing')start();return;
-  }
-  const key=bindings[e.code];
-  if(!key)return;
-  e.preventDefault();
-  if(state==='ready')start();
-  if(state==='playing')keys.add(key);
+ if(e.ctrlKey||e.altKey||e.metaKey||$('gallery').open)return;
+ sounds.unlock();
+ if(state==='menu'){
+   if(e.code==='ArrowLeft')choose(-1);
+   if(e.code==='ArrowRight')choose(1);
+   if(e.code==='Enter'&&e.target.tagName!=='BUTTON')start();
+   return;
+ }
+ if(!e.repeat){
+   if(e.code==='KeyP'||e.code==='Escape')state==='paused'?resume():pause();
+   if(e.code==='KeyC'&&state==='playing')view();
+   if(e.code==='KeyR'&&state==='playing')recover();
+ }
+ if(binds[e.code]&&state==='playing'){keys.add(binds[e.code]);e.preventDefault();}
 });
-window.addEventListener('keyup',e=>keys.delete(bindings[e.code]));
-for(const button of document.querySelectorAll('[data-key]')){
-  button.addEventListener('pointerdown',e=>{
-    e.preventDefault();button.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId,button.dataset.key);button.classList.add('held');
-  });
-  for(const event of ['lostpointercapture','pointercancel','pointerup'])button.addEventListener(event,e=>{
-    pointers.delete(e.pointerId);if(!held(button.dataset.key))button.classList.remove('held');
-  });
+window.addEventListener('keyup',e=>keys.delete(binds[e.code]));
+window.addEventListener('pointerdown',()=>sounds.unlock(),{capture:true});
+for(const btn of document.querySelectorAll('[data-key]')){
+ btn.onpointerdown=e=>{
+   e.preventDefault();btn.setPointerCapture(e.pointerId);pointers.set(e.pointerId,btn.dataset.key);btn.classList.add('held');
+ };
+ for(const event of ['pointercancel','pointerup','lostpointercapture'])btn.addEventListener(event,e=>{
+   pointers.delete(e.pointerId);if(!held(btn.dataset.key))btn.classList.remove('held');
+ });
 }
-window.addEventListener('blur',pause);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-window.addEventListener('resize',()=>{resize();draw(0);});
-screen.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();$('notice').textContent='Graphics interrupted. Restoring…';});
-screen.addEventListener('webglcontextrestored',()=>{$('notice').textContent='';quality();draw(0);});
-const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')+'.'+Math.floor(t*10)%10;
-function hud() {
-  $('speed').textContent=Math.round(bike.speed*3.6);
-  $('distance').textContent=odometer<1000?Math.floor(odometer)+' M':(odometer/1000).toFixed(2)+' KM';
-  $('time').textContent=format(rideTime);
-  $('progress').style.transform='scaleX('+bike.s/LENGTH+')';
+window.addEventListener('resize',size);window.addEventListener('blur',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();sounds.visibility();});
+screen.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();notify('Graphics interrupted');});
+screen.addEventListener('webglcontextrestored',()=>{env?.quality(ultra,mobile);size();});
+function hud(){
+ $('speed').textContent=(bike.speed<0?'R ':'')+Math.round(Math.abs(bike.speed)*3.6);
+ $('progress').style.transform='scaleX('+clamp(bike.s/env.map.length)+')';
+ $('charge').style.transform='scaleX('+bike.charge+')';
+ $('stat').textContent=race.status();
 }
-function simulate(dt) {
-  const input={turn:+held('right')-held('left'),pedal:held('pedal'),brake:held('brake')};
-  const count=Math.ceil(dt*100),step=dt/count;
-  for(let i=0;i<count;i++) {
-    rideTime+=step;odometer+=bike.speed*step;
-    const missed=bike.step(step,input);
-    if(missed) {
-      bike.reset(Math.max(0,bike.s-2),bike.branch);
-      rideTime+=3;noticeTime=rideTime+1.65;
-      $('notice').textContent='Back on trail  +3 s';trailDust.reset();
-    }
-    leader.update(step,bike);
-    if(bike.s>=LENGTH){
-      const record=rideTime<best;
-      if(record) {
-        best=rideTime;
-        try{localStorage.setItem('vesper.best',String(best));}catch{}
-      }
-      $('result').textContent=format(rideTime)+'  ·  '+(record?'Personal best':'Best '+format(best));
-      $('notice').textContent='';mode('finished');break;
-    }
-  }
-  if(noticeTime&&rideTime>=noticeTime){noticeTime=0;$('notice').textContent='';}
-  sounds.tick(bike,state==='playing');hud();
+function simulate(dt){
+ const input={turn:+held('right')-held('left'),gas:held('gas'),brake:held('brake'),boost:held('boost')};
+ const count=Math.ceil(dt*100);
+ for(let i=0;i<count;i++){
+   const hit=bike.hit;
+   bike.step(dt/count,input);
+   if(bike.hit&&!hit)notify('Hold brake to reverse · Recover in pause');
+   const result=race.tick(dt/count,bike);
+   if(result){finish(result);break;}
+ }
+ hud();
 }
-function draw(dt) {
-  bike.camera(camera);skyUpdate(camera);ridge(bike.s,ultra);city(bike.s,ultra);
-  trailDust.update(dt,bike,leader,screen.height);
-  const focus=Math.round((bike.s+10)*2)/2;
-  sun.target.position.set(Math.round(bike.x),altitude(focus),-focus);
-  sun.position.copy(sun.target.position).add(sunOffset);
-  rig.update(bike,camera.aspect);
-  renderer.clear();renderer.render(scene,camera);
-  renderer.clearDepth();renderer.render(rig.scene,rig.camera);
+
+function draw(dt){
+ const menu=state==='menu',aspect=cam.aspect,wide=aspect>1;
+ if(menu){
+   const a=env.map.tangent(0)+Math.sin(elapsed*.135)*.19;
+   cam.position.set(env.map.road(0),bike.floor+(index===0?2.61:1.94),.85);
+   cam.rotation.set(index===0?-.27:-.074,-a,0,'YXZ');cam.fov=wide?71:79;
+   const vehicle=garage[selected],turn=1.17+elapsed*.255;
+   vehicle.show(turn);
+   const car=selected===3,sz=car?1.86:1;
+   stand.scale.setScalar(sz);
+   const target=car?.65:.56;
+   lens.position.set(0,target+1.03*sz,5.47*sz);lens.lookAt(0,target,0);
+   const small=innerHeight<660;
+   lens.fov=wide?Math.max(31,30/aspect):Math.max(32,32/aspect);
+   lens.updateProjectionMatrix();
+   lens.projectionMatrix.elements[8]=wide?-.44:0;
+   lens.projectionMatrix.elements[9]=wide?-.065:small?-.55:-.45;
+   lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert();
+ }else{
+   const a=bike.heading,back=selected===3?5.1:3.42;
+   const chase=pov===1;
+   cam.position.set(bike.x,bike.y+bike.bob-bike.shock*.38,-bike.s);
+   if(chase){
+     const dist=back*(wide?1:1.26);
+     cam.position.x-=Math.sin(a)*dist;cam.position.z+=Math.cos(a)*dist;
+     cam.position.y+=Math.min(1.86,1.14+Math.max(-.54,bike.pitch*dist));
+     const ground=env.map.ground(cam.position.x,-cam.position.z);
+     cam.position.y=Math.max(cam.position.y,ground+.89);
+   }
+   cam.rotation.set(chase?-.39-bike.pitch*.57:-.11-bike.pitch*.8,-a,-bike.lean*(chase?.18:selected===3?.14:.58),'YXZ');
+   cam.fov=(wide?83:76)+(chase?-9:0)+clamp(Math.abs(bike.speed)/bike.v.top)*6+(bike.boost?3:0);
+   rider.base.visible=chase;rider.ride(bike,dt);
+   race.animate(dt,bike,screen.height);
+   if(!chase)rig.update(bike,aspect);
+ }
+ cam.updateProjectionMatrix();env.render(cam,bike,dt,ultra);
+ renderer.clear();renderer.render(env.scene,cam);renderer.clearDepth();
+ if(menu)renderer.render(preview,lens);
+ else if(!pov)renderer.render(rig.scene,rig.camera);
 }
-const sunOffset=new T.Vector3(-41,58,21);
-function frame(now) {
-  const raw=Math.max(0,(now-prev)/1000);prev=now;
-  if(state==='playing'&&raw>0) {
-    const dt=Math.min(raw,.1);
-    simulate(dt);draw(dt);
-    sampleTime+=raw;frames++;
-    if(sampleTime>2) {
-      const fps=frames/sampleTime;
-      if(!ultra&&fps<45&&scale>.71){scale=Math.max(.7,scale-.1);resize();}
-      else if(fps>57&&scale<1){scale=Math.min(1,scale+.05);resize();}
-      sampleTime=frames=0;
-    }
-  }
-  requestAnimationFrame(frame);
+function frame(now){
+ requestAnimationFrame(frame);
+ if(document.hidden||!env||state==='loading')return;
+ if(state==='menu'&&now-lastDraw<40)return;
+ const raw=Math.max(0,(now-last)/1000),dt=Math.min(.12,raw);last=now;
+ if(state==='playing'){
+   simulate(dt);sample+=raw;frames++;
+   if(sample>2){
+     const fps=frames/sample;
+     const next=ultra?1:fps<44?Math.max(.62,scale-.09):fps>57?Math.min(1,scale+.045):scale;
+     if(next!==scale){scale=next;size();}
+     sample=frames=0;
+   }
+ }
+ sounds.tick(bike,state==='playing');
+ if(state==='playing'||state==='menu'||lastDraw===0){
+   elapsed+=dt;draw(dt);lastDraw=now;
+ }
 }
-leader.update(0,bike);draw(0);hud();mode('ready');requestAnimationFrame(frame);
+size();buttons();sounds.select(menuMusic);
+await load(0);requestAnimationFrame(frame);

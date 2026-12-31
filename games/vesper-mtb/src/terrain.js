@@ -237,7 +237,7 @@ export async function terrain(scene,step) {
     finish.visible=s>LENGTH-190;
     for(const chunk of chunks) {
       const d=chunk.s-s;
-      chunk.part.visible=d>-72&&d<(ultra?630:440);
+      chunk.part.visible=d> -166&&d<(ultra?630:440);
       if(chunk.extra&&(d< -100||d>180)){
         const {grass,pebbles}=chunk.extra;
         chunk.part.remove(grass,pebbles);
@@ -247,7 +247,7 @@ export async function terrain(scene,step) {
       if(!chunk.part.visible)continue;
       chunk.rocks.visible=d<320;
       chunk.trees.visible=d<360;
-      if(d<100&&!chunk.extra) {
+      if(d> -91&&d<100&&!chunk.extra) {
         chunk.extra=detail(chunk.s,seeded(917+chunk.s));
         chunk.part.add(chunk.extra.grass,chunk.extra.pebbles);
       }

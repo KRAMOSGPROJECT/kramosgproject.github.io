@@ -136,5 +136,6 @@ export async function surfaces(step) {
         diffuseColor.rgb*=w.x*texture2D(map,p.zy).rgb+w.y*texture2D(map,p.xz).rgb+w.z*texture2D(map,p.xy).rgb;
       `);
   };
+  ground.userData.maps=[grass,gn,gr,dirt,dn,dr,rock,rn,rr];
   return {ground,cliff};
 }

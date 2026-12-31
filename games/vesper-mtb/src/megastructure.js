@@ -60,7 +60,7 @@ function facadeAtlas() {
 }
 
 // Local X follows the beam, Y is outward, Z crosses the face.
-function townhouse(tower) {
+function townhouse(tower,balcony=false) {
   const p=[],uv=[],idx=[];
   function wall(a,b,c,d,top=.704,bottom=.012) {
     const i=p.length/3;
@@ -74,8 +74,16 @@ function townhouse(tower) {
     for(let k=0;k<4;k++)wall(base[k],base[(k+1)%4],next[(k+1)%4],next[k],top,bottom);
   }
   tier(-.06,.79,.49,.49,.49,.49);
-  if(tower)tier(.79,.83,.52,.52,.52,.52,.71,.665);
-  tier(tower?.83:.79,1.04,.52,.52,.41,.002,.988,.73);
+  if(balcony||tower)tier(.79,.83,.52,.52,.52,.52,.71,.665);
+  tier(tower||balcony?.83:.79,balcony?1.13:1.04,.52,.52,balcony?.515:.31,.002,.988,.73);
+  if(balcony||tower){
+    for(const h of [.26,.53,.74])tier(h,h+.023,.52,.53,.52,.53,.712,.67);
+    for(const h of [.26,.53]){
+      wall([-.36,h,.49],[.36,h,.49],[.36,h,.69],[-.36,h,.69],.67,.64);
+      wall([-.36,h,.69],[.36,h,.69],[.36,h+.05,.69],[-.36,h+.05,.69],.51,.4);
+      wall([-.38,h+.05,.69],[.38,h+.05,.69],[.38,h+.071,.69],[-.38,h+.071,.69],.69,.64);
+    }
+  }
   if(tower) {
     tier(.9,1.32,.26,.27,.26,.27,.69,.32);
     tier(1.32,1.43,.31,.32,.19,.2,.97,.76);
@@ -107,7 +115,7 @@ export function megastructure(scene) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\ndiffuseColor.rgb*=.70+.42*smoothstep(.0,.18,fract(vMapUv.y*4.));');
   };
-  const forms=[townhouse(false),townhouse(true)];
+  const forms=[townhouse(false),townhouse(true),townhouse(false,true)];
   const unit=new T.BoxGeometry(1,1,1),segments=[],bands=new Map();
   const farMat=coreMat;
   const lowPower=matchMedia('(any-pointer:coarse)').matches;
@@ -132,7 +140,7 @@ export function megastructure(scene) {
     const rand=seeded(seed);
     const group=new T.Group();
     const near=Math.abs(center.x)<230&&Math.abs(center.y-altitude(dist))<285&&dist<2040;
-    const records=[[],[]];
+    const records=[[],[],[]];
     const cols=near?Math.round(length/5.25):Math.round(length/14);
     const rows=near?3:2,step=length/cols;
     for(let f=0;f<4;f++) {
@@ -157,11 +165,11 @@ export function megastructure(scene) {
           mat.makeBasis(right,up,n).scale(V(front*1.014,floor*1.24,height*.79)).setPosition(position);
         }
         const shade=(.72+.53*rand())*(n.y<-.5?.71:n.y>.5?1.17:.91);
-        records[+tower].push([mat.clone(),c.setRGB(shade,shade*.98,shade*.96).clone(),
+        records[tower?1:!outward&&i%3===0?2:0].push([mat.clone(),c.setRGB(shade,shade*.98,shade*.96).clone(),
           Math.floor(rand()*8),Math.floor(rand()*4)]);
       }
     }
-    for(let i=0;i<2;i++) {
+    for(let i=0;i<3;i++) {
       const entries=records[i]; if(!entries.length)continue;
       const g=new T.InstancedBufferGeometry();
       g.index=forms[i].index;
@@ -203,6 +211,26 @@ export function megastructure(scene) {
       }
     }
   }
+  // Segmented masonry ribs follow the underside of each central span.
+  const voussoirs=[];
+  for(let j=0;j<10;j++) {
+    const s=92+j*depth;
+    for(let k=-2;k<=0;k++){
+      const h=47+k*172;
+      if(h-altitude(s)<49||h-altitude(s)>212)continue;
+      for(let u=0;u<40;u++){
+        const a=u*Math.PI/40,b=(u+1)*Math.PI/40;
+        const at=t=>pt(87*Math.cos(t),h-62+48*Math.sin(t),s);
+        const start=at(a),end=at(b),delta=end.clone().sub(start);
+        const right=delta.clone().normalize(),front=V(.24,0,1).normalize();
+        const normal=V().crossVectors(front,right).normalize();
+        voussoirs.push(new T.Matrix4().makeBasis(right,normal,front)
+          .scale(V(delta.length()*1.07,7.5,18)).setPosition(start.lerp(end,.5)));
+      }
+    }
+  }
+  const ribs=new T.InstancedMesh(unit,farMat,voussoirs.length);
+  voussoirs.forEach((a,i)=>ribs.setMatrixAt(i,a));scene.add(ribs);
   const distant=[];
   // Spires break up the silhouettes between the full-detail city and the mist.
   const spireGeo=new T.CylinderGeometry(.06,1,1,5,1,true);

@@ -1,5 +1,5 @@
 import {T,material,mesh,rod,oval,hose,mergeParts,clamp,damp,canvas,texture} from './engine.js';
-import {height,line,slopeX,roadGrade,LENGTH} from './terrain.js';
+
 
 const ink=material(0x171d25),red=material(0xd41c22),navy=material(0x073563),
   blue=material(0x0874c9),skin=material(0xc97b51),silver=material(0xa7aaa9,.56),
@@ -31,7 +31,8 @@ function shadow(parent) {
   }),0,.036,0);
   m.rotation.x=-Math.PI/2;
 }
-export function rival(scene) {
+export function rival(scene,colour=0xd41c22) {
+  const red=material(colour,.07,.5);
   const body=new T.Group(),rig=new T.Group(),base=new T.Group(),chassis=new T.Group();
   scene.add(base);base.add(rig);rig.add(chassis,body);
   shadow(base);
@@ -91,47 +92,17 @@ export function rival(scene) {
   mergeParts(body);
   rig.traverse(m=>{if(m.isMesh)m.castShadow=true;});
   let phase=0;
-  return {x:0,y:0,s:8.4,speed:0,branch:-1,lean:0,
-    reset(){this.s=8.4;this.speed=phase=this.lean=0;this.branch=-1;},
-    update(dt,bike) {
-      const gap=this.s-bike.s;
-      if(this.s<15)this.branch=-1;
-      const b=this.branch;
-      const bend=(Math.atan(slopeX(this.s+4,b))-Math.atan(slopeX(this.s,b)));
-      const pace=13.6+roadGrade(this.s,b)*5-7*Math.abs(bend);
-      const target=clamp(Math.max(pace,bike.speed*.97)+.54*(11-gap),6,26.8);
-      this.speed=damp(this.speed,target,1.46,dt);
-      if(gap>20)this.speed=Math.min(this.speed,Math.max(0,bike.speed-(gap-20)*.9));
-      this.s=Math.min(LENGTH+4,this.s+this.speed*dt/Math.hypot(1,slopeX(this.s,b),roadGrade(this.s,b)));
-      this.x=line(this.s,b)+.28*Math.sin(.32*this.s);
-      this.y=height(this.x,this.s);
-      this.lean=damp(this.lean,clamp(-bend*2.1,-.59,.59),6,dt);
-      base.position.set(this.x,this.y,-this.s);
-      base.rotation.set(-Math.atan(roadGrade(this.s,b)/Math.hypot(1,slopeX(this.s,b))),-Math.atan(slopeX(this.s,b)),0,'YXZ');
-      rig.rotation.z=this.lean;body.rotation.z=-this.lean*.14;
-      phase+=dt*(this.speed>16?1.3:6.5);body.position.y=.017*Math.sin(phase*2);
-      for(const w of wheels)w.rotation.x=-this.s/.36;
+  return {base,rig,body,wheels,setPerson(on){
+      for(const child of rig.children)if(child!==chassis&&!wheels.includes(child))child.visible=on;
+    },
+    pose(x,y,s,yaw,pitch,lean,dist,speed,dt){
+      base.position.set(x,y,-s);
+      base.rotation.set(-pitch,-yaw,0,'YXZ');
+      rig.rotation.z=-lean;body.rotation.z=lean*.14;
+      phase+=dt*Math.min(7,Math.abs(speed)*1.6);
+      body.position.y=.017*Math.sin(phase*2);
+      for(const w of wheels)w.rotation.x=-dist/.36;
       legs.forEach(move=>move(phase));
-      base.visible=this.s>bike.s-.9;
-    }};
-}
-
-export function hikers(scene) {
-  for(const [s,b] of [[44,1],[46,1],[102,-1],[213,-1],[442,1],[785,1],[976,-1],[1386,1],[1389,1]]) {
-    const g=new T.Group(),x=line(s,b)+b*2.38;
-    g.position.set(x,height(x,s)-.04,-s);g.rotation.y=-b*1.14;
-    scene.add(g);
-    const coat=s%3?ochre:blue;
-    for(const k of [-1,1]) {
-      rod(g,navy,[k*.13,0,0],[k*.084,.89,0],.06,.095);
-      rod(g,coat,[k*.18,1.35,0],[k*.27,1.13,.12],.077,.062);
-      rod(g,skin,[k*.27,1.13,.12],[k*.077,1.52,.23],.053,.04);
     }
-    oval(g,coat,[0,1.11,0],.216,.388,.14);
-    oval(g,ink,[0,1.18,-.132],.187,.267,.092);
-    oval(g,skin,[0,1.548,0],.119,.144,.125);
-    oval(g,ink,[0,1.63,.031],.135,.091,.169);
-    mesh(g,new T.BoxGeometry(.18,.096,.06),ink,0,1.528,.229);
-    mergeParts(g);g.children.forEach(m=>m.castShadow=true);
-  }
+  };
 }

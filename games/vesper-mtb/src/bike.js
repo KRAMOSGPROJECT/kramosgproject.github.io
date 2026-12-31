@@ -1,70 +1,4 @@
 import {T,V,material,rod,hose,oval,mesh,geometry,canvas,texture,mergeParts,clamp,mix,damp,smooth} from './engine.js';
-import {line,slopeX,height,roadGrade,LENGTH,width} from './terrain.js';
-
-export class Bike {
-  constructor(){this.reset();}
-  reset(s=0,branch=1) {
-    this.s=s; this.branch=branch; this.x=line(s,branch);
-    this.speed=s?5:0;this.heading=Math.atan(slopeX(s,branch));
-    this.steer=this.lean=this.shock=this.spring=this.bob=this.time=0;
-    this.grade=roadGrade(s,branch);
-    this.pitch=-.32;
-    this.y=height(this.x,s)+1.46;
-    this.outside=0;this.pedal=this.brake=false;
-  }
-  step(dt,input) {
-    const s=this.s;
-    this.time+=dt;
-    this.steer=damp(this.steer,input.turn,8,dt);
-    this.pedal=input.pedal&&!input.brake; this.brake=input.brake;
-    const gap=line(s)-line(s,-1);
-    if(s<15) this.branch=1;
-    else if(s<37&&gap>.04) {
-      const center=line(s)-gap*.5;
-      if(this.x<center-.13 || (s<22&&this.steer<-.29))this.branch=-1;
-      else if(this.x>center+.13 || (s<22&&this.steer>.29))this.branch=1;
-    }
-    const b=this.branch;
-    const offset=this.x-line(s,b);
-    this.outside=Math.max(0,Math.abs(offset)-width(s));
-    const grade=roadGrade(s,b)/Math.hypot(1,slopeX(s,b));
-    this.grade=damp(this.grade,grade,5,dt);
-    const drag=.0108*this.speed*this.speed+.34+Math.min(1.9,this.outside)*3.3;
-    const torque=9.81*this.grade/Math.hypot(1,this.grade)+(this.pedal?4.7:0)-drag;
-    this.speed=clamp(this.speed+(torque-(input.brake?10.4:0))*dt,0,25.2);
-    if(!input.brake&&this.speed<3) this.speed+=dt*2.65;
-    const look=1+this.speed*.058;
-    const course=Math.atan(slopeX(s+look,b));
-    const bend=Math.atan(slopeX(s+look+3,b))-course;
-    // Trail assistance limits drift but still lets the player miss a bend.
-    const assistance=clamp(offset*.115,-.38,.38)*(1-Math.abs(this.steer)*.85);
-    const inertia=1-smooth(12,22,this.speed)*.26;
-    this.heading=damp(this.heading,course*(.92-.24*smooth(10,23,this.speed))-assistance+this.steer*.49,6.45*inertia,dt);
-    const ds=this.speed*dt/Math.hypot(1,this.grade);
-    this.s=Math.min(LENGTH,s+Math.cos(this.heading)*ds);
-    this.x+=Math.sin(this.heading)*ds;
-    const bank=clamp(this.steer*.31+bend*.106*this.speed,-.52,.52);
-    this.lean=damp(this.lean,bank*smooth(.4,6,this.speed),5.9,dt);
-    const surface=height(this.x,this.s)+1.46;
-    const target=surface-this.y;
-    this.spring+=(target*255-this.spring*25)*dt;
-    this.y+=this.spring*dt;
-    this.shock=damp(this.shock,clamp(target*.16+.088*this.brake+.02*Math.sin(this.s*2.3),-.09,.09),12,dt);
-    this.bob=damp(this.bob,Math.sin(11*this.time)*(this.pedal?.016:.003)+
-      Math.sin(this.s*3.84)*(.004+this.outside*.007),10,dt);
-    const gradeAhead=(height(line(this.s,b),this.s)-height(line(this.s+10,b),this.s+10))/10;
-    this.pitch=damp(this.pitch,-.118-Math.atan(gradeAhead*.78)*.84,4,dt);
-    return Math.min(Math.abs(this.x-line(this.s,1)),Math.abs(this.x-line(this.s,-1)))>4.85;
-  }
-  camera(camera) {
-    camera.position.set(this.x+this.lean*.33,this.y+this.bob-this.shock*.46,-this.s);
-    const ahead=Math.atan((line(this.s+12,this.branch)-line(this.s,this.branch))/12);
-    camera.rotation.set(this.pitch,-mix(this.heading,ahead,.43),-this.lean*.65,'YXZ');
-    const fov=77+8*smooth(7,23,this.speed);
-    if(Math.abs(camera.fov-fov)>.03){camera.fov=fov;camera.updateProjectionMatrix();}
-  }
-}
-
 // Elliptical muscle and palm sections follow the forearm to the knuckles.
 function arm(group,skin,sign) {
   const rings=[
@@ -104,7 +38,7 @@ function arm(group,skin,sign) {
   oval(group,skin,[.333*sign,-.24,.041],.021,.024,.025);
 }
 
-export function cockpit() {
+export function cockpit(type=0) {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(80,1,.015,4);
   const root=new T.Group(),bars=new T.Group(),fork=new T.Group(),tire=new T.Group();
   scene.add(root);root.add(bars,fork);fork.add(tire);
@@ -176,6 +110,35 @@ export function cockpit() {
     const a=i*Math.PI/14;
     rod(tire,black,[(i%2?1:-1)*.03,0,0],[0,.3*Math.cos(a),.3*Math.sin(a)],.001);
   }
+  if(type===1||type===2){
+    const moto=type===1,paint=material(moto?0xff571d:0x78c9b4,.25,.31);
+    if(moto){
+      rod(bars,paint,[-.138,-.24,-.046],[.138,-.24,-.046],.037,.037,22);
+      for(const k of [-1,1]){
+        rod(bars,black,[.1*k,-.24,-.046],[.123*k,-.24,-.046],.038,.038,22);
+        oval(bars,paint,[.341*k,-.244,-.091],.111,.04,.026);
+      }
+      oval(fork,paint,[0,-.33,-.235],.083,.038,.244);
+    }else{
+      tire.visible=false;
+      oval(bars,paint,[0,-.282,-.056],.25,.068,.092);
+      oval(fork,paint,[0,-.444,-.108],.265,.163,.093);
+      for(const k of [-1,1]){
+        hose(bars,silver,[[.191*k,-.24,-.051],[.214*k,-.15,-.11],[.29*k,-.111,-.116]],.006);
+        oval(bars,black,[.303*k,-.106,-.116],.068,.043,.012);
+        oval(bars,material(0x84a8b7,.11,.26),[.303*k,-.106,-.106],.061,.037,.008);
+      }
+    }
+    const radius=moto?.036:.052;
+    rod(bars,silver,[0,-.244,-.033],[0,-.177,.011],radius,radius,36);
+    rod(bars,black,[0,-.176,.012],[0,-.17,.016],radius*.88,radius*.88,36);
+    for(let i=0;i<=16;i++){
+      const a=i*.26-2.08;
+      const x=radius*.73*Math.sin(a),z=-radius*.71*Math.cos(a);
+      rod(bars,white,[x,-.165-z*.6,z+.016],[x,-.162-z*.6,z+.016],.002);
+    }
+    rod(bars,paint,[0,-.16,.016],[radius*.56,-.146,-.006],.0026);
+  }
   mergeParts(bars);mergeParts(tire);
   tire.position.set(0,-.649,-.242);
   const fixed=new T.Group(); fork.children.slice().filter(m=>m!==tire).forEach(m=>fixed.add(m));
@@ -195,7 +158,7 @@ export function cockpit() {
     bars.rotation.set(bike.shock*.54,-bike.steer*.16,-bike.lean*.23);
     fork.rotation.y=-bike.steer*.17;
     fork.position.y=bike.shock*.68;
-    tire.rotation.x=-bike.s/.36;
+    tire.rotation.x=-bike.distance/.36;
     light.position.x=-.9*Math.cos(bike.heading);
     const cover=Math.exp(-Math.pow(((bike.s+19)%222-111)/17,2));
     light.intensity=2.52-cover*1.65;
@@ -230,7 +193,7 @@ export function dust(scene) {
       p.setXYZ(slot,x+Math.random()*.32-.16,y+.14+Math.random()*.16,z);
     }
   };
-  return {reset(){life.fill(0);age.needsUpdate=true;},update(dt,bike,rival,res){
+  return {reset(){life.fill(0);age.needsUpdate=true;},update(dt,bike,rivals,res){
     mat.uniforms.res.value=res;
     for(let j=0;j<count;j++)if(life[j]>0) {
       life[j]=Math.max(0,life[j]-dt*(.84+.42*Math.sin(j)));
@@ -238,9 +201,9 @@ export function dust(scene) {
     }
     const strength=(bike.brake?1:0)+Math.max(0,Math.abs(bike.lean)*3-.28);
     if(strength&&bike.speed>3) {
-      for(const side of [-1,1])emit(bike.x+side*.32,bike.y-1.42,-bike.s-.96,strength*dt*32);
+      for(const side of [-1,1])emit(bike.x+side*.32,bike.floor+.04,-bike.s-.96,strength*dt*32);
     }
-    if(rival.speed>4)emit(rival.x,rival.y,-rival.s+.55,dt*rival.speed*2.1);
+    for(const rival of rivals)if(Math.abs(rival.s-bike.s)<60&&rival.speed>4)emit(rival.x,rival.y,-rival.s+.55,dt*rival.speed*2.1);
     p.needsUpdate=age.needsUpdate=true;
   }};
 }
