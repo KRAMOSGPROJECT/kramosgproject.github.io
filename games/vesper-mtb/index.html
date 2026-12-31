@@ -2,46 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#162427">
-<title>Vesper — Alpine Descent</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff683c' d='M0 32 18 5l8 13 4-6 10 20H28L18 15 8 32Z'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10181f">
+<title>VESPER · Liminal Worlds</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff783f' d='M0 32 18 5l8 13 4-6 10 20H28L18 15 8 32Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body data-state="loading">
-<canvas id="game" aria-label="Vesper downhill mountain biking course"></canvas>
-<div id="shade"></div>
+<canvas id="game" aria-label="Vesper 3D riding game"></canvas><div id="shade"></div>
+<svg id="symbols" aria-hidden="true"><defs>
+<symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zm0 11h7v7h-7zM3 14h7v7H3z"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-13h-7z"/></symbol>
+</defs></svg>
 <header>
-  <div class="brand"><svg viewBox="0 0 58 34"><path fill="currentColor" d="M0 31 20 2h9L9 31zm15 0L34 2h9L23 31zm15 0 11-17 13 17H44l-3-5-3 5z"/></svg>VESPER</div>
-  <nav>
-    <button id="quality" title="Graphics quality">High</button>
-    <button id="sound" aria-label="Mute audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="silent" d="m16 9 6 6m0-6-6 6"/></svg></button>
-    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M8 5v14m8-14v14"/></svg></button>
-  </nav>
+ <div class="brand"><svg viewBox="0 0 58 34"><path fill="currentColor" stroke="none" d="M0 31 20 2h9L9 31zm15 0L34 2h9L23 31zm15 0 11-17 13 17H44l-3-5-3 5z"/></svg>VESPER</div>
+ <nav>
+ <button id="full" title="Fullscreen and landscape lock" aria-label="Fullscreen and landscape lock"><svg><use href="#expand"/></svg><span>Fullscreen</span></button>
+ <button id="quality" aria-label="Graphics quality">High</button>
+ <button id="sound" aria-label="Mute audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="silent" d="m16 9 6 6m0-6-6 6"/></svg></button>
+ <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M8 5v14m8-14v14"/></svg></button>
+ </nav>
 </header>
-<div id="telemetry">
-  <div class="speed"><span id="speed">0</span><small>KM/H</small></div>
-  <div class="stats"><span id="distance">0 M</span><span id="time">00:00.0</span><div class="track"><i id="progress"></i></div></div>
-</div>
-<section id="loading"><div class="mount">ALPINE DESCENT</div><div class="track"><i id="loadbar"></i></div><span id="status">Preparing the ridge</span></section>
-<section id="prompt">
-  <div id="result"></div>
-  <button id="start"><span class="triangle"></span><span id="label">Start descent</span></button>
-  <button id="restart">Restart</button>
-  <div id="keys"><b>A</b><b>D</b> Steer <em></em> <b>W</b> Pedal <em></em> <b>S</b> Brake <em></em> <b>R</b> Reset</div>
+<section id="loader"><b id="loadingName">VESPER</b><div class="track"><i id="loadbar"></i></div><span id="status">Preparing the world</span></section>
+<main>
+ <div id="worldInfo">
+  <button id="browse"><svg><use href="#grid"/></svg> <span id="worldCount"></span></button>
+  <h1 id="worldName"></h1>
+  <div id="modes"></div>
+  <p id="description"></p>
+  <button id="ride">Start ride <svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+ </div>
+ <div id="garage">
+  <small>SELECT VEHICLE</small>
+  <div><button id="prev" aria-label="Previous vehicle"><svg><use href="#left"/></svg></button>
+  <strong id="modelName"></strong>
+  <button id="next" aria-label="Next vehicle"><svg class="flip"><use href="#left"/></svg></button></div>
+  <div id="dots"></div>
+ </div>
+ <footer>WASD / Arrows <i></i> Shift boost <i></i> C view <i></i> R recover <i></i> Esc pause</footer>
+</main>
+<dialog id="gallery"><div class="title"><b>Select world</b><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div><div id="tiles"></div></dialog>
+<section id="hud">
+ <div><b id="speed"></b> <small>KM/H</small><div class="track"><i id="charge"></i></div></div>
+ <div><strong id="stat"></strong><div class="track"><i id="progress"></i></div></div>
 </section>
-<div id="touch">
-  <div><button data-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-  <button data-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
-  <div><button data-key="brake" aria-label="Brake"><svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7M5 19h14"/></svg></button>
-  <button data-key="pedal" aria-label="Pedal"><svg viewBox="0 0 24 24"><path d="m5 13 7-7 7 7M5 19l7-7 7 7"/></svg></button></div>
-</div>
+<section id="overlay">
+ <small id="subtitle"></small><h2 id="title"></h2>
+ <p id="summary"></p>
+ <button id="resume">Resume</button><button id="recover">Recover</button><button id="restart">Restart</button><button id="home">Main menu</button>
+</section>
 <div id="notice" role="status"></div>
+<div id="touch">
+ <div>
+ <button data-key="left" aria-label="Steer left"><svg><use href="#left"/></svg></button>
+ <button data-key="right" aria-label="Steer right"><svg class="flip"><use href="#left"/></svg></button>
+ </div>
+ <div>
+ <div class="tools">
+ <button id="pov" aria-label="Change camera"><svg><use href="#cam"/></svg></button>
+ <button data-key="boost" aria-label="Boost"><svg><use href="#bolt"/></svg></button>
+ </div>
+ <button data-key="brake" aria-label="Brake and reverse"><svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7M5 19h14"/></svg></button>
+ <button data-key="gas" aria-label="Accelerate"><svg viewBox="0 0 24 24"><path d="m5 13 7-7 7 7M5 19l7-7 7 7"/></svg></button>
+ </div>
+</div>
 <script type="module">
-import('./src/main.js').catch(error=>{
-  console.error(error);
-  document.getElementById('status').textContent='Unable to start. Use a WebGL 2 browser via HTTPS or localhost and reload.';
-});
+import('./src/main.js').catch(e=>{console.error(e);document.body.dataset.state='loading';document.querySelector('#status').textContent='Open this site via HTTPS or localhost in a WebGL 2 browser and reload.';});
 </script>
 </body>
 </html>
