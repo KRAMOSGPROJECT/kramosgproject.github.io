@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#162427">
+<title>Vesper — Alpine Descent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff683c' d='M0 32 18 5l8 13 4-6 10 20H28L18 15 8 32Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-state="loading">
+<canvas id="game" aria-label="Vesper downhill mountain biking course"></canvas>
+<div id="shade"></div>
+<header>
+  <div class="brand"><svg viewBox="0 0 58 34"><path fill="currentColor" d="M0 31 20 2h9L9 31zm15 0L34 2h9L23 31zm15 0 11-17 13 17H44l-3-5-3 5z"/></svg>VESPER</div>
+  <nav>
+    <button id="quality" title="Graphics quality">High</button>
+    <button id="sound" aria-label="Mute audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="silent" d="m16 9 6 6m0-6-6 6"/></svg></button>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M8 5v14m8-14v14"/></svg></button>
+  </nav>
+</header>
+<div id="telemetry">
+  <div class="speed"><span id="speed">0</span><small>KM/H</small></div>
+  <div class="stats"><span id="distance">0 M</span><span id="time">00:00.0</span><div class="track"><i id="progress"></i></div></div>
+</div>
+<section id="loading"><div class="mount">ALPINE DESCENT</div><div class="track"><i id="loadbar"></i></div><span id="status">Preparing the ridge</span></section>
+<section id="prompt">
+  <div id="result"></div>
+  <button id="start"><span class="triangle"></span><span id="label">Start descent</span></button>
+  <button id="restart">Restart</button>
+  <div id="keys"><b>A</b><b>D</b> Steer <em></em> <b>W</b> Pedal <em></em> <b>S</b> Brake <em></em> <b>R</b> Reset</div>
+</section>
+<div id="touch">
+  <div><button data-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button data-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  <div><button data-key="brake" aria-label="Brake"><svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7M5 19h14"/></svg></button>
+  <button data-key="pedal" aria-label="Pedal"><svg viewBox="0 0 24 24"><path d="m5 13 7-7 7 7M5 19l7-7 7 7"/></svg></button></div>
+</div>
+<div id="notice" role="status"></div>
+<script type="module">
+import('./src/main.js').catch(error=>{
+  console.error(error);
+  document.getElementById('status').textContent='Unable to start. Use a WebGL 2 browser via HTTPS or localhost and reload.';
+});
+</script>
+</body>
+</html>
